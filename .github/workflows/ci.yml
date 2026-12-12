@@ -1,0 +1,112 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: static gate (node ${{ matrix.node-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The project supports Node 22 and newer. Test the oldest supported
+        # release and the version developers run locally so a runtime change
+        # cannot hide behind a green single-version build.
+        node-version: ["22", "26"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: dependencies
+        working-directory: console
+        run: npm ci --no-fund --no-audit
+
+      - name: install shellcheck and yaml tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck python3-yaml
+
+      # The same command the project is developed with: syntax, unit tests,
+      # the UI build, every manifest rendered and parsed, and no credentials.
+      - name: check
+        run: ./scripts/check.sh
+
+      - name: the built UI is current
+        run: |
+          if ! git diff --quiet -- console/dist; then
+            echo "console/dist is stale - run: make build && commit console/dist" >&2
+            git diff --stat -- console/dist
+            exit 1
+          fi
+
+      - name: mutations (the tests must be able to fail)
+        run: ./scripts/mutation-check.sh
+
+  ubuntu-26:
+    name: static gate (ubuntu 26.04, node 26)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: dependencies
+        working-directory: console
+        run: npm ci --no-fund --no-audit
+
+      - name: install shellcheck and yaml tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck python3-yaml
+
+      - name: check
+        run: ./scripts/check.sh
+
+      - name: the built UI is current
+        run: |
+          if ! git diff --quiet -- console/dist; then
+            echo "console/dist is stale - run: make build && commit console/dist" >&2
+            git diff --stat -- console/dist
+            exit 1
+          fi
+
+      - name: mutations (the tests must be able to fail)
+        run: ./scripts/mutation-check.sh
+
+  container:
+    name: instance image (node 26, amd64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: build the instance image
+        run: ./scripts/check-image.sh
+
+  container-arm:
+    name: instance image (node 26, arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: build the instance image
+        run: ./scripts/check-image.sh

@@ -1,0 +1,107 @@
+# Security policy
+
+OpenCode Sandbox runs agents that can execute code, reach the network and hold
+credentials. Treat a deployment as a security boundary and read the
+[security posture](README.md#security-posture) before exposing one.
+
+## Supported versions
+
+Security fixes land on the latest `2.x` release. Older minors are expected to
+be upgraded; there are no long-lived backport branches before 2.0.
+
+## Reporting a vulnerability
+
+Use the hosting forge's private vulnerability reporting. On GitHub that is the
+repository's **Security** tab, *Report a vulnerability*:
+
+```
+https://github.com/OWNER/REPO/security/advisories/new
+```
+
+Replace `OWNER/REPO` with the repository this copy was published from, and turn
+private vulnerability reporting on in its settings before announcing it.
+
+Do **not** open a public issue for a suspected vulnerability, and do not paste
+a live key, token, password or transcript into an issue, a pull request or a
+chat. If a credential has already leaked, rotate it first: an exposed key is a
+live incident, not a report.
+
+Please include:
+
+- the version (`GET /api/version`) and how it is deployed (k3s, k3d, other);
+- the smallest reproduction you can manage, with secrets replaced by
+  placeholders;
+- what an attacker gains, and what they need to start (network position,
+  token, instance access, console account).
+
+You will get an acknowledgement, an assessment, and a coordinated disclosure
+date. Good-faith research on a deployment you own is welcome. Do not test
+against someone else's console or instances.
+
+## Deployment assumptions
+
+The project assumes the operator:
+
+- sets a console password (`install.sh` generates one) and serves the console
+  over TLS with `CONSOLE_TLS_SECRET`;
+- restricts the console to a trusted network with `CONSOLE_IP_ALLOWLIST` or an
+  ingress middleware;
+- keeps `config.env`, `MEMORY.md` and `SCRATCHPAD.md` out of the repository
+  (they are ignored by default);
+- treats every instance as disposable and untrusted code execution.
+
+An empty `CONSOLE_PASSWORD` is a local development convenience, not a supported
+way to run a reachable console. The browser API still requires an actor, but
+the token endpoints are not a substitute for authentication.
+
+## What is in scope
+
+- The console (`console/`), the broker (`broker/`), the instance entrypoints
+  (`opencode/`), the MCP servers, and the install/deploy scripts.
+- Authentication and authorization, tenant/instance isolation, secret
+  handling, path traversal, command injection, SSRF, request smuggling,
+  cross-site request forgery, and credential exposure in the repository.
+
+## What is not in scope
+
+- An agent doing what it was asked to do inside its own instance. The instance
+  is the sandbox; it is not a boundary between the operator and the agent.
+- A cluster administrator, etcd reader or Kubernetes Secret reader. They can
+  read the Secret store by design; see the limits in the README.
+- Denial of service from a deliberately hostile instance that has already been
+  given a shell. The console bounds request bodies and log tails, but the
+  deployment is not a multi-tenant hardened platform.
+- Vulnerabilities in third-party providers, registries or base images that are
+  not reachable through this project's code.
+
+## Known limitations
+
+These are documented rather than hidden; a report that restates one is still
+welcome if the impact is worse than described.
+
+- Instances run as root inside their container with no privilege escalation.
+  The container, not the Unix user, is the isolation boundary.
+- The broker substitutes a secret into requests to allowlisted hosts. A host
+  that echoes request headers can reflect the secret back; only allowlist
+  hosts you trust.
+- The instance NetworkPolicy allows the internet and the instance's own
+  namespace. It blocks private ranges, the node, the API server and other
+  namespaces, but it is not an egress content filter.
+- Kubernetes Secrets are base64 at rest unless the cluster encrypts etcd.
+- The console can read secret values as their manager. Its API never returns
+  them, but the console's identity can.
+- DNS is checked before an outbound broker request. A hostile DNS server can
+  still change the answer between the check and the connection (DNS
+  rebinding); the allowlist is the primary control.
+
+## If a credential leaks
+
+1. Revoke it at the provider and issue a new one.
+2. Replace it in the console's Secrets or Providers tab; a new instance
+   carries the new value.
+3. Revoke console API tokens that may have been exposed.
+4. If the console password leaked, change it with
+   `./scripts/console-password.sh` (or redeploy with
+   `--console-password`); existing browser sessions end.
+5. If the leak is in git history, rewrite the history before publishing and
+   treat every value in it as compromised.

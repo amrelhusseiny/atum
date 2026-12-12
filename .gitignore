@@ -1,0 +1,19 @@
+# Build artefacts
+console/node_modules/
+console/dist/*.map
+
+# Local settings
+config.env
+config.local.env
+
+# Scratch space
+tmp/
+.payload.*
+
+# Operator's private notes: real hosts, addresses and deployment history.
+# They are intentionally not part of the published repository.
+MEMORY.md
+SCRATCHPAD.md
+
+# Design working files, not part of the published product.
+design/

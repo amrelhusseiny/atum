@@ -1,0 +1,360 @@
+# The OpenCode console: a purpose built dashboard for the instances.
+# Its permissions are scoped to a single namespace - it can never touch
+# anything else in the cluster.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/instance: {{CONSOLE_NAME}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+rules:
+  # Instances are deployments + their service, ingress, secret and config.
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  # The secret broker: it reads one secret, and the console creates it.
+  - apiGroups: [""]
+    resources: ["secrets", "configmaps"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  # The volumes of a persistent instance: the sessions and the work.
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+  # Pods: read them to report readiness and memory, and delete them to restart
+  # an instance (a restart replaces the pod). One rule, not two: a duplicate
+  # entry reads as if one of them was meant to be narrower, and RBAC merges
+  # them anyway, so the split only ever invited a mistake.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  # How much memory an instance is using, so the console can say when the
+  # limit is close to being hit.
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  # The console seeds the shared binary cache.
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{CONSOLE_NAME}}
+subjects:
+  - kind: ServiceAccount
+    name: {{CONSOLE_NAME}}
+    namespace: {{NAMESPACE}}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{CONSOLE_NAME}}-auth
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+type: Opaque
+stringData:
+  username: "{{CONSOLE_USER}}"
+  password: "{{CONSOLE_PASSWORD}}"
+---
+---
+# The console's memory: documents, chunks and their vectors. A claim rather than
+# an emptyDir, because a rollout happens on every deploy and losing the store
+# each time would make it useless. 2Gi holds roughly 100k chunks at 4096
+# dimensions (16 KiB each) plus their text.
+#
+# ReadWriteOnce, with a rollout that surges before it removes the old pod: the
+# replacement mounts the same claim while the old console still holds it. That
+# works on this single-node cluster because local-path is a hostPath both pods
+# can mount; on a multi-node cluster the new pod would wait for a volume bound
+# to another node and the rollout would stall. Move to a class that allows
+# ReadWriteMany, or a Recreate strategy, before scaling past one node.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{CONSOLE_NAME}}-memory
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: "{{STORAGE_CLASS}}"
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/instance: {{CONSOLE_NAME}}
+spec:
+  replicas: 1
+  # One replica, deliberately: the console holds per-pod state that a second
+  # copy would not share - open terminals, the login throttle and the audit
+  # ring are in memory. A second replica would serve 404 for a shell it did not
+  # open, and count login attempts twice.
+  #
+  # So a rollout surges the new pod in, waits for it to be Ready, and only then
+  # removes the old one: no downtime, and still one pod taking traffic most of
+  # the time. (Recreate meant a few seconds of 502 on every deploy.)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opencode-console
+      app.kubernetes.io/instance: {{CONSOLE_NAME}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opencode-console
+        app.kubernetes.io/instance: {{CONSOLE_NAME}}
+      annotations:
+        # A secretKeyRef is resolved when the pod starts, so the password
+        # lives in the Secret, not in the pod template. This hash makes the
+        # template change when the password does, which rolls the pod.
+        opencode.dev/password-hash: "{{CONSOLE_PASSWORD_HASH}}"
+        # Same for the app payload: a ConfigMap edit does not restart a pod,
+        # so the payload hash rolls it when the code or the UI changes.
+        opencode.dev/payload-hash: "{{PAYLOAD_HASH}}"
+        # The instance template is mounted here; a change to it must reach the
+        # console before the next instance is made.
+        opencode.dev/template-hash: "{{TEMPLATE_HASH}}"
+    spec:
+      serviceAccountName: {{CONSOLE_NAME}}
+      # A terminal can take a moment to close; give the pod room to drain
+      # rather than killing a shell mid-command.
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: console
+          image: "{{NODE_IMAGE}}"
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/app/server.js"]
+          env:
+            - name: PORT
+              value: "8080"
+            # Where the memory store lives, and which provider embeds it.
+            - name: RAG_DB
+              value: /var/lib/opencode-console/rag.db
+            # The session archive: deliberately its own file, not the memory
+            # store's - different project, different failure modes.
+            - name: SESSIONS_DB
+              value: /var/lib/opencode-console/sessions.db
+            - name: RAG_PROVIDER
+              value: "{{RAG_PROVIDER}}"
+            - name: RAG_MODEL
+              value: "{{RAG_MODEL}}"
+            - name: NAMESPACE
+              value: "{{NAMESPACE}}"
+            - name: BASE_DOMAIN
+              value: "{{BASE_DOMAIN}}"
+            - name: INGRESS_CLASS
+              value: "{{INGRESS_CLASS}}"
+            - name: NODE_IMAGE
+              value: "{{NODE_IMAGE}}"
+            # Empty means "the stock node image"; set INSTANCE_IMAGE in
+            # config.env after ./scripts/build-image.sh to use a prebuilt one.
+            - name: INSTANCE_IMAGE
+              value: "{{INSTANCE_IMAGE}}"
+            - name: CONSOLE_VERSION
+              value: "{{CONSOLE_VERSION}}"
+            - name: NPM_REGISTRY
+              value: "{{NPM_REGISTRY}}"
+            - name: CACHE_PVC
+              value: "opencode-bin-cache"
+            - name: STORAGE_CLASS
+              value: "{{STORAGE_CLASS}}"
+            - name: OPENCODE_EXPOSE
+              value: "{{OPENCODE_EXPOSE}}"
+            - name: NODE_PORT_MIN
+              value: "{{NODE_PORT_MIN}}"
+            - name: NODE_PORT_MAX
+              value: "{{NODE_PORT_MAX}}"
+            - name: SSH_USER
+              value: "{{SSH_USER}}"
+            # Who serves the host of a published port: the tailscale operator
+            # once it is installed, or the cluster's own ingress class.
+            - name: OC_EXPOSE_CLASS
+              value: "{{EXPOSE_CLASS}}"
+            - name: OC_EXPOSE_DOMAIN
+              value: "{{BASE_DOMAIN}}"
+            - name: OC_CONSOLE_HOST
+              value: "{{CONSOLE_NAME}}.{{BASE_DOMAIN}}"
+            # What the ingress serves, so the api reference says https when
+            # there is a certificate. deploy.sh derives it from the secret.
+            - name: OC_CONSOLE_SCHEME
+              value: "{{CONSOLE_SCHEME}}"
+            - name: CONSOLE_USER
+              value: "{{CONSOLE_USER}}"
+            - name: CONSOLE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{CONSOLE_NAME}}-auth
+                  key: password
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: payload
+              mountPath: /app
+              readOnly: true
+            - name: web
+              mountPath: /app/public
+              readOnly: true
+            - name: template
+              mountPath: /etc/opencode-template
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            # The memory store. On its own volume, not the read-only payload:
+            # SQLite needs to write, and the index must survive a rollout.
+            - name: memory
+              mountPath: /var/lib/opencode-console
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          livenessProbe:
+            # /livez, not /healthz: a draining pod reports itself not-ready but
+            # is still alive, and must not be killed and restarted for it.
+            httpGet:
+              path: /livez
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          # The old pod needs time to finish in-flight requests after SIGTERM.
+          # The handler says not-ready first, then closes; this bounds the wait.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "2"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              # A search holds one row at a time now, but the matches it keeps
+              # are live in memory, and each vector is 16 KiB at 4096 dims. 512Mi
+              # was the ceiling the store could reach in a handful of documents;
+              # 1Gi buys the volume's worth of headroom.
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            # Nothing needs to be written outside the tmp emptyDir: the code
+            # and the UI are read-only ConfigMaps. An immutable root also makes
+            # a compromise harder to persist.
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: payload
+          configMap:
+            name: {{CONSOLE_NAME}}-payload
+            defaultMode: 0444
+        - name: web
+          configMap:
+            name: {{CONSOLE_NAME}}-web
+            defaultMode: 0444
+        - name: template
+          configMap:
+            name: opencode-template
+            defaultMode: 0444
+        - name: tmp
+          emptyDir: {}
+        # A claim, not an emptyDir: every console rollout would otherwise lose
+        # the memory store, and a deploy is not a reason to forget things.
+        - name: memory
+          persistentVolumeClaim:
+            claimName: {{CONSOLE_NAME}}-memory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+spec:
+  type: ClusterIP
+  # During a rollout the surging pod is briefly a second endpoint, and an open
+  # shell lives in exactly one of them. Sticky routing keeps a browser on the
+  # pod that holds its terminal instead of answering 404 from the other.
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 10800
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: opencode-console
+    app.kubernetes.io/instance: {{CONSOLE_NAME}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{CONSOLE_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode-console
+spec:
+  ingressClassName: {{INGRESS_CLASS}}
+  rules:
+    - host: {{CONSOLE_NAME}}.{{BASE_DOMAIN}}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{CONSOLE_NAME}}
+                port:
+                  number: 80

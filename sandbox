@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+#
+# sandbox - drive the OpenCode sandbox instances from a terminal.
+#
+# The point of this script: an instance is reachable over plain HTTP, so you
+# never need an SSH tunnel or a port forward. The client authenticates with
+# the OPENCODE_PASSWORD environment variable, and the URL is the same one the
+# web UI uses.
+#
+#   ./sandbox list                 the instances
+#   ./sandbox url <name>           the URL, the credentials and a curl example
+#   ./sandbox attach <name>        open the TUI against the instance
+#   ./sandbox attach <name> --host use your own client over HTTP instead
+#   ./sandbox exec <name> "task"   run a one-shot task in the container
+#   ./sandbox ssh <name>           the ssh command for the host
+#   ./sandbox ssh-config           one ssh alias per instance, to paste
+#   ./sandbox zed                   the Zed settings to paste
+#
+# It works the same from the host, from an SSH session and from Zed's remote
+# terminal.
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${SCRIPT_DIR}"
+CONFIG_FILE="${REPO_ROOT}/config.env"
+
+if [[ -f "${CONFIG_FILE}" ]]; then
+  # shellcheck disable=SC1090
+  set -a; source "${CONFIG_FILE}"; set +a
+fi
+: "${NAMESPACE:=opencode-sandbox}"
+: "${BASE_DOMAIN:=}"
+: "${SSH_USER:=$(id -un 2>/dev/null || echo "$USER")}"
+
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*" >&2; }
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+command -v kubectl >/dev/null 2>&1 || die "kubectl not found in PATH"
+
+# --- helpers ----------------------------------------------------------------
+instance_password() {
+  kubectl -n "${NAMESPACE}" get secret "opencode-$1-auth" \
+    -o jsonpath='{.data.password}' 2>/dev/null | base64 -d
+}
+
+instance_url() {
+  local name="$1" host
+  host="$(kubectl -n "${NAMESPACE}" get ingress "opencode-$1" \
+    -o jsonpath='{.spec.rules[0].host}' 2>/dev/null || true)"
+  if [[ -z "${host}" ]]; then
+    host="$(kubectl -n "${NAMESPACE}" get svc "opencode-$1" \
+      -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || true)"
+    [[ -n "${host}" ]] || return 1
+    echo "http://127.0.0.1:${host}"
+    return
+  fi
+  echo "http://${host}"
+}
+
+instance_port() {
+  kubectl -n "${NAMESPACE}" get svc "opencode-$1" \
+    -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || true
+}
+
+instance_names() {
+  kubectl -n "${NAMESPACE}" get deployments \
+    -l app.kubernetes.io/name=opencode -o jsonpath='{range .items[*]}{.metadata.labels.app\.kubernetes\.io/instance}{"\n"}{end}' 2>/dev/null | sort -u
+}
+
+require_instance() {
+  kubectl -n "${NAMESPACE}" get deployment "opencode-$1" >/dev/null 2>&1 \
+    || die "no instance named '$1' (try: ./sandbox list)"
+}
+
+# --- commands ---------------------------------------------------------------
+cmd_list() {
+  local any=0
+  printf '%-18s %-9s %-8s %-9s %s\n' "INSTANCE" "STATE" "PORT" "AGE" "URL"
+  printf '%-18s %-9s %-8s %-9s %s\n' "--------" "-----" "----" "---" "---"
+  while read -r name; do
+    [[ -n "${name}" ]] || continue
+    any=1
+    local ready port url age
+    ready="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${name}" -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo 0)"
+    [[ "${ready}" == "1" ]] && ready="ready" || ready="starting"
+    port="$(instance_port "${name}")"
+    url="$(instance_url "${name}")"
+    age="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${name}" -o jsonpath='{.metadata.creationTimestamp}' 2>/dev/null | cut -c12-19)"
+    printf '%-18s %-9s %-8s %-9s %s\n' "${name}" "${ready}" "${port:-${port:--}}" "${age}" "${url}"
+  done < <(instance_names)
+  [[ "${any}" -eq 0 ]] && echo "(no instances - create one with ./scripts/new.sh <name>)"
+}
+
+cmd_url() {
+  local name="$1"
+  require_instance "${name}"
+  local url pw
+  url="$(instance_url "${name}")"
+  pw="$(instance_password "${name}")"
+  cat <<EOF
+
+  Instance   ${name}
+  URL        ${url}
+  User       opencode
+  Password   ${pw}
+
+  API
+    curl -s -u "opencode:${pw}" ${url}/api/info
+    curl -s -u "opencode:${pw}" ${url}/api/session
+
+  TUI (no tunnel, no port forward)
+    OPENCODE_PASSWORD='${pw}' opencode --server ${url}
+
+EOF
+}
+
+cmd_attach() {
+  local name="$1" mode="${2:---}"
+  require_instance "${name}"
+  local pw
+  pw="$(instance_password "${name}")"
+  if [[ "${mode}" == "--host" ]]; then
+    # Your own client, talking to the instance over HTTP. Needs the URL to be
+    # reachable from here, and your client may be a different version.
+    local url
+    url="$(instance_url "${name}")"
+    log "attaching to ${name} at ${url} with the local client"
+    OPENCODE_PASSWORD="${pw}" exec opencode --server "${url}"
+    return
+  fi
+  # Inside the container the client and the server are always the same
+  # version, the connection is local, and nothing has to be exposed.
+  log "attaching to ${name} inside the container"
+  if [[ -t 0 && -t 1 ]]; then
+    kubectl -n "${NAMESPACE}" exec -it "deploy/opencode-${name}" -c opencode -- \
+      env OPENCODE_PASSWORD="${pw}" opencode --server http://127.0.0.1:4096
+  else
+    kubectl -n "${NAMESPACE}" exec "deploy/opencode-${name}" -c opencode -- \
+      env OPENCODE_PASSWORD="${pw}" opencode --server http://127.0.0.1:4096
+  fi
+}
+
+cmd_exec() {
+  local name="$1"; shift
+  [[ $# -gt 0 ]] || die "usage: sandbox exec <name> \"<prompt>\""
+  require_instance "${name}"
+  kubectl -n "${NAMESPACE}" exec "deploy/opencode-${name}" -c opencode -- \
+    opencode run "$@"
+}
+
+cmd_ssh() {
+  local name="$1"
+  require_instance "${name}"
+  local host="${BASE_DOMAIN:-$(hostname -I 2>/dev/null | awk '{print $1}')}"
+  local port
+  port="$(instance_port "${name}")"
+  cat <<EOF
+
+  # a terminal on the host, then attach to the instance
+  ssh ${SSH_USER}@${host}
+  OPENCODE_PASSWORD="\$(kubectl -n ${NAMESPACE} get secret opencode-${name}-auth -o jsonpath='{.data.password}' | base64 -d)" \\
+    opencode --server http://127.0.0.1:${port}
+
+  # or straight to the instance's HTTP API over a tunnel, if you need one
+  ssh -N -L 4096:127.0.0.1:${port} ${SSH_USER}@${host}
+
+EOF
+}
+
+cmd_zed() {
+  local host="${BASE_DOMAIN:-$(hostname -I 2>/dev/null | awk '{print $1}')}"
+  local user="${SSH_USER}"
+  cat <<EOF
+
+  Zed does support port forwards - in the "Connect New Server" dialog you can
+  pass -L, and in settings.json there is "port_forwards". But you do not need
+  one: the instance is reachable over HTTP, and the client authenticates with
+  OPENCODE_PASSWORD.
+
+  1. Open a remote project on this host in Zed (Remote Projects -> Connect New
+     Server -> host "${host}", user "${user}").
+
+  2. Open a terminal in Zed and run:
+
+       ./sandbox attach <instance>
+
+     That starts the OpenCode TUI against the instance, with no tunnel and no
+     port forwarding. It works from this host or from your laptop.
+
+  3. If you would rather drive the instance's HTTP API from Zed's own agent
+     panel, point it at the instance and give it the credentials:
+
+       ./sandbox url <instance>
+
+  Optional, if you want a Zed connection per instance - paste this into
+  ~/.config/zed/settings.json (or ~/.zed/settings.json on macOS):
+
+  {
+    "ssh_connections": [
+      {
+        "host": "${host}",
+        "username": "${user}",
+        "nickname": "sandbox"
+      }
+    ]
+  }
+
+EOF
+}
+
+cmd_ssh_config() {
+  # The console keeps one alias per instance, in a ConfigMap. Print it so it
+  # can be appended to ~/.ssh/config.
+  kubectl -n "${NAMESPACE}" get configmap opencode-ssh-config \
+    -o jsonpath='{.data.config}' 2>/dev/null || {
+      echo "(no ssh config yet - create an instance first)" >&2
+      return 1
+    }
+}
+
+case "${1:-}" in
+  list|"")     cmd_list ;;
+  url)         [[ $# -ge 2 ]] || die "usage: sandbox url <name>"; cmd_url "$2" ;;
+  attach)      [[ $# -ge 2 ]] || die "usage: sandbox attach <name>"; cmd_attach "$2" "${3:---}" ;;
+  exec)        [[ $# -ge 3 ]] || die "usage: sandbox exec <name> \"<prompt>\""; cmd_exec "$2" "$@" ;;
+  ssh)         [[ $# -ge 2 ]] || die "usage: sandbox ssh <name>"; cmd_ssh "$2" ;;
+  ssh-config)  cmd_ssh_config ;;
+  zed)         cmd_zed ;;
+  -h|--help)   sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *)           die "unknown command '$1' (try: ./sandbox --help)" ;;
+esac

@@ -1,0 +1,246 @@
+# Shared resources for the opencode deployment bundle.
+# Everything here is cluster/namespace scoped - nothing cluster wide.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: opencode-bin-cache
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: "{{STORAGE_CLASS}}"
+  resources:
+    requests:
+      storage: 2Gi
+---
+# The installer code, mounted into the cache seeder job.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-installer
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+data:
+  install.mjs: |
+{{INSTALL_MJS}}
+  fetch.mjs: |
+{{FETCH_MJS}}
+---
+# The secret broker code, mounted into every new instance pod. The name is
+# versioned so a running pod keeps the code it started with; the old
+# opencode-broker ConfigMap is left in place for the instances that predate
+# loopback binding and the provider proxy.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-broker-v2
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+data:
+  broker.js: |
+{{BROKER_JS}}
+---
+# The tools an instance carries: expose, so an agent can publish an app.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-tools
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+data:
+  expose.mjs: |
+{{EXPOSE_MJS}}
+  # The console's memory, as a local MCP server. An instance mounts this and
+  # launches it when it was created with the memory tools on.
+  console-memory-mcp.mjs: |
+{{MEMORY_MCP_MJS}}
+---
+# The broker's own identity. It may read exactly one secret and one
+# configmap - nothing else. The opencode container shares the pod but not
+# this identity.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opencode-broker
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: opencode-broker
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["opencode-secrets"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["opencode-secrets-policy"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: opencode-broker
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: opencode-broker
+subjects:
+  - kind: ServiceAccount
+    name: opencode-broker
+    namespace: {{NAMESPACE}}
+---
+# The sshd configuration for the instances. Key only: the password is never
+# accepted, and the only key allowed is the one generated for that instance.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-sshd
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+data:
+  sshd_config: |
+    Port 22
+    ListenAddress 0.0.0.0
+    PermitRootLogin prohibit-password
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    PubkeyAuthentication yes
+    AuthorizedKeysFile /root/.ssh/authorized_keys
+    # A certificate signed by the console's CA is enough on its own.
+    TrustedUserCAKeys /etc/opencode-ssh-ca/ca.pub
+    AllowUsers root
+    PrintMotd no
+    LogLevel INFO
+---
+# Egress rules for the instance containers.
+#
+# The agent may reach the internet, the DNS in kube-system and the other
+# containers in this namespace. Every private range is excepted, so it cannot
+# reach the node, the cluster API, other namespaces, the cloud metadata
+# service or the Tailscale network.
+#
+# k3s enforces this (it bundles kube-router's network policy controller).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opencode-egress
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: opencode
+  policyTypes:
+    - Egress
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The console, and only the console. An instance publishes an app by
+    # calling it (expose -> POST /api/instances/<name>/ports), so it needs to
+    # reach that one pod.
+    #
+    # This used to allow the whole namespace, which meant every instance could
+    # reach every other instance on port 4096 - verified: one instance answered
+    # 200 to another. Two agents are the same trust level, so it was not an
+    # escalation, but "an instance can talk to its siblings" was never a
+    # decision anyone made. Scoped to the console by label, the policy now says
+    # what was always meant.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{NAMESPACE}}
+          podSelector:
+            matchLabels:
+              # The literal label on the console's pod template (see
+              # cluster/console.yaml). It is not templated, so neither is this.
+              app.kubernetes.io/name: opencode-console
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 80
+    # The internet, with every private range excepted.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+---
+# The instance manifest template. Mounted into the console so the GUI and the
+# CLI always render exactly the same objects from one source of truth.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-template
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+data:
+  manifests.yaml: |
+{{INSTANCE_TEMPLATE}}
+---
+# The secret values. NOT applied by deploy.sh - it is created once and then
+# owned by the console, so re-running deploy never clobbers the values.
+# apiVersion: v1
+# kind: Secret
+# metadata:
+#   name: opencode-secrets
+#   namespace: {{NAMESPACE}}
+# type: Opaque
+# stringData: {}
+---
+# Per secret policy: which hosts a secret may be sent to, and in which header.
+# Not sensitive - it only contains names and allowlists. Owned by the console
+# once it exists.
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: opencode-secrets-policy
+#   namespace: {{NAMESPACE}}
+# data:
+#   policy.json: |
+#     {"secrets": {}}
+---
+# The names of the available secrets. This one IS visible inside the opencode
+# container - names only, never values. Owned by the console once it exists.
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: opencode-secrets-available
+#   namespace: {{NAMESPACE}}
+# data:
+#   available-secrets.txt: ""

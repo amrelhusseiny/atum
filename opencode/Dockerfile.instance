@@ -1,0 +1,24 @@
+# Dockerfile.instance - the image the instances run.
+#
+# The stock node image is fine: the entrypoint installs sshd, tmux and socat
+# with apk on every start, about two seconds and one network call. This image
+# already has them, so a container is ready sooner and does not need the
+# network to boot.
+#
+# It is optional. Build and push it, then set INSTANCE_IMAGE in config.env:
+#
+#   ./scripts/build-image.sh ghcr.io/<you>/opencode-instance:1
+#   INSTANCE_IMAGE=ghcr.io/<you>/opencode-instance:1
+#
+# Leave INSTANCE_IMAGE empty to keep using NODE_IMAGE.
+ARG NODE_IMAGE=node:26.13.0-alpine
+FROM ${NODE_IMAGE}
+
+# sshd for the instance's own key-only ssh, tmux and socat for the console's
+# Shell/ssh convenience, git because agents expect it.
+RUN apk add --no-cache openssh tmux socat git \
+ && ssh-keygen -A \
+ && mkdir -p /etc/opencode-sshd
+
+# The entrypoint writes its own sshd_config; nothing else is baked in.
+WORKDIR /workspace

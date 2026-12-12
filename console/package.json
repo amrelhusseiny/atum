@@ -1,0 +1,37 @@
+{
+  "name": "opencode-sandbox",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test --test-force-exit --test-reporter=tap",
+    "test:coverage": "node --test --test-force-exit --test-reporter=spec --experimental-test-coverage --test-coverage-include='lib/**/*.js' --test-coverage-include='../broker/**/*.js' --test-coverage-lines=58 --test-coverage-branches=68 --test-coverage-functions=55"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "framer-motion": "^12.23.0",
+    "lucide-react": "^0.544.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.13",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^5.0.2",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.5",
+    "vite-plugin-singlefile": "^2.3.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

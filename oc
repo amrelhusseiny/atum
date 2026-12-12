@@ -1,0 +1,366 @@
+#!/usr/bin/env bash
+#
+# oc - a command line client for the OpenCode Sandbox console.
+#
+# It talks to the console's HTTP API, so it works from anywhere the console
+# is reachable, with no kubectl and no kubeconfig.
+#
+#   oc list                        the instances
+#   oc create demo                create an instance
+#   oc create demo --harness pi --provider openrouter --model x/y
+#                                a terminal harness instead of OpenCode
+#   oc open demo                  print the web UI url
+#   oc ssh demo                   print the ssh command
+#   oc key demo                   download the private ssh key
+#   oc password demo              print the instance password
+#   oc logs demo                  tail the logs
+#   oc restart demo               restart the pod
+#   oc hibernate demo             stop the pod, keep the volumes (persistent only)
+#   oc wake demo                  start it again
+#   oc versions                   the OpenCode versions on the node
+#   oc upgrade demo               move to the newest version (rolled back if it fails)
+#   oc upgrade demo 2.2.7         move to a specific version
+#   oc destroy demo               destroy the instance
+#   oc secrets                    the secret names
+#   oc ports demo                 the published ports
+#   oc expose demo 3000           publish a port of an instance
+#   oc unexpose demo 3000         stop publishing it
+#   oc state                      everything, as json
+#
+# Configuration (environment or ~/.ocrc):
+#   OC_CONSOLE     the console's base url
+#   OC_USER        the console's basic auth user (default: opencode)
+#   OC_PASSWORD    the console's basic auth password
+#
+set -euo pipefail
+
+CONFIG_FILE="${OC_CONFIG:-${HOME}/.ocrc}"
+if [[ -f "${CONFIG_FILE}" ]]; then
+  # shellcheck disable=SC1090
+  source "${CONFIG_FILE}"
+fi
+: "${OC_CONSOLE:=}"
+: "${OC_USER:=opencode}"
+: "${OC_PASSWORD:=}"
+
+AUTH=()
+[[ -n "${OC_PASSWORD}" ]] && AUTH=(-u "${OC_USER}:${OC_PASSWORD}")
+
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*" >&2; }
+
+need_console() {
+  [[ -n "${OC_CONSOLE}" ]] || die "set OC_CONSOLE to the console's url (or write it to ${CONFIG_FILE}):
+  OC_CONSOLE=http://console.<your-domain>"
+}
+
+need_password() {
+  need_console
+  [[ -n "${OC_PASSWORD}" ]] || die "set OC_PASSWORD (or write it to ${CONFIG_FILE})"
+}
+
+call() {
+  local path="$1" method="${2:-GET}" body="${3:-}"
+  need_password
+  local args=(-sS -m 60 "${AUTH[@]}" -H "content-type: application/json" -X "${method}")
+  [[ -n "${body}" ]] && args+=(--data "${body}")
+  curl "${args[@]}" "${OC_CONSOLE}${path}"
+}
+
+jqf() {
+  # jqf <python expression>  - reads the JSON on stdin
+  python3 -c "
+import json,sys
+d=json.loads(sys.stdin.read())
+$1
+"
+}
+
+cmd_list() {
+  call /api/state | jqf '
+def state(i):
+    if i.get("hibernated"):
+        return "asleep"
+    return "ready" if i["ready"] else "starting"
+for i in d["instances"]:
+    print("%-22s %-9s %-7s %-7s %s" % (i["name"], state(i), i["nodePort"], i["sshPort"], i["url"]))
+if not d["instances"]:
+    print("(no instances)")
+'
+}
+
+cmd_state() {
+  call /api/state | python3 -m json.tool
+}
+
+cmd_create() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc create <name> [--model <model>] [--memory <limit>] [--harness opencode|pi|commandcode] [--provider <id>] [--password <pw>] [--persistent]"
+  shift || true
+  local model="" memory="" harness="" provider="" persistent="" password=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --model) model="${2:-}"; shift 2 ;;
+      --memory) memory="${2:-}"; shift 2 ;;
+      --harness) harness="${2:-}"; shift 2 ;;
+      --provider) provider="${2:-}"; shift 2 ;;
+      --persistent) persistent="true"; shift ;;
+      --password) password="${2:-}"; shift 2 ;;
+      *) die "unknown option '$1'" ;;
+    esac
+  done
+  local body="{\"name\":\"${name}\""
+  [[ -n "${model}" ]] && body="${body},\"model\":\"${model}\""
+  [[ -n "${memory}" ]] && body="${body},\"memory\":\"${memory}\""
+  [[ -n "${harness}" ]] && body="${body},\"harness\":\"${harness}\""
+  [[ -n "${provider}" ]] && body="${body},\"provider\":\"${provider}\""
+  [[ -n "${password}" ]] && body="${body},\"password\":\"${password}\""
+  [[ -n "${persistent}" ]] && body="${body},\"persistent\":true"
+  body="${body}}"
+  log "creating ${name}"
+  local out
+  out="$(call /api/instances POST "${body}")"
+  echo "${out}" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+if 'error' in d: print('error: ' + d['error']); sys.exit(1)
+print()
+print('  %s is live' % d['name'])
+print('  url      %s' % d['url'])
+print('  password %s' % d['password'])
+"
+}
+
+field() {
+  local name="$1" key="$2"
+  call /api/state | jqf '
+for i in d["instances"]:
+    if i["name"]=="'"${name}"'":
+        v=i.get("'"${key}"'")
+        print("" if v is None else v)
+        break
+'
+}
+
+cmd_open() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc open <name>"
+  field "${name}" url
+}
+
+cmd_password() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc password <name>"
+  field "${name}" password
+}
+
+# oc ssh <name> [command]
+#
+# Asks the console for a ten-minute certificate and connects with it. Nothing
+# long-lived is written down: the key and its certificate live in a temporary
+# directory that is removed when ssh exits. The static key (oc key) stays for
+# ~/.ssh/config and scp.
+cmd_ssh() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc ssh <name> [command...]"
+  shift || true
+
+  local host
+  host="$(call /api/state | jqf 'print(d["baseDomain"])')"
+  [[ -n "${host}" ]] || die "the console did not say which domain to use"
+
+  local cert
+  cert="$(call "/api/instances/${name}/ssh-cert" POST "{}" 2>/dev/null || true)"
+  if [[ -n "${cert}" ]] && ! grep -q '"error"' <<<"${cert}"; then
+    local dir port
+    dir="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '${dir}'" EXIT INT TERM
+    port="$(CERT_DIR="${dir}" CERT="${cert}" python3 -c '
+import json, os, sys
+d = json.loads(os.environ["CERT"])
+base = os.environ["CERT_DIR"]
+open(os.path.join(base, "id_key"), "w").write(d["privateKey"])
+open(os.path.join(base, "id_key-cert.pub"), "w").write(d["certificate"] + "\n")
+print(d["port"])
+')" || die "the certificate could not be written"
+    chmod 700 "${dir}"
+    chmod 600 "${dir}/id_key"
+    log "a certificate, valid for ten minutes"
+    ssh -i "${dir}/id_key" -p "${port}" \
+      -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+      "root@${host}" "$@"
+    return $?
+  fi
+
+  local port
+  port="$(field "${name}" sshPort)"
+  [[ -n "${port}" ]] || die "instance '${name}' is not running"
+  die "this console has no certificate endpoint - download the key from the card and run:
+  ssh -i opencode-${name}.key -p ${port} root@${host}"
+}
+
+cmd_key() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc key <name>"
+  need_password
+  local out="opencode-${name}.key"
+  curl -sS -m 60 "${AUTH[@]}" -o "${out}" \
+    "${OC_CONSOLE}/api/instances/${name}/ssh-key"
+  chmod 600 "${out}"
+  log "wrote ${out} (mode 600)"
+}
+
+cmd_logs() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc logs <name>"
+  call "/api/instances/${name}/logs" | python3 -c "
+import json,sys
+print(json.load(sys.stdin).get('logs',''))
+"
+}
+
+cmd_restart() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc restart <name>"
+  call "/api/instances/${name}/restart" POST | python3 -m json.tool
+}
+
+cmd_hibernate() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc hibernate <name>"
+  call "/api/instances/${name}/hibernate" POST "{}" | jqf '
+if "error" in d:
+    print("error: " + str(d["error"])); raise SystemExit(1)
+if not d.get("hibernated"):
+    print("did not hibernate"); raise SystemExit(1)
+print("  %s is asleep - its volumes are kept until destroy" % d["name"])
+'
+}
+
+cmd_versions() {
+  call "/api/versions" GET "" | jqf '
+if "error" in d:
+    print("error: " + str(d["error"])); raise SystemExit(1)
+in_use = d.get("inUse") or {}
+for v in d.get("versions") or []:
+    n = in_use.get(v, 0)
+    mark = "  (newest)" if v == d.get("newest") else ""
+    print("  %s  %s%s" % (v, ("%d instance(s)" % n) if n else "not in use", mark))
+'
+}
+
+cmd_upgrade() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc upgrade <name> [version]"
+  local version="${2:-}"
+  local body
+  if [[ -n "${version}" ]]; then
+    body="{\"version\":\"${version}\"}"
+  else
+    body="{}"
+  fi
+  call "/api/instances/${name}/upgrade" POST "${body}" | jqf '
+if "error" in d:
+    print("error: " + str(d["error"])); raise SystemExit(1)
+if not d.get("upgraded"):
+    print("did not upgrade"); raise SystemExit(1)
+print("  %s is on %s (was %s, a %s change)" % (d["name"], d["to"], d["from"], d.get("delta", "version")))
+'
+}
+
+cmd_wake() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc wake <name>"
+  call "/api/instances/${name}/wake" POST "{}" | jqf '
+if "error" in d:
+    print("error: " + str(d["error"])); raise SystemExit(1)
+print("  %s is waking" % d["name"] if not d.get("hibernated") else "  still asleep")
+'
+}
+
+cmd_destroy() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc destroy <name>"
+  call "/api/instances/${name}" DELETE | python3 -m json.tool
+}
+
+cmd_secrets() {
+  call /api/secrets | jqf '
+for s in d["secrets"]:
+    print("%-24s %s" % (s["name"], ", ".join(s.get("hosts") or []) or "no hosts allowed"))
+if not d["secrets"]:
+    print("(no secrets)")
+'
+}
+
+# The ports the console publishes for an instance. They are reachable through
+# the console only, so the page never needs a route of its own.
+cmd_ports() {
+  local name="${1:-}"
+  [[ -n "${name}" ]] || die "usage: oc ports <name>"
+  call "/api/instances/${name}/ports" | jqf '
+for p in d["ports"]:
+    print("  %-6s %-14s %s" % (":" + str(p["port"]), p.get("label") or "", p.get("url") or ""))
+if not d["ports"]:
+    print("  (nothing published)")
+'
+}
+
+cmd_expose() {
+  local name="${1:-}" port="${2:-}"
+  [[ -n "${name}" && -n "${port}" ]] || die "usage: oc expose <name> <port> [--name <app>]"
+  [[ "${port}" =~ ^[0-9]+$ ]] || die "the port must be a number"
+  shift 2
+  local app=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name) app="${2:-}"; shift 2 ;;
+      *) die "usage: oc expose <name> <port> [--name <app>]" ;;
+    esac
+  done
+  local body="{\"port\":${port}"
+  [[ -n "${app}" ]] && body+=",\"name\":\"${app}\""
+  body+="}"
+  call "/api/instances/${name}/ports" POST "${body}" | jqf '
+for p in d["ports"]:
+    print("  %-6s %s" % (":" + str(p["port"]), p.get("url") or ""))
+'
+}
+
+cmd_unexpose() {
+  local name="${1:-}" port="${2:-}"
+  [[ -n "${name}" && -n "${port}" ]] || die "usage: oc unexpose <name> <port>"
+  call "/api/instances/${name}/ports/${port}" DELETE | jqf '
+for p in d["ports"]:
+    print("  %-6s published" % (":" + str(p["port"])))
+'
+}
+
+case "${1:-list}" in
+  list)      shift; cmd_list "$@" ;;
+  state)     shift; cmd_state "$@" ;;
+  create)    shift; cmd_create "$@" ;;
+  open)      shift; cmd_open "$@" ;;
+  url)       shift; cmd_open "$@" ;;
+  password)  shift; cmd_password "$@" ;;
+  ssh)       shift; cmd_ssh "$@" ;;
+  key)       shift; cmd_key "$@" ;;
+  logs)      shift; cmd_logs "$@" ;;
+  restart)   shift; cmd_restart "$@" ;;
+  hibernate) shift; cmd_hibernate "$@" ;;
+  versions)  shift; cmd_versions "$@" ;;
+  upgrade)   shift; cmd_upgrade "$@" ;;
+  sleep)     shift; cmd_hibernate "$@" ;;
+  wake)      shift; cmd_wake "$@" ;;
+  destroy)   shift; cmd_destroy "$@" ;;
+  rm)        shift; cmd_destroy "$@" ;;
+  secrets)   shift; cmd_secrets "$@" ;;
+  ports)     shift; cmd_ports "$@" ;;
+  expose)    shift; cmd_expose "$@" ;;
+  unexpose)  shift; cmd_unexpose "$@" ;;
+  -h|--help|help)
+    awk 'NR>2 && /^#/ {sub(/^# ?/,""); print; next} NR>2 {exit}' "${BASH_SOURCE[0]}"
+    ;;
+  *) die "unknown command '$1' (try: oc --help)" ;;
+esac

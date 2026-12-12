@@ -1,0 +1,550 @@
+# Template for a single OpenCode instance.
+# Rendered by scripts/new.sh (and by the console) - placeholders are {{UPPER}}.
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: opencode-{{NAME}}-auth
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/instance: {{NAME}}
+type: Opaque
+stringData:
+  password: "{{PASSWORD}}"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-{{NAME}}-config
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/instance: {{NAME}}
+data:
+  opencode.json: |
+    {
+      "$schema": "https://opencode.ai/config.json",
+      "update": "disable",
+      "username": "opencode",
+      "model": "{{MODEL}}"{{PROVIDERS_BLOCK}}{{MCP_BLOCK}}
+    }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencode-{{NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/instance: {{NAME}}
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      port: 4096
+      targetPort: http
+      nodePort: {{NODE_PORT}}
+    - name: ssh
+      port: 22
+      targetPort: ssh
+      nodePort: {{SSH_NODE_PORT}}
+  selector:
+    app.kubernetes.io/name: opencode
+    app.kubernetes.io/instance: {{NAME}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opencode-{{NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/instance: {{NAME}}
+spec:
+  ingressClassName: {{INGRESS_CLASS}}
+  rules:
+    - host: {{HOST}}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: opencode-{{NAME}}
+                port:
+                  number: 4096
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencode-{{NAME}}
+  annotations:
+    # The two switches this instance was created with, so every reader - the
+    # list, the archive engine, a re-render - answers from one place.
+    opencode.dev/memory: "{{MEMORY_SWITCH}}"
+    opencode.dev/archive: "{{ARCHIVE_SWITCH}}"
+  namespace: {{NAMESPACE}}
+  labels:
+    app.kubernetes.io/name: opencode
+    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/instance: {{NAME}}
+spec:
+  replicas: 1
+  strategy:
+    # The workspace and the data dir are emptyDirs: a single writer at a time.
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opencode
+      app.kubernetes.io/instance: {{NAME}}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opencode
+        app.kubernetes.io/instance: {{NAME}}
+      annotations:
+        # Roll the pod when the OpenCode configuration changes - editing a
+        # ConfigMap on its own does not restart anything. The password hash
+        # does the same for the auth secret, which is resolved at pod start.
+        opencode.dev/config-hash: "{{CONFIG_HASH}}"
+        opencode.dev/password-hash: "{{PASSWORD_HASH}}"
+    spec:
+      serviceAccountName: opencode-broker
+      automountServiceAccountToken: false
+      securityContext:
+        # The agent runs as root inside the container. The fsGroup keeps the
+        # shared volumes writable for the non-root containers.
+        runAsNonRoot: false
+        runAsUser: 0
+        runAsGroup: 0
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Seeds a writable config directory from the ConfigMap, so the server
+        # can still update its own settings at runtime.
+        - name: config
+          image: "{{INSTANCE_IMAGE}}"
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              mkdir -p /home/node/.config/opencode
+              printf '%s' "$OPENCODE_CONFIG_JSON" > /home/node/.config/opencode/opencode.json
+          env:
+            - name: HOME
+              value: /home/node
+            - name: OPENCODE_CONFIG_JSON
+              valueFrom:
+                configMapKeyRef:
+                  name: opencode-{{NAME}}-config
+                  key: opencode.json
+          volumeMounts:
+            - name: config
+              mountPath: /home/node/.config/opencode
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      containers:
+        - name: opencode
+          image: "{{INSTANCE_IMAGE}}"
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -u
+              export HOME=/home/node
+
+              # Put the CLI on the default PATH. A login shell (/bin/sh -l)
+              # resets PATH from /etc/profile, which would drop the directory
+              # the binary lives in.
+              mkdir -p /usr/local/bin
+              if [ -x /opt/opencode/bin/opencode ]; then
+                ln -sf /opt/opencode/bin/opencode /usr/local/bin/opencode
+                printf 'export PATH="/opt/opencode/bin:$PATH"\n' > /etc/profile.d/opencode.sh
+              fi
+
+              # An SSH server for this container, key only. The password is
+              # never accepted, and the only key allowed is the one the
+              # console generated for this instance.
+              if [ "${OPENCODE_SSH:-true}" = "true" ]; then
+                echo "==> starting sshd"
+                # A prebuilt instance image already has it; the stock one does not.
+                command -v sshd >/dev/null 2>&1 \
+                  || apk add --no-cache openssh >/dev/null 2>&1 \
+                  || echo "==> openssh could not be installed"
+                ssh-keygen -A >/dev/null 2>&1 || true
+                cp /etc/opencode-sshd/sshd_config /etc/ssh/sshd_config
+                mkdir -p /root/.ssh
+                chmod 700 /root/.ssh
+                if [ -f /etc/opencode-ssh/authorized_keys ]; then
+                  cp /etc/opencode-ssh/authorized_keys /root/.ssh/authorized_keys
+                  chmod 600 /root/.ssh/authorized_keys
+                fi
+                /usr/sbin/sshd -D -e &
+              fi
+
+              # Give the agent one command for publishing an app, so nobody has
+              # to remember the token, the url and the json shape.
+              ln -sf /opt/opencode-tools/expose.mjs /usr/local/bin/expose 2>/dev/null || true
+
+              # What the agent should know about this container. Written once, so
+              # an agent can edit it and keep the edit.
+              if [ ! -f /workspace/AGENTS.md ]; then
+                cat > /workspace/AGENTS.md <<'AGENTS_EOF'
+              # This container
+
+              You are inside a disposable OpenCode sandbox. `/workspace` and the session
+              history are wiped when the container is replaced - keep anything worth keeping
+              in git.
+
+              ## Showing the user a website
+
+              When the user asks to *see* something you are running, publish its port. There
+              is a command for it, already configured for this container:
+
+              ```sh
+              expose 4321 blog        # -> http://blog.{{NAME}}.{{BASE_DOMAIN}}
+              expose 4321            # no name: http://app.{{NAME}}.{{BASE_DOMAIN}}
+              expose list            # what is published
+              expose rm 4321         # stop publishing it
+              ```
+
+              The command prints the url, and it tells you if the app is not answering. The
+              name is yours to pick (a dns label, unique in this container); publishing
+              another port under the same name re-points that host.
+
+              The app must listen on **0.0.0.0**, not `127.0.0.1` or `::1` - a host reaches
+              the pod's address, and an app on the loopback answers 502:
+
+              ```sh
+              npm run dev -- --host 0.0.0.0
+              ```
+
+              The user's console is at {{CONSOLE_URL}} - that is where the host appears, on
+              the instance's card, under HOSTS. Publishing is a request from the user, not a
+              habit: do not expose ports on your own.
+              AGENTS_EOF'
+              # This container
+
+              You are inside a disposable OpenCode sandbox. `/workspace` and the session
+              history are wiped when the container is replaced, so keep anything worth
+              keeping in git.
+
+              ## Showing an app to the user
+
+              When the user asks to see something you are running, give it a host of its
+              own:
+
+              ```sh
+              curl -s -X POST -H "authorization: Bearer $PUBLISH_TOKEN" \
+                   -H 'content-type: application/json' \
+                   -d '{"port":4321,"name":"blog"}' \
+                   "$CONSOLE_URL/api/instances/$INSTANCE_NAME/ports"
+              ```
+
+              The answer carries the url - `http://blog.{{NAME}}.{{BASE_DOMAIN}}`. The name
+              is yours to pick (a dns label, unique in this container), and it is stable:
+              publishing another port under the same name re-points that host.
+
+              The app must listen on **0.0.0.0**. A host reaches the pod's address, not the
+              container's loopback, so an app on 127.0.0.1 or ::1 answers 502. For example:
+
+              ```sh
+              npm run dev -- --host 0.0.0.0
+              ```
+
+              Publishing is a request from the user, not a habit: do not expose ports on
+              your own. `DELETE $CONSOLE_URL/api/instances/$INSTANCE_NAME/ports/<port>`
+              closes one again.
+              AGENTS_EOF
+                echo "==> wrote /workspace/AGENTS.md"
+              fi
+
+              echo "==> starting the opencode server"
+              /opt/opencode/bin/opencode serve --hostname 0.0.0.0 --port 4096 &
+              SERVER=$!
+              trap 'kill "$SERVER" 2>/dev/null || true' TERM INT
+              sleep 2
+              if [ "${OPENCODE_EXPOSE:-false}" = "true" ]; then
+                echo "==> exposing the server through a remote tunnel"
+                /opt/opencode/bin/opencode pair --remote --yes \
+                  || echo "==> the remote tunnel could not be set up"
+              fi
+              wait "$SERVER"
+          workingDir: /workspace
+          env:
+            - name: HOME
+              value: /home/node
+            - name: PATH
+              value: "/opt/opencode/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            # Publishing a port to a host of its own. The token is the
+            # instance's, and it is created with it.
+            - name: INSTANCE_NAME
+              value: "{{NAME}}"
+            - name: CONSOLE_URL
+              value: "{{CONSOLE_URL}}"
+            - name: PUBLISH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: opencode-{{NAME}}-token
+                  key: token
+                  optional: true
+            - name: OPENCODE_EXPOSE
+              value: "{{OPENCODE_EXPOSE}}"
+            # An instance that does not need ssh has no sshd and no key.
+            - name: OPENCODE_SSH
+              value: "{{OPENCODE_SSH}}"
+            # The agent this container runs: OpenCode's server and UI.
+            # What this pod runs. The console reads it instead of asking the
+            # instance over http on every refresh.
+            - name: OPENCODE_VERSION
+              value: "{{BINARY_VERSION}}"
+            - name: OPENCODE_SERVER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: opencode-{{NAME}}-auth
+                  key: password
+            - name: OPENCODE_CONFIG_JSON
+              valueFrom:
+                configMapKeyRef:
+                  name: opencode-{{NAME}}-config
+                  key: opencode.json
+            # The type of the terminal the console opens. Without it the pty
+            # is a bare dumb terminal, and the OpenCode TUI cannot draw: it
+            # needs a real terminfo entry to place the cursor, use colours and
+            # hide the cursor. Verified empty in the pod.
+            - name: TERM
+              value: xterm-256color
+            - name: COLORTERM
+              value: "truecolor"
+          ports:
+            - name: http
+              containerPort: 4096
+            - name: ssh
+              containerPort: 22
+          volumeMounts:
+            # The OpenCode binary comes from the shared, version keyed cache.
+            - name: bin
+              mountPath: /opt/opencode
+              subPath: "{{BINARY_VERSION}}"
+              readOnly: true
+            # expose, so an agent can publish an app with one command.
+            - name: tools
+              mountPath: /opt/opencode-tools
+              readOnly: true
+            # The whole .local/share, so sibling directories (opentunnel) can be
+            # created next to the opencode data.
+            - name: data
+              mountPath: /home/node/.local/share
+            - name: cache
+              mountPath: /home/node/.cache/opencode
+            - name: state
+              mountPath: /home/node/.local/state/opencode
+            - name: config
+              mountPath: /home/node/.config/opencode
+            # Secret NAMES are visible here, the values are not.
+            - name: available-secrets
+              mountPath: /etc/opencode
+              readOnly: true
+            # The public key of this instance's SSH key pair, and the sshd
+            # configuration. The private key never comes near the pod.
+            - name: ssh-keys
+              mountPath: /etc/opencode-ssh
+              readOnly: true
+            - name: sshd-config
+              mountPath: /etc/opencode-sshd
+              readOnly: true
+            # The public half of the console's CA. A certificate signed by it
+            # is accepted, so a connection needs no long-lived key.
+            - name: ssh-ca
+              mountPath: /etc/opencode-ssh-ca
+              readOnly: true
+            - name: workspace
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 3
+            failureThreshold: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              # The agent's own tooling runs in this container as well - an
+              # install, a build, a test suite - and it is their memory that
+              # fills the cgroup. Too low a limit kills the server in the
+              # middle of a request, and the agent sees the call die.
+              memory: "{{MEMORY_LIMIT}}"
+          securityContext:
+            allowPrivilegeEscalation: false
+            # Root keeps the default capability set, so it can actually do
+            # things - dropping them all would take CAP_DAC_OVERRIDE away and
+            # leave root unable to write outside its own files.
+        # The secret broker: holds the secret VALUES and substitutes them into
+        # outbound requests. The opencode container above cannot read them -
+        # the Secret is mounted here only, and containers in a pod have
+        # separate mount namespaces.
+        - name: broker
+          image: "{{INSTANCE_IMAGE}}"
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/app/broker.js"]
+          env:
+            - name: PORT
+              value: "8081"
+            - name: ALLOWED_SECRETS
+              value: "{{ALLOWED_SECRETS}}"
+            - name: NAMESPACE
+              value: "{{NAMESPACE}}"
+            - name: SECRET_NAME
+              value: opencode-secrets
+            - name: POLICY_NAME
+              value: opencode-secrets-policy
+            - name: TOKEN_FILE
+              value: /var/run/secrets/kubernetes.io/serviceaccount/token
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          ports:
+            - name: broker
+              containerPort: 8081
+          volumeMounts:
+            - name: secrets
+              mountPath: /etc/opencode-secrets
+              readOnly: true
+            - name: policy
+              mountPath: /etc/opencode-policy
+              readOnly: true
+            - name: broker-token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+            - name: broker-code
+              mountPath: /app
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          # The broker listens on loopback, so an HTTP probe from the kubelet
+          # (which dials the pod IP) cannot reach it. Probe from inside the
+          # container instead.
+          readinessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - "fetch('http://127.0.0.1:8081/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - "fetch('http://127.0.0.1:8081/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+      volumes:
+        - name: bin
+          persistentVolumeClaim:
+            claimName: {{CACHE_PVC}}
+        - name: data
+          # The session history lives here. An emptyDir belongs to the pod:
+          # a container that restarts keeps it, a pod that is replaced does
+          # not. An instance that is meant to outlive its pod gets a volume
+          # of its own instead.
+{{SESSION_VOLUME}}
+        - name: cache
+          emptyDir: {}
+        - name: state
+          emptyDir: {}
+        - name: config
+          emptyDir: {}
+        - name: workspace
+          # The work itself. An emptyDir belongs to the pod, so a replaced
+          # pod takes the files with it; an instance that is meant to keep
+          # its work gets a volume of its own.
+{{WORKSPACE_VOLUME}}
+        - name: tools
+          configMap:
+            name: opencode-tools
+            defaultMode: 0555
+        - name: available-secrets
+          configMap:
+            name: opencode-secrets-available
+            defaultMode: 0444
+        - name: ssh-keys
+          secret:
+            secretName: opencode-{{NAME}}-ssh
+            # Only the public key is projected into the pod. The private key
+            # stays in the Secret and is only ever handed out on download.
+            items:
+              - key: publicKey
+                path: authorized_keys
+            defaultMode: 0444
+        - name: ssh-ca
+          secret:
+            secretName: opencode-ssh-ca
+            defaultMode: 0444
+            items:
+              - key: publicKey
+                path: ca.pub
+        - name: sshd-config
+          configMap:
+            name: opencode-sshd
+            defaultMode: 0444
+        - name: secrets
+          secret:
+            secretName: opencode-secrets
+        - name: broker-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+            defaultMode: 0444
+        - name: policy
+          configMap:
+            name: opencode-secrets-policy
+            defaultMode: 0444
+        - name: broker-code
+          configMap:
+            name: opencode-broker-v2
+            defaultMode: 0444
+        - name: tmp
+          emptyDir: {}

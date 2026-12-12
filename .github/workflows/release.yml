@@ -1,0 +1,77 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "the version to publish (must match VERSION)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+
+      - name: dependencies
+        working-directory: console
+        run: npm ci --no-fund --no-audit
+
+      - name: the version matches the tag
+        run: |
+          file="$(cat VERSION)"
+          tag="${GITHUB_REF_NAME#v}"
+          [[ -z "${tag}" ]] && tag="${{ inputs.version }}"
+          if [[ "${file}" != "${tag}" ]]; then
+            echo "VERSION says ${file}, the tag says ${tag}" >&2
+            exit 1
+          fi
+
+      - name: check
+        run: ./scripts/check.sh
+
+      - name: the UI is built from this tag
+        run: |
+          make build
+          if ! git diff --quiet -- console/dist; then
+            echo "console/dist did not match the sources at this tag" >&2
+            exit 1
+          fi
+
+      - name: the bundle
+        run: |
+          git archive --format=tar.gz --prefix="opencode-sandbox-${GITHUB_REF_NAME#v}/" \
+            -o "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz" HEAD
+
+      - name: notes from the changelog
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="${v}" '
+            $0 ~ "^## " v { hit=1; print; next }
+            hit && /^## / { exit }
+            hit { print }
+          ' CHANGELOG.md > /tmp/notes.md
+          if [[ ! -s /tmp/notes.md ]]; then
+            echo "no section for ${v} in CHANGELOG.md - add one" >&2
+            exit 1
+          fi
+
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "OpenCode Sandbox ${GITHUB_REF_NAME}" \
+            --notes-file /tmp/notes.md \
+            "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz"

@@ -1,0 +1,388 @@
+@import "tailwindcss";
+
+/*
+ * The console borrows its visual language from ondine.sh: a light "desk"
+ * background, ink on paper, sharp corners with no rounding, hairline rules
+ * and hard offset shadows instead of blur.
+ *
+ * The tokens live in CSS variables so the dark scheme is a single override
+ * rather than a second set of styles.
+ */
+:root {
+  --paper: #ffffff;
+  --desk: #ececec;
+  --tint: #f3f3f3;
+  --ink: #000000;
+  --muted: #4d4d4d;
+  --faint: #c8c8c8;
+  --shade: #a3a3a3;
+  --rule: #000000;
+  --accent: #00704a;
+  --accent-soft: rgba(0, 112, 74, 0.12);
+  --signal: #e4202b;
+  --signal-soft: rgba(228, 32, 43, 0.12);
+  --signal-ink: #ffffff;
+  --chip: #fff3a8;
+  --chip-ink: #000000;
+  --link: #0047ab;
+  --shadow: 4px 4px 0 var(--shade);
+  --shadow-sm: 2px 2px 0 var(--shade);
+  /* A filled control ("ink" in the light theme). Kept apart from --ink so a
+     dark theme can make it a raised dark chip instead of a white slab. */
+  --solid: #000000;
+  --solid-ink: #ffffff;
+  /* The terminal, which is its own dark surface in both themes. */
+  --terminal: #0a0c11;
+  /* The scrim behind a modal. Ink/45 works on paper; in the dark the ink is
+     light, so it needs its own black wash. */
+  --scrim: rgba(0, 0, 0, 0.45);
+  --page: var(--desk);
+  --surface: var(--paper);
+  --surface-2: var(--tint);
+  --border: var(--ink);
+  --border-soft: var(--faint);
+  --text: var(--ink);
+  --text-dim: var(--muted);
+  --scheme: light;
+  --radius-control: 0px;
+  --radius-card: 0px;
+  --radius-sheet: 0px;
+  --radius-pill: 0px;
+  --tap-min: 0px;
+}
+
+/* A true black page, with the surfaces stepped just above it: a card has to
+   read as a sheet on the dark, not as a slightly different black. The palette
+   is neutral (no blue cast) so the green accent is the only colour in the
+   room, and the ink hairlines stay the identity. */
+.dark {
+  --desk: #000000;
+  --paper: #0d0d0d;
+  --tint: #171717;
+  --ink: #f2f2f2;
+  --muted: #a3a3a3;
+  --faint: #2a2a2a;
+  --shade: #3a3a3a;
+  --rule: #2a2a2a;
+  --accent: #3ddc97;
+  --accent-soft: rgba(61, 220, 151, 0.14);
+  --signal: #ff6b7a;
+  --signal-soft: rgba(255, 107, 122, 0.14);
+  --signal-ink: #0d0d0d;
+  --chip: #ffd86b;
+  --chip-ink: #0d0d0d;
+  --link: #6ea8fe;
+  --solid: #1f1f1f;
+  --solid-ink: #f5f5f5;
+  --terminal: #000000;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --scheme: dark;
+}
+
+/* Native shape tokens. The desktop browser keeps the sharp editorial look;
+   installed Chrome gets a subtle radius, iOS uses HIG-sized targets, and
+   Android follows the Material 3 shape scale. The palette, borders, shadows
+   and mono labels do not change. */
+html[data-platform="ios"] {
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 22px;
+  --radius-pill: 999px;
+  --tap-min: 44px;
+}
+
+html[data-platform="android"] {
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+  --tap-min: 48px;
+}
+
+html[data-platform="desktop"][data-installed="true"] {
+  --radius-control: 7px;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+  --radius-pill: 999px;
+  --tap-min: 40px;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-desk: var(--desk);
+  --color-tint: var(--tint);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-shade: var(--shade);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+  --color-solid: var(--solid);
+  --color-solid-ink: var(--solid-ink);
+  --color-terminal: var(--terminal);
+  --color-scrim: var(--scrim);
+  --color-chip: var(--chip);
+  --color-chip-ink: var(--chip-ink);
+  --color-link: var(--link);
+
+  --font-sans: "Neue Haas Unica", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "Berkeley Mono", "TX-02", "IBM Plex Mono", ui-monospace, Menlo,
+    Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* Anything that can be clicked says so with the cursor. The arrow is for
+     things you read. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  a[href],
+  summary {
+    cursor: pointer;
+  }
+
+  html {
+    color-scheme: var(--scheme);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    /* Nothing should ever push the page sideways. */
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+    touch-action: manipulation;
+  }
+
+  /* Long values (passwords, commands, urls) wrap instead of overflowing. */
+  code,
+  pre,
+  .mono {
+    overflow-wrap: anywhere;
+  }
+
+  /* Selection is deliberately not the chip yellow: focused inputs use the
+     same yellow as their background, which made selected text disappear. */
+  ::selection {
+    background-color: var(--link);
+    color: var(--paper);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--shade);
+    border-radius: 0;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+  }
+}
+
+@layer utilities {
+  /* A sheet of paper laid on the desk. The desktop stays sharp; the mobile
+     platform tokens only change the corners. */
+  .sheet {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+
+  button,
+  .button-like,
+  input,
+  textarea,
+  select {
+    border-radius: var(--radius-control);
+  }
+
+  .chip {
+    border-radius: var(--radius-pill);
+  }
+
+  .nested-panel,
+  .search-shell {
+    border-radius: var(--radius-control);
+  }
+
+  .card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .card-actions > * {
+    width: 100%;
+  }
+
+  @media (min-width: 360px) {
+    .card-actions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 640px) {
+    .card-actions {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .modal-sheet {
+    border-radius: var(--radius-sheet);
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .slideover-sheet {
+    height: 100dvh;
+    border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .dialog-sheet,
+  .dialog-panel {
+    border-radius: var(--radius-sheet);
+  }
+
+  .dialog-panel {
+    height: min(70dvh, 640px);
+    overflow: hidden;
+  }
+
+  @media (max-width: 639px) {
+    .dialog-panel {
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+    }
+  }
+
+  .toast-stack {
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    min-height: 100dvh;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  @media (max-width: 639px) {
+    .slideover-sheet {
+      border-radius: 0;
+    }
+  }
+
+  @media (pointer: coarse) {
+    button,
+    .button-like,
+    input,
+    textarea,
+    select {
+      min-height: var(--tap-min);
+    }
+
+    button,
+    .button-like,
+    .search-shell {
+      min-width: var(--tap-min);
+    }
+
+    .search-shell {
+      min-height: var(--tap-min);
+    }
+
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+
+    .file-row {
+      min-height: var(--tap-min);
+    }
+
+    /* A host link is text, but it still has to be tappable. */
+    .host-link {
+      min-height: var(--tap-min);
+    }
+
+    .host-link-open {
+      min-width: var(--tap-min);
+      min-height: var(--tap-min);
+    }
+  }
+
+  .sheet-shadow {
+    box-shadow: 2px 2px 0 var(--shade);
+  }
+
+  .sheet-shadow-sm {
+    box-shadow: 1px 1px 0 var(--shade);
+  }
+
+  .rule {
+    border-color: var(--border);
+  }
+
+  .rule-faint {
+    border-color: var(--border-soft);
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* The terminal panel. */
+.xterm .xterm-viewport {
+  background-color: transparent !important;
+}
+
+/* --- the phone's shape, in landscape as well as portrait --------------------
+ *
+ * The layout switched on width (sm: 640px), so a phone held sideways got the
+ * desktop row: 640-932px wide, but only ~390px tall. The desktop nav wrapped
+ * onto a second line and the header took 116px, leaving a terminal half the
+ * screen. Orientation is the honest signal for a phone, not width.
+ *
+ * A coarse pointer means a finger, not a mouse: a touchscreen laptop reports
+ * fine, a phone or tablet reports coarse.
+ */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  /* The bottom bar is the only navigation; the top row would eat the height. */
+  .nav-desktop {
+    display: none !important;
+  }
+}

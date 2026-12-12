@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style>
+    .bg{fill:#000000}
+    .p{stroke:#ffffff}
+    .u{fill:#00704a}
+    @media (prefers-color-scheme: dark){
+      .bg{fill:#e7eaf2}
+      .p{stroke:#12141b}
+      .u{fill:#3ddc97}
+    }
+  </style>
+  <rect class="bg" width="32" height="32"/>
+  <path class="p" d="M8 10 L14 16 L8 22" fill="none" stroke-width="3" stroke-linecap="square"/>
+  <rect class="u" x="16" y="20" width="8" height="3"/>
+</svg>
