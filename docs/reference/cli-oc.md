@@ -32,5 +32,5 @@ Aliases: `oc url` is `oc open`, `oc rm` is `oc destroy`, `oc sleep` is
 `oc hibernate`. `oc help` prints the list.
 
 Each command is one call to a route in the
-[HTTP API reference](http-api.md); the command set is parsed from the header of
+[HTTP API reference](api/index.md); the command set is parsed from the header of
 the `oc` script, so it cannot drift.

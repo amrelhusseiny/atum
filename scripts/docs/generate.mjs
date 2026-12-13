@@ -14,7 +14,7 @@
 // --check is what CI runs, so a new MCP tool or a renamed command fails the
 // build instead of quietly making the documentation wrong.
 
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,6 +44,7 @@ function write(rel, content) {
     }
     return;
   }
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, body);
   out.push(`wrote: ${rel}`);
 }
@@ -149,7 +150,7 @@ write(
   ) +
     "\n" +
     table(["Command", "What it does"], ocRows) +
-    "\n\nAliases: `oc url` is `oc open`, `oc rm` is `oc destroy`, `oc sleep` is\n`oc hibernate`. `oc help` prints the list.\n\nEach command is one call to a route in the\n[HTTP API reference](http-api.md); the command set is parsed from the header of\nthe `oc` script, so it cannot drift.\n",
+    "\n\nAliases: `oc url` is `oc open`, `oc rm` is `oc destroy`, `oc sleep` is\n`oc hibernate`. `oc help` prints the list.\n\nEach command is one call to a route in the\n[HTTP API reference](api/index.md); the command set is parsed from the header of\nthe `oc` script, so it cannot drift.\n",
 );
 
 const sandboxRows = cliFromHeader("sandbox", "./sandbox ");
@@ -229,6 +230,388 @@ function consoleEnv() {
   }
   return rows;
 }
+
+// --- HTTP API contract -----------------------------------------------------
+// One module is the contract. The JSON documents below are what the console
+// serves (v1) and what the generated pages describe. Writing them here means a
+// route cannot be in the readable reference and absent from the machine one.
+const { v1Document, consoleDocument, KNOWN_GAPS, TAGS } = await import(
+  join(root, "console/lib/openapi.js")
+);
+const { ROUTE_CAPABILITIES, V1_CAPABILITIES } = await import(join(root, "console/lib/access.js"));
+const { operations, compareRoutes, normalise, servedPaths, NOT_OPERATIONS } = await import(
+  join(root, "scripts/docs/routes.mjs")
+);
+
+const v1 = v1Document("https://console.example.com");
+const consoleDoc = consoleDocument("https://console.example.com");
+
+write("docs/reference/openapi/v1.json", JSON.stringify(v1, null, 2) + "\n");
+write("docs/reference/openapi/console.json", JSON.stringify(consoleDoc, null, 2) + "\n");
+
+const SLUG = {
+  "Authentication and access": "authentication",
+  "Sandbox lifecycle": "sandbox-lifecycle",
+  "Providers and secrets": "providers-and-secrets",
+  "SSH and terminal": "ssh-and-terminal",
+  "Backup and recovery": "backup-and-recovery",
+  "History and memory": "history-and-memory",
+  RAG: "rag",
+  "Usage and metrics": "usage-and-metrics",
+  Administration: "administration",
+};
+
+const STATUS_WORD = {
+  released: "Released",
+  unreleased: "Unreleased",
+  mixed: "Released in part (see note)",
+};
+
+function typeOf(schema) {
+  if (!schema) return "—";
+  if (schema.$ref) return `\`${schema.$ref.split("/").pop()}\``;
+  if (schema.type) return Array.isArray(schema.type) ? schema.type.join(" \\| ") : schema.type;
+  if (schema.oneOf) return "one of";
+  if (schema.anyOf) return "any of";
+  return "object";
+}
+
+function resolve(schema, doc) {
+  if (!schema) return null;
+  if (!schema.$ref) return schema;
+  const name = schema.$ref.split("/").pop();
+  return doc.components.schemas[name] || null;
+}
+
+// A composed schema (`allOf`) states one shared shape plus what a particular
+// operation requires on top; render it as the flat table a reader expects.
+function flatten(schema, doc) {
+  if (!schema) return null;
+  if (schema.allOf) {
+    const parts = schema.allOf.map((part) => flatten(part, doc)).filter(Boolean);
+    return {
+      type: "object",
+      description: parts.find((part) => part.description)?.description,
+      properties: Object.assign({}, ...parts.map((part) => part.properties || {})),
+      required: [...new Set(parts.flatMap((part) => part.required || []))],
+    };
+  }
+  return resolve(schema, doc);
+}
+
+function fields(schema, doc) {
+  const s = flatten(schema, doc);
+  if (!s || !s.properties) return [];
+  const required = new Set(s.required || []);
+  return Object.entries(s.properties).map(([name, prop]) => [
+    `\`${name}\``,
+    typeOf(prop),
+    required.has(name) ? "yes" : "no",
+    prop.description || "",
+  ]);
+}
+
+function schemaSection(title, schema, doc, example) {
+  const rows = fields(schema, doc);
+  const description = flatten(schema, doc)?.description;
+  let text = `\n**${title}**\n`;
+  if (description) text += `\n${description}\n`;
+  if (rows.length) {
+    text += `\n${table(["Field", "Type", "Required", "Notes"], rows)}\n`;
+  } else {
+    text += `\n${typeOf(schema)}.\n`;
+  }
+  if (example !== undefined) {
+    text += `\n\`\`\`json\n${JSON.stringify(example, null, 2)}\n\`\`\`\n`;
+  }
+  return text;
+}
+
+// Collect one section per operation, merging a route mounted on both surfaces
+// (the memory and archive routes) so the same contract is not defined twice.
+const merged = new Map();
+for (const [surface, doc] of [["public v1", v1], ["console", consoleDoc]]) {
+  for (const op of operations(doc, surface)) {
+    const id = op.operation.operationId || `${surface}:${op.method}:${op.path}`;
+    const entry = merged.get(id) || {
+      id,
+      operation: op.operation,
+      mounts: [],
+      doc,
+    };
+    entry.mounts.push({ surface, method: op.method, path: op.path });
+    // Prefer the public document when the same operation is on both: the
+    // request and response schemas are shared, and the v1 base is the one a
+    // machine caller uses.
+    if (surface === "public v1") entry.doc = doc;
+    merged.set(id, entry);
+  }
+}
+
+function operationSection(entry) {
+  const op = entry.operation;
+  const tag = op.tags?.[0] || "Administration";
+  const primary = entry.mounts[0];
+  const heading = `## \`${primary.method} ${primary.path}\``;
+  const release = STATUS_WORD[op["x-release"]] || "Released";
+  const lines = [heading, ""];
+  lines.push(
+    `**Surface:** ${entry.mounts.map((m) => `${m.surface} — \`${m.method} ${m.path}\``).join("<br>")}<br>` +
+      `**Capability:** ${
+        op["x-capability-note"]
+          ? op["x-capability-note"]
+          : op["x-capability"]
+            ? `\`${op["x-capability"]}\``
+            : "none (open)"
+      }<br>` +
+      `**Status:** ${release}`,
+  );
+  if (op["x-release-note"]) {
+    const note = op["x-release-note"];
+    lines.push(`\n> **Release note.** ${note[0].toUpperCase()}${note.slice(1)}`);
+  }
+  lines.push("", op.summary || "");
+  if (op.description) lines.push("", op.description);
+
+  const params = op.parameters || [];
+  if (params.length) {
+    lines.push(
+      "",
+      "**Parameters**",
+      "",
+      table(
+        ["Name", "In", "Required", "Type", "Notes"],
+        params.map((v) => [
+          `\`${v.name}\``,
+          v.in,
+          v.required ? "yes" : "no",
+          typeOf(v.schema),
+          v.description || "",
+        ]),
+      ),
+    );
+  }
+
+  const content = op.requestBody?.content?.["application/json"];
+  if (content) {
+    lines.push(schemaSection("Request body", content.schema, entry.doc, content.example).trimEnd());
+  } else if (op.requestBody) {
+    lines.push(
+      "\n**Request body**\n\n" +
+        Object.keys(op.requestBody.content || {})
+          .map((t) => `\`${t}\` (binary upload)`)
+          .join(", ") +
+        "\n",
+    );
+  }
+
+  const statuses = Object.entries(op.responses || {});
+  lines.push(
+    "",
+    "**Responses**",
+    "",
+    table(["Status", "What it means"], statuses.map(([code, r]) => [`\`${code}\``, r.description || ""])),
+  );
+
+  const success = statuses.find(([code]) => code.startsWith("2"));
+  const successJson = success?.[1]?.content?.["application/json"];
+  if (successJson) {
+    lines.push(schemaSection("Success fields", successJson.schema, entry.doc).trimEnd());
+  }
+  return { tag, text: lines.join("\n") };
+}
+
+const byTag = new Map(TAGS.map((t) => [t.name, []]));
+for (const entry of merged.values()) {
+  const section = operationSection(entry);
+  if (!byTag.has(section.tag)) byTag.set(section.tag, []);
+  byTag.get(section.tag).push({ ...section, entry });
+}
+
+const written = [];
+for (const tag of TAGS) {
+  const sections = byTag.get(tag.name) || [];
+  if (!sections.length) continue;
+  sections.sort((a, b) => {
+    const ap = a.entry.mounts[0].path;
+    const bp = b.entry.mounts[0].path;
+    return ap.localeCompare(bp) || a.entry.mounts[0].method.localeCompare(b.entry.mounts[0].method);
+  });
+  const file = `docs/reference/api/${SLUG[tag.name]}.md`;
+  write(
+    file,
+    header(tag.name, `${tag.description}\n\nThis page is generated from the contract in\n\`console/lib/openapi.js\`. The machine-readable form is\n[\`v1.json\`](../openapi/v1.json) for the public API and\n[\`console.json\`](../openapi/console.json) for the console's own.\n\nOperations marked **Unreleased** are implemented on \`main\` and not in the\ntagged release; see [feature status](../feature-status.md).`) +
+      "\n" +
+      sections.map((s) => s.text).join("\n\n---\n\n") +
+      "\n",
+  );
+  written.push({ tag: tag.name, file, count: sections.length });
+}
+
+// Coverage: what each capability table says versus what the contract describes.
+// A mismatch is not hidden here; the gate turns a new one into a failure.
+const openConsole = ["/api/login", "/api/logout"];
+const openV1 = ["/api/v1", "/api/v1/"];
+const coverage = [
+  {
+    surface: "public v1",
+    table: V1_CAPABILITIES,
+    doc: v1,
+    open: openV1,
+  },
+  {
+    surface: "console",
+    table: ROUTE_CAPABILITIES,
+    doc: consoleDoc,
+    open: openConsole,
+  },
+].map(({ surface, table, doc, open }) => {
+  const cmp = compareRoutes({ docs: doc, table, surface, open });
+  const gaps = KNOWN_GAPS.filter((g) => g.surface === (surface === "public v1" ? "v1" : "console"));
+  const gapKeys = new Set(gaps.map((g) => `${g.method} ${g.path.replace(/\{[^}]*\}/g, "{}")}`));
+  // The open list is exact paths, not a prefix: "/api/v1" would otherwise
+  // exempt every route under it and make the comparison say nothing.
+  const isOpen = (key) => open.map(normalise).includes(key);
+  const undocumented = cmp.unmatchedRules.filter(
+    (r) => !gapKeys.has(`${r.method} ${r.key}`) && !isOpen(r.key),
+  );
+  const undocumentedDocs = cmp.unmatchedDocs.filter(
+    (op) => !isOpen(op.key) && !gapKeys.has(`${op.method} ${op.key}`),
+  );
+  // A route that is deliberately open says so with x-capability: null. That is
+  // not drift; a documented route that claims a capability but has no rule is.
+  const openDocs = undocumentedDocs.filter((op) => !op.operation["x-capability"]);
+  const missingRules = undocumentedDocs.filter((op) => op.operation["x-capability"]);
+  return { surface, documented: cmp.documented.length, undocumented, openDocs, missingRules, gaps };
+});
+
+// The server is scanned too: the capability table and server.js are written
+// side by side, and a route in one but not the other is the drift that matters
+// most (it means an endpoint exists with no stated permission).
+const served = servedPaths(readFileSync(join(root, "console/server.js"), "utf8"));
+const documentedConsole = new Set(Object.keys(consoleDoc.paths).map(normalise));
+const gapConsole = new Set(
+  KNOWN_GAPS.filter((g) => g.surface === "console").map((g) => normalise(g.path)),
+);
+const servedUnmatched = served.paths.filter(
+  (p) =>
+    !documentedConsole.has(p) &&
+    !gapConsole.has(p) &&
+    !openConsole.map(normalise).includes(p) &&
+    !NOT_OPERATIONS.has(p),
+);
+
+const coverageTables = coverage
+  .map(
+    (c) =>
+      `## ${c.surface}\n\n` +
+      `Documented operations: **${c.documented}** (including mounts shared with the other surface).\n\n` +
+      `Routes in the capability table with no documented operation ` +
+      `(${c.undocumented.length}):\n\n` +
+      (c.undocumented.length
+        ? table(
+            ["Method", "Sample path", "Capability"],
+            c.undocumented.map((r) => [`\`${r.method}\``, `\`${r.sample}\``, `\`${r.capability}\``]),
+          )
+        : "None.\n") +
+      `\n\nDocumented operations with a capability but no rule (${c.missingRules.length}):\n\n` +
+      (c.missingRules.length
+        ? table(
+            ["Method", "Path"],
+            c.missingRules.map((o) => [`\`${o.method}\``, `\`${o.path}\``]),
+          )
+        : "None.\n") +
+      `\n\nDeliberately open (no capability, checked before the gate) ` +
+      `(${c.openDocs.length}):\n\n` +
+      (c.openDocs.length
+        ? table(
+            ["Method", "Path"],
+            c.openDocs.map((o) => [`\`${o.method}\``, `\`${o.path}\``]),
+          )
+        : "None.\n"),
+  )
+  .join("\n\n");
+
+const servedTable =
+  `## Read from the server itself\n\n` +
+  `\`console/server.js\` is scanned for its own route matchers, because the\n` +
+  `capability table is written by hand and can lose a route. Distinct paths\n` +
+  `served: **${served.paths.length}**. Paths with neither an operation nor a\n` +
+  `declared gap: **${servedUnmatched.length}**.\n\n` +
+  (servedUnmatched.length
+    ? table([`Path`], servedUnmatched.map((p) => [`\`${p}\``])) + "\n"
+    : `Every served path is in the contract or in [known gaps](known-gaps.md).\n`);
+
+write(
+  "docs/reference/api/coverage.md",
+  header(
+    "Route coverage",
+    "The capability tables in `console/lib/access.js` are the authoritative route\ninventory; the OpenAPI documents are the contract. This page compares them.\nIt is generated, and `make docs-check` fails on a new route with no contract or\na documented route with no route. The entries below are declared gaps, not\nsilent ones: see [known gaps](known-gaps.md).",
+  ) +
+    "\n" +
+    coverageTables +
+    "\n\n" +
+    servedTable +
+    "\n## Known gaps\n\n" +
+    table(
+      ["Surface", "Route", "Why"],
+      KNOWN_GAPS.map((g) => [`${g.surface}`, `\`${g.method} ${g.path}\``, g.reason]),
+    ) +
+    "\n",
+);
+
+write(
+  "docs/reference/api/known-gaps.md",
+  header(
+    "Known contract gaps",
+    "Places where the source, the old reference or the capability table and the\nimplemented behaviour disagree. They are recorded here rather than fixed by\ndocumenting a route that does not work. The documentation gate fails if one is\nquietly removed from this list while the underlying gap remains, or if a new\none is added without a decision.",
+  ) +
+    "\n" +
+    table(
+      ["Surface", "Kind", "Route", "What is wrong", "Affected"],
+      KNOWN_GAPS.map((g) => [
+        g.surface,
+        g.kind,
+        `\`${g.method} ${g.path}\``,
+        g.reason,
+        (g.affects || []).map((a) => `\`${a}\``).join(", ") || "—",
+      ]),
+    ) +
+    "\n\n## What is not a gap\n\nA route that exists but has no browser page, or a\ncapability no role holds, is a design choice, not an inconsistency. The\none-file rule for this page: it changes only with a source change, not with a\ndocumentation edit.\n",
+);
+
+write(
+  "docs/reference/api/index.md",
+  header(
+    "HTTP API reference",
+    "The console serves two HTTP surfaces from one implementation:\n\n" +
+      "- **Public v1** (`/api/v1`) authenticates with a bearer token and is the\n  stable contract. Its machine-readable form is [`v1.json`](../openapi/v1.json).\n" +
+      "- **Console** (`/api`) authenticates with a session cookie or Basic auth and\n  serves the console's own pages and `oc`. Its machine-readable form is\n  [`console.json`](../openapi/console.json).\n\n" +
+      "The pages below are generated from `console/lib/openapi.js`, the same module\nthat produces the served document. A shared route (memory, archive, backups)\nis defined once and lists both mounts, so the two surfaces cannot drift apart\nin prose.\n\n" +
+      "Authentication, the error envelopes, pagination and the streaming protocols\nthat OpenAPI cannot express are described in\n[API conventions](conventions.md) and\n[protocols](protocols.md).",
+  ) +
+    "\n## Domains\n\n" +
+    table(
+      ["Domain", "Operations", "What it covers"],
+      written.map((w) => [
+        `[${w.tag}](${w.file.split("/").pop()})`,
+        String(w.count),
+        TAGS.find((t) => t.name === w.tag).description,
+      ]),
+    ) +
+    "\n\n## Reference\n\n" +
+    table(
+      ["Artifact", "What it is"],
+      [
+        ["[v1.json](../openapi/v1.json)", "the public contract, OpenAPI 3.1"],
+        ["[console.json](../openapi/console.json)", "the console's own contract, OpenAPI 3.1"],
+        ["[route coverage](coverage.md)", "capability table versus contract"],
+        ["[known gaps](known-gaps.md)", "documented inconsistencies in the source"],
+        ["[protocols](protocols.md)", "terminal SSE and MCP transport, in prose"],
+      ],
+    ) +
+    "\n",
+);
 
 if (check) {
   if (out.length) {

@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, toolAllowedFor, validate } from "../lib/tools.js";
 import { openapi } from "../lib/v1.js";
+import { KNOWN_GAPS } from "../lib/openapi.js";
 
 const sample = {
   instance: "demo",
@@ -24,6 +25,12 @@ const sample = {
 
 test("every tool maps to a documented v1 path", () => {
   const paths = openapi("http://example.test").paths;
+  // A tool whose route the implementation does not serve is a known bug, not
+  // a reason to document a route that does not exist. Only the gaps declared
+  // in lib/openapi.js may be missing; anything new fails this test.
+  const known = new Set(
+    KNOWN_GAPS.filter((g) => g.surface === "v1").map((g) => g.path),
+  );
   assert.equal(TOOLS.length, 24);
   for (const tool of TOOLS) {
     const request = tool.request(sample);
@@ -35,6 +42,10 @@ test("every tool maps to a documented v1 path", () => {
       .replace(/\/demo(?![\w-])/g, "/{name}")
       .replace(/\/notes(?![\w-])/g, "/{id}");
     const full = `/api/v1${path}`;
+    if (known.has(full)) {
+      assert.equal(Boolean(paths[full]), false, `${full} is listed as a gap but is documented`);
+      continue;
+    }
     const operations = paths[full];
     assert.ok(operations, `${tool.name} points at ${full}, which is not in the OpenAPI document`);
     assert.ok(

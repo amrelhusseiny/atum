@@ -47,6 +47,12 @@ feature in the present tense; see
    are generated. A number typed by hand is a number that will be wrong.
 5. **Generated pages are not edited.** If `docs/reference/mcp-tools.md` is
    wrong, the fix is in `console/lib/tools.js` or `scripts/docs/generate.mjs`.
+6. **The API reference has one definition.** The OpenAPI documents and every
+   page under `docs/reference/api/` are generated from `console/lib/openapi.js`,
+   which is also what the console serves at `/api/v1/openapi.json`. A route or
+   a parameter is added there, never in prose. A route the source serves is
+   either in the contract or in the declared gaps list, and the gate fails on a
+   new one that is in neither.
 
 ## Links and anchors
 
@@ -102,7 +108,7 @@ does not exist.
 make docs-check
 ```
 
-It does four things, all without a network:
+It does five things, all without a network:
 
 1. Markdown structure: one H1, no skipped heading levels, balanced fences, no
    duplicate headings on a page.
@@ -111,3 +117,7 @@ It does four things, all without a network:
 4. Consistency: version, tool count, role names, tab list, CLI commands and
    configuration keys match the source; banned claims (a feature that does not
    exist) are absent.
+5. Contract drift: the OpenAPI documents are valid 3.1, every `$ref` resolves,
+   every documented operation has a capability rule with the same capability,
+   and every route `console/server.js` serves is in the contract or in the
+   known-gaps list. A documented route with no implementation fails too.

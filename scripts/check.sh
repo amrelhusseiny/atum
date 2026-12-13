@@ -448,7 +448,14 @@ SCAN_EXCLUDE_RE='^(scripts/check\.sh|scripts/eval\.sh)$'
 
 scan_files() {
   if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    git ls-files
+    # Tracked and untracked-but-not-ignored files, minus ones deleted in the
+    # worktree. `git ls-files` alone lists a deleted path from the index and
+    # makes the scanner report a read error for a file that is correctly gone;
+    # it also misses a new file until it is staged, which is exactly when a
+    # credential must not slip in.
+    git ls-files -c -o --exclude-standard | while IFS= read -r f; do
+      [[ -e "${f}" ]] && printf '%s\n' "${f}"
+    done
   else
     find . -type f \
       -not -path './.git/*' \

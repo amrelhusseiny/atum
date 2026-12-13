@@ -3,11 +3,13 @@
 //
 //   node scripts/docs/check.mjs
 //
-// It answers four questions:
+// It answers five questions:
 //   1. structure   one H1, no skipped levels, balanced fences, unique anchors
 //   2. links       every relative link and anchor resolves
 //   3. generated   the committed reference matches the source
 //   4. consistency version, tabs, roles, CLI commands, banned claims
+//   5. contract    the OpenAPI documents are internally sound and agree with
+//                  the capability table and the routes server.js serves
 //
 // A failure names the file and the line. Nothing is auto-fixed; a broken claim
 // should stop a merge, not be rewritten by a tool.
@@ -311,6 +313,269 @@ for (const file of checked) {
   readFileSync(file, "utf8").split("\n").forEach((line, i) => {
     if (marketing.test(line)) fail(rel(file), i + 1, `marketing claim: "${line.trim().slice(0, 60)}"`);
   });
+}
+
+// --- 5. the HTTP contract --------------------------------------------------
+// A syntactically valid OpenAPI file is not proof that the API works. These
+// checks make the contract answer three harder questions: does every reference
+// resolve, does every documented operation correspond to the capability table,
+// and is every declared gap still a gap? Runtime behaviour is covered by the
+// unit tests; the gate covers drift between the contract and the routes.
+const { v1Document, consoleDocument, KNOWN_GAPS } = await import(
+  join(root, "console/lib/openapi.js")
+);
+const { ROUTE_CAPABILITIES, V1_CAPABILITIES } = await import(join(root, "console/lib/access.js"));
+const { compareRoutes, normalise, operations, servedPaths, NOT_OPERATIONS } = await import(
+  join(root, "scripts/docs/routes.mjs")
+);
+
+const v1Doc = v1Document("https://console.example.com");
+const consoleDoc = consoleDocument("https://console.example.com");
+const documents = [
+  { surface: "v1", doc: v1Doc, file: "docs/reference/openapi/v1.json" },
+  { surface: "console", doc: consoleDoc, file: "docs/reference/openapi/console.json" },
+];
+
+function resolveRef(doc, pointer) {
+  if (!pointer.startsWith("#/")) return null;
+  let node = doc;
+  for (const part of pointer.slice(2).split("/")) {
+    node = node?.[part.replace(/~1/g, "/").replace(/~0/g, "~")];
+    if (node === undefined) return null;
+  }
+  return node;
+}
+
+function inspect(doc, file) {
+  if (!/^3\.1\./.test(String(doc.openapi))) {
+    fail(file, 1, `openapi must be 3.1.x, found ${doc.openapi}`);
+  }
+  if (!doc.info?.title || !doc.info?.version) fail(file, 1, "info.title and info.version are required");
+  if (!doc.paths || !Object.keys(doc.paths).length) fail(file, 1, "no paths");
+
+  const tags = new Set((doc.tags || []).map((t) => t.name));
+  const ids = new Map();
+  const refs = [];
+
+  const visit = (node, at) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      node.forEach((v, i) => visit(v, `${at}/${i}`));
+      return;
+    }
+    if (node.$ref) refs.push({ pointer: node.$ref, at });
+    if (node.nullable !== undefined) {
+      fail(file, 1, `3.1 has no 'nullable' keyword at ${at}; use a type array`);
+    }
+    if (Array.isArray(node.required) && node.properties) {
+      for (const name of node.required) {
+        if (!(name in node.properties)) {
+          fail(file, 1, `required field '${name}' is not in properties at ${at}`);
+        }
+      }
+    }
+    for (const [key, value] of Object.entries(node)) visit(value, `${at}/${key}`);
+  };
+  visit(doc, "");
+
+  for (const ref of refs) {
+    if (!resolveRef(doc, ref.pointer)) {
+      fail(file, 1, `unresolved $ref ${ref.pointer} at ${ref.at}`);
+    }
+  }
+
+  for (const [route, item] of Object.entries(doc.paths)) {
+    if (!route.startsWith("/")) fail(file, 1, `path '${route}' does not start with /`);
+    const holes = [...route.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
+    for (const [method, operation] of Object.entries(item)) {
+      if (!["get", "put", "post", "delete", "patch", "head", "options"].includes(method)) continue;
+      const where = `${method.toUpperCase()} ${route}`;
+      if (!operation.summary) fail(file, 1, `${where} has no summary`);
+      if (!operation.operationId) fail(file, 1, `${where} has no operationId`);
+      else if (ids.has(operation.operationId)) {
+        fail(file, 1, `duplicate operationId '${operation.operationId}' (${where} and ${ids.get(operation.operationId)})`);
+      } else ids.set(operation.operationId, where);
+      if (!["released", "unreleased", "mixed"].includes(operation["x-release"])) {
+        fail(file, 1, `${where} has no valid x-release`);
+      }
+      if (!("x-capability" in operation)) fail(file, 1, `${where} has no x-capability`);
+      if (!(operation.tags || []).length) fail(file, 1, `${where} has no tag`);
+      for (const tag of operation.tags || []) {
+        if (!tags.has(tag)) fail(file, 1, `${where} uses undeclared tag '${tag}'`);
+      }
+      const statuses = Object.keys(operation.responses || {});
+      if (!statuses.length) fail(file, 1, `${where} documents no responses`);
+      for (const status of statuses) {
+        if (!/^\d{3}$|^default$/.test(status)) fail(file, 1, `${where} has response '${status}'`);
+        const response = operation.responses[status];
+        if (!response?.description) fail(file, 1, `${where} response ${status} has no description`);
+      }
+      if (!statuses.some((s) => /^2\d\d$/.test(s))) fail(file, 1, `${where} has no success response`);
+      const explicitlyOpen = Array.isArray(operation.security) && operation.security.length === 0;
+      if (!explicitlyOpen && !statuses.some((s) => /^4\d\d$/.test(s))) {
+        fail(file, 1, `${where} has no client error response`);
+      }
+
+      const params = operation.parameters || [];
+      for (const name of holes) {
+        const found = params.find((v) => v.in === "path" && v.name === name);
+        if (!found) fail(file, 1, `${where} does not declare path parameter '{${name}}'`);
+        else if (!found.required) fail(file, 1, `${where} path parameter '${name}' is not required`);
+      }
+      for (const v of params) {
+        if (!v.name || !v.in || !v.schema) fail(file, 1, `${where} has an incomplete parameter`);
+      }
+    }
+  }
+}
+
+for (const { doc, file } of documents) {
+  inspect(doc, file);
+  const committed = JSON.parse(readFileSync(join(root, file), "utf8"));
+  if (JSON.stringify(committed) !== JSON.stringify(doc)) {
+    fail(file, 1, "the committed OpenAPI document is stale; run node scripts/docs/generate.mjs");
+  }
+}
+
+// The nine domain pages the reference promises.
+const domains = [
+  "authentication",
+  "sandbox-lifecycle",
+  "providers-and-secrets",
+  "ssh-and-terminal",
+  "backup-and-recovery",
+  "history-and-memory",
+  "rag",
+  "usage-and-metrics",
+  "administration",
+];
+const apiIndex = readFileSync(join(root, "docs/reference/api/index.md"), "utf8");
+for (const domain of domains) {
+  const file = `docs/reference/api/${domain}.md`;
+  if (!existsSync(join(root, file))) fail(file, 1, "missing generated domain page");
+  if (!apiIndex.includes(`(${domain}.md)`)) {
+    fail("docs/reference/api/index.md", 1, `the index does not link ${domain}.md`);
+  }
+}
+
+// Route drift: the capability table is the route inventory.
+const open = {
+  v1: ["/api/v1", "/api/v1/"],
+  console: ["/api/login", "/api/logout"],
+};
+// Exact, not a prefix. A prefix of "/api/v1" would exempt every v1 route and
+// turn the check into a no-op.
+const isOpen = (surface, key) => open[surface].map(normalise).includes(key);
+const gapKey = (g) => `${g.method} ${g.path.replace(/\{[^}]*\}/g, "{}")}`;
+for (const { surface, doc } of documents) {
+  const table = surface === "v1" ? V1_CAPABILITIES : ROUTE_CAPABILITIES;
+  const gaps = new Set(KNOWN_GAPS.filter((g) => g.surface === surface).map(gapKey));
+  const cmp = compareRoutes({ docs: doc, table, surface });
+  for (const rule of cmp.unmatchedRules) {
+    const key = `${rule.method} ${rule.key}`;
+    if (gaps.has(key) || isOpen(surface, rule.key)) continue;
+    fail(
+      "docs/reference/api/coverage.md",
+      1,
+      `${surface}: ${rule.method} ${rule.sample} is in the capability table but not in the contract`,
+    );
+  }
+  for (const op of cmp.unmatchedDocs) {
+    const key = `${op.method} ${op.key}`;
+    if (gaps.has(key) || isOpen(surface, op.key)) continue;
+    if (!op.operation["x-capability"]) continue; // deliberately open
+    fail(
+      "docs/reference/api/coverage.md",
+      1,
+      `${surface}: ${op.method} ${op.path} is documented but has no capability rule`,
+    );
+  }
+  for (const { op, rule } of cmp.pairs) {
+    if (!op.operation["x-capability"]) continue;
+    if (op.operation["x-capability"] !== rule.capability) {
+      fail(
+        "console/lib/openapi.js",
+        1,
+        `${surface}: ${op.method} ${op.path} says ${op.operation["x-capability"]}, the table says ${rule.capability}`,
+      );
+    }
+  }
+}
+
+// The capability table is written by hand next to the server, so a route the
+// server serves and the table forgot is invisible to the comparison above.
+// Read the server's own matchers: that is the other statement of what it does.
+const server = servedPaths(readFileSync(join(root, "console/server.js"), "utf8"));
+if (server.scanned < 20) {
+  fail(
+    "scripts/docs/routes.mjs",
+    1,
+    `only ${server.scanned} route matchers were readable in console/server.js; the scanner probably stopped understanding the file`,
+  );
+}
+const gapPaths = new Set(KNOWN_GAPS.filter((g) => g.surface === "console").map((g) => normalise(g.path)));
+const documentedConsole = new Set(Object.keys(consoleDoc.paths).map(normalise));
+// NOT_OPERATIONS is shared with the generator: a matcher form that is not a
+// route of its own, such as `/i/<name>/workspace` with no file.
+for (const route of server.paths) {
+  if (documentedConsole.has(route) || gapPaths.has(route) || NOT_OPERATIONS.has(route)) continue;
+  if (isOpen("console", route)) continue;
+  fail(
+    "console/server.js",
+    1,
+    `${route} is served but has no operation in the console contract and no known gap`,
+  );
+}
+
+// The gap list is a decision, not a dumping ground. A gap that closes must be
+// removed; a new one must be added deliberately.
+const expectedGaps = [
+  "GET /api/v1/versions",
+  "GET /api/version",
+  "DELETE /api/instances/{}/terminal",
+  "GET /i/{}/port/{}/{}",
+];
+const gapKeys = KNOWN_GAPS.map(gapKey);
+for (const key of gapKeys) {
+  if (!expectedGaps.includes(key)) {
+    fail("console/lib/openapi.js", 1, `new undocumented gap '${key}': decide, then add it to expectedGaps`);
+  }
+}
+for (const key of expectedGaps) {
+  if (!gapKeys.includes(key)) {
+    fail("console/lib/openapi.js", 1, `declared gap '${key}' disappeared without the route becoming real`);
+  }
+}
+for (const gap of KNOWN_GAPS) {
+  const doc = gap.surface === "v1" ? v1Doc : consoleDoc;
+  const documented = Boolean(doc.paths[gap.path]?.[gap.method.toLowerCase()]);
+  const table = gap.surface === "v1" ? V1_CAPABILITIES : ROUTE_CAPABILITIES;
+  const inTable = table.some(
+    (r) =>
+      (r.method === gap.method || r.method === "ALL") &&
+      r.pattern.test(gap.path.replace(/\{[^}]*\}/g, "x")),
+  );
+  if (gap.kind === "missing" && documented) {
+    fail("console/lib/openapi.js", 1, `${gap.method} ${gap.path} is now documented; remove its known gap`);
+  }
+  if (gap.kind === "uncovered" && inTable) {
+    fail("console/lib/openapi.js", 1, `${gap.method} ${gap.path} now has a capability rule; remove its known gap`);
+  }
+  if (gap.kind === "stale-doc" && documented) {
+    fail("console/lib/openapi.js", 1, `${gap.method} ${gap.path} is documented but was a stale route`);
+  }
+}
+
+// The generated pages must not still describe the stale proxy routes.
+for (const file of walk(join(root, "docs"))) {
+  const text = readFileSync(file, "utf8");
+  if (
+    /\/i\/[^\s`]*\/port\//.test(text) &&
+    !rel(file).endsWith("known-gaps.md") &&
+    !rel(file).endsWith("coverage.md")
+  ) {
+    fail(rel(file), 1, "documents the removed /i/<name>/port/ proxy; published apps have their own host");
+  }
 }
 
 // --- report ----------------------------------------------------------------

@@ -7,7 +7,7 @@ Lookup pages. Where a page can be generated from the source it is, and
 
 | Page | Source of truth | Generated |
 |---|---|---|
-| [HTTP API](http-api.md) | `console/server.js`, `console/lib/v1.js` | no — single page for now, split and generated in a later milestone |
+| [HTTP API](api/index.md) | `console/lib/openapi.js`, `console/lib/access.js` | **yes** — domains, JSON contract, coverage, gaps |
 | [MCP tools](mcp-tools.md) | `console/lib/tools.js` | **yes** |
 | [Roles and capabilities](roles-and-capabilities.md) | `console/lib/users.js` | **yes** |
 | [`oc`](cli-oc.md) | the header of the `oc` script | **yes** |

@@ -122,6 +122,6 @@ curl -s -H "authorization: Bearer $TOKEN" -X POST \
 The public contract is `/api/v1`; the OpenAPI document is served at
 `https://console.<your-domain>/api/v1/openapi.json`. The console's own `/api/*`
 — what the UI uses, with a session cookie or Basic auth — is documented in the
-[HTTP API reference](../reference/http-api.md).
+[HTTP API reference](../reference/api/index.md).
 
 ---

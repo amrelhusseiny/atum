@@ -624,3 +624,215 @@ test("a token can ask who it is, and is told only what it may do", async () => {
   const anon = await call(handler, request("GET", "/api/v1/me"), ctx);
   assert.equal(anon.statusCode, 401);
 });
+
+test("allowedV1 answers exactly the methods the contract documents", () => {
+  // The method table and the OpenAPI document are two descriptions of one
+  // surface. A path that gained an operation but not a method here would be a
+  // 405 in the handler; this catches that at the table.
+  const concrete = (path) =>
+    path
+      .replace("{name}", "demo")
+      .replace("{id}", "notes")
+      .replace("{version}", "1")
+      .replace("{port}", "8080")
+      .replace("{path}", "session");
+
+  for (const [route, item] of Object.entries(openapi("http://example.test").paths)) {
+    if (route === "/api/v1/tokens/{name}") {
+      // The handler serves GET and DELETE; the old duplicate key is gone.
+    }
+    const expected = new Set(["OPTIONS"]);
+    for (const method of Object.keys(item)) {
+      if (method === "get" || method === "head") expected.add("HEAD");
+      expected.add(method.toUpperCase());
+    }
+    const actual = allowedV1(concrete(route));
+    assert.ok(actual, `${route} has no allowedV1 answer`);
+    assert.deepEqual(
+      [...actual].sort(),
+      [...expected].sort(),
+      `${route} allows ${actual.join(",")} but documents ${[...expected].join(",")}`,
+    );
+  }
+});
+
+test("errorEnvelope gives each status a code and an actionable hint", () => {
+  const cases = [
+    [400, "bad", "invalid_request", /arguments/],
+    [422, "bad", "invalid_request", /arguments/],
+    [401, "no", "unauthorized", /Bearer/],
+    [403, "no", "forbidden", /write scope/],
+    [404, "no such instance", "not_found", /list the instances/],
+    [404, "no such document", "not_found", /path and the id/],
+    [405, "no", "method_not_allowed", /Allow/],
+    [409, "it is asleep", "conflict", /wake/],
+    [409, "the name exists", "conflict", /state differs/],
+    [429, "slow down", "rate_limited", /wait/],
+    [500, "boom", "internal", /console logs/],
+    [502, "instance failed", "instance_error", /starting/],
+    [504, "too long", "timeout", /timeout/],
+    [418, "teapot", "error", /logs/],
+  ];
+  for (const [status, message, code, hint] of cases) {
+    const envelope = errorEnvelope(status, message);
+    assert.equal(envelope.code, code, `status ${status}`);
+    assert.equal(envelope.message, message);
+    assert.match(envelope.hint, hint, `status ${status} hint`);
+  }
+  assert.equal(errorEnvelope(500, "").message, "the request failed");
+});
+
+test("the discovery index is HTML, and HEAD sends the headers only", async () => {
+  const { ctx } = makeCtx();
+  const handler = createV1(ctx);
+
+  const index = await call(handler, request("GET", "/api/v1"));
+  assert.equal(index.statusCode, 200);
+  assert.match(index.headers["content-type"], /text\/html/);
+  // Every documented operation appears in the table, so the page cannot list a
+  // route the contract does not have.
+  assert.match(index.payload, /<code>\/api\/v1\/instances<\/code>/);
+  assert.match(index.payload, /openapi\.json/);
+
+  const head = await call(handler, request("HEAD", "/api/v1/"));
+  assert.equal(head.statusCode, 200);
+  assert.equal(head.payload, "");
+});
+
+test("an unknown v1 path and a wrong method both say what is available", async () => {
+  const { ctx, state } = makeCtx();
+  state.tokens.read = { hash: hashToken("read-token"), scopes: ["read"] };
+  const handler = createV1(ctx);
+
+  const missing = await call(
+    handler,
+    request("GET", "/api/v1/nope", { headers: { authorization: "Bearer read-token" } }),
+  );
+  assert.equal(missing.statusCode, 404);
+  assert.equal(bodyOf(missing).error.code, "not_found");
+  assert.match(bodyOf(missing).error.hint, /path and the id/);
+
+  const wrong = await call(
+    handler,
+    request("PUT", "/api/v1/health", { headers: { authorization: "Bearer read-token" } }),
+  );
+  assert.equal(wrong.statusCode, 405);
+  assert.match(wrong.headers.allow, /GET/);
+
+  // The method answer comes before the token answer: it is the same for
+  // everyone and must not be reported as a permission problem.
+  const anonymous = await call(handler, request("PUT", "/api/v1/health"));
+  assert.equal(anonymous.statusCode, 405);
+});
+
+test("the token routes list, read, validate and revoke", async () => {
+  const { ctx, state } = makeCtx();
+  state.tokens.existing = {
+    hash: hashToken("t"),
+    scopes: ["read"],
+    created: "2026-11-01T00:00:00Z",
+  };
+  const handler = createV1(ctx);
+  const password = { "x-console-password": "yes" };
+
+  const noPassword = await call(handler, request("GET", "/api/v1/tokens"));
+  assert.equal(noPassword.statusCode, 401);
+
+  const list = await call(handler, request("GET", "/api/v1/tokens", { headers: password }));
+  assert.equal(list.statusCode, 200);
+  assert.equal(bodyOf(list)[0].name, "existing");
+  assert.equal(bodyOf(list)[0].hash, undefined, "a token value or hash must never be listed");
+
+  const bad = await call(
+    handler,
+    request("POST", "/api/v1/tokens", { headers: password, body: { name: "x" } }),
+  );
+  assert.equal(bad.statusCode, 400);
+
+  const noScopes = await call(
+    handler,
+    request("POST", "/api/v1/tokens", {
+      headers: password,
+      body: { name: "second", scopes: ["admin"] },
+    }),
+  );
+  assert.equal(noScopes.statusCode, 400);
+
+  const conflict = await call(
+    handler,
+    request("POST", "/api/v1/tokens", { headers: password, body: { name: "existing" } }),
+  );
+  assert.equal(conflict.statusCode, 409);
+
+  const read = await call(
+    handler,
+    request("GET", "/api/v1/tokens/existing", { headers: password }),
+  );
+  assert.equal(read.statusCode, 200);
+  assert.equal(bodyOf(read).scopes[0], "read");
+
+  const gone = await call(
+    handler,
+    request("GET", "/api/v1/tokens/absent", { headers: password }),
+  );
+  assert.equal(gone.statusCode, 404);
+
+  const notThere = await call(
+    handler,
+    request("DELETE", "/api/v1/tokens/absent", { headers: password }),
+  );
+  assert.equal(notThere.statusCode, 404);
+
+  const revoked = await call(
+    handler,
+    request("DELETE", "/api/v1/tokens/existing", { headers: password }),
+  );
+  assert.equal(revoked.statusCode, 200);
+  assert.equal(bodyOf(revoked).revoked, true);
+  assert.deepEqual(state.tokens, {});
+});
+
+test("the audit trail, file listing and port publishing answer the documented shapes", async () => {
+  const { ctx, state } = makeCtx({
+    ragRoutes: async () => false,
+    historyRoutes: async () => false,
+  });
+  state.tokens.operate = {
+    hash: hashToken("op-token"),
+    role: "operator",
+    scopes: ["read", "write"],
+  };
+  const auth = { authorization: "Bearer op-token" };
+  const handler = createV1(ctx);
+
+  const audit = await call(handler, request("GET", "/api/v1/audit", { headers: auth }));
+  assert.equal(audit.statusCode, 200);
+  assert.deepEqual(bodyOf(audit).events, ["event"]);
+
+  const files = await call(
+    handler,
+    request("GET", "/api/v1/instances/demo/files?path=%2Fsrc%2F", { headers: auth }),
+  );
+  assert.equal(files.statusCode, 200);
+  assert.equal(bodyOf(files).path, "src");
+  // The workspace root is the instance's own /workspace, not the console's.
+  const asked = state.requests.at(-1);
+  assert.match(asked.path, /location%5Bdirectory%5D=%2Fworkspace%2Fsrc$/);
+
+  const exposed = await call(
+    handler,
+    request("POST", "/api/v1/instances/demo/expose", {
+      headers: auth,
+      body: { port: 8080, name: "app" },
+    }),
+  );
+  assert.equal(exposed.statusCode, 201);
+  assert.equal(exposed.headers.location, "http://app.demo.test");
+
+  const unexposed = await call(
+    handler,
+    request("DELETE", "/api/v1/instances/demo/expose/8080", { headers: auth }),
+  );
+  assert.equal(unexposed.statusCode, 200);
+  assert.deepEqual(bodyOf(unexposed).ports, []);
+});

@@ -53,10 +53,13 @@ Where the old monolith went. Every section of the previous `README.md` and
 
 ## API.md
 
-Moved whole to [reference/http-api.md](../reference/http-api.md). It is still one
-page: it mixes the console's `/api` (session or Basic auth) with the public
-`/api/v1` (bearer token), which is why it is split by auth model when the
-reference is regenerated. No route description was dropped.
+Moved to [reference/api/index.md](../reference/api/index.md) and split by domain
+when the reference was regenerated from the OpenAPI contract. The console's
+`/api` (session or Basic auth) and the public `/api/v1` (bearer token) now share
+one module and one set of operation definitions, with the shared routes listing
+both mounts. No route description was dropped; routes the implementation does
+not serve are listed in [known gaps](../reference/api/known-gaps.md) instead of
+being documented as if they worked.
 
 ## Claims removed or corrected
 
@@ -75,6 +78,8 @@ reference is regenerated. No route description was dropped.
 | "The Secret is never mounted anywhere" | the broker explanation | it is mounted into the broker container and read there first, with the API as fallback. Corrected |
 | a prompt's provider and model must match creation | first-sandbox, use-the-api, use-mcp, generated MCP description | an instance carries every configured provider; a provider it does not carry is refused. Corrected at the source in `console/lib/tools.js` |
 | Usage window and archived spend described as released | usage guide and HTTP reference | the endpoint is released; the `since`/`until` window and archive merge are unreleased. Marked |
+| two per-port proxy routes documented under `/i/<name>/` | the old single-page HTTP reference | removed. `server.js` implements only the open route and the workspace file route; a published app gets its own host. The removed forms are recorded as a gap in the contract |
+| `GET /api/v1/versions` documented as an operation | the old hand-written OpenAPI in `console/lib/v1.js` | removed from the contract: `createV1` has no handler and the path is a 404. The `console_versions` MCP tool that calls it is recorded as a known gap, not documented as working |
 | "containers keep the key they were made with" | console and providers guides | the broker reloads its secrets within seconds; only the model list is fixed at creation. Corrected |
 | "Docker is enough" | three install/quick-start pages | the Docker path still needs `kubectl` to drive the k3d cluster. Corrected |
 | `terminationGracePeriodSeconds` in the template | instance-template lifecycle section | the template does not set one. Removed rather than left as a plausible detail |
