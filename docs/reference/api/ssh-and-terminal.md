@@ -109,9 +109,11 @@ Download the instance's static SSH key
 
 ## `DELETE /api/instances/{name}/terminal`
 
-**Surface:** console — `DELETE /api/instances/{name}/terminal`<br>**Capability:** not gated: ROUTE_CAPABILITIES has no DELETE rule for this path, so the gate sees a known path and skips the authentication and capability check. Anyone who knows a session id can close it. See the known gaps.<br>**Status:** Released
+**Surface:** console — `DELETE /api/instances/{name}/terminal`<br>**Capability:** `instances:shell`<br>**Status:** Released
 
 Close a terminal and its pty
+
+The session must have been opened by the caller, on this instance; a session id is not a credential. A mismatch is a plain 404 so a probe cannot tell it from an unknown id.
 
 **Parameters**
 
@@ -147,7 +149,9 @@ Close a terminal and its pty
 
 **Success fields**
 
-object.
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `stopped` | boolean | no |  |
 
 ---
 

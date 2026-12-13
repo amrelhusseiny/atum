@@ -532,7 +532,6 @@ for (const route of server.paths) {
 const expectedGaps = [
   "GET /api/v1/versions",
   "GET /api/version",
-  "DELETE /api/instances/{}/terminal",
   "GET /i/{}/port/{}/{}",
 ];
 const gapKeys = KNOWN_GAPS.map(gapKey);

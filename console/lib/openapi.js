@@ -2226,16 +2226,24 @@ export function consoleDocument(base) {
         }),
         delete: op("Close a terminal and its pty", TAG.SSH, {
           operationId: "terminalStop",
-          capability: null,
-          capabilityNote:
-            "not gated: ROUTE_CAPABILITIES has no DELETE rule for this path, so the gate sees a known path and skips the authentication and capability check. Anyone who knows a session id can close it. See the known gaps.",
+          capability: "instances:shell",
+          description:
+            "The session must have been opened by the caller, on this instance; a session id is not a credential. A mismatch is a plain 404 so a probe cannot tell it from an unknown id.",
           release: RELEASE.RELEASED,
           parameters: [path("name")],
           requestBody: body(
             { type: "object", required: ["session"], properties: { session: { type: "string" } } },
             { session: "pty_123" },
           ),
-          responses: { 200: { description: "stopped", content: json({ type: "object" }) } },
+          responses: {
+            200: {
+              description: "stopped",
+              content: json({
+                type: "object",
+                properties: { stopped: { type: "boolean" } },
+              }),
+            },
+          },
         }),
       },
       "/api/instances/{name}/terminal/input": {
@@ -2438,16 +2446,7 @@ export const KNOWN_GAPS = [
     method: "GET",
     path: "/api/version",
     reason:
-      "server.js serves it, but ROUTE_CAPABILITIES has no entry, so the capability gate answers 500 ('this route has no capability') before the handler runs.",
-    affects: [],
-  },
-  {
-    surface: "console",
-    kind: "uncovered",
-    method: "DELETE",
-    path: "/api/instances/{name}/terminal",
-    reason:
-      "server.js serves it, but ROUTE_CAPABILITIES has no DELETE entry and unknownPath() only asks whether the path is known at all. The gate therefore skips authentication and the capability check: an unauthenticated caller who knows a session id can close that terminal. Fails open; the fix belongs in access.js, not in prose.",
+      "server.js serves it and ROUTE_CAPABILITIES now gates it, but the contract does not document the operation yet.",
     affects: [],
   },
   {

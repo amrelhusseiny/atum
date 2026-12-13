@@ -8,9 +8,7 @@
 // two share one implementation and this file stays testable.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  allowed,
-  capabilityFor,
-  instanceOf,
+  authorize,
   invalidInstanceName,
   V1_CAPABILITIES,
 } from "./access.js";
@@ -517,14 +515,28 @@ code{background:#f3f3f3;padding:.1rem .3rem}a{color:#00704a}</style></head><body
     }
 
     // The same capability table the browser API uses, so the two doors cannot
-    // disagree about what a token may do.
-    const need = capabilityFor(V1_CAPABILITIES, method === "HEAD" ? "GET" : method, path);
-    // No rule means this method is not a thing this route does. The router's own
-    // 405/404 handling below is the right answer, not a capability error.
-    const verdict = need ? allowed(who, need, { instance: instanceOf(path) }) : { ok: true };
+    // disagree about what a token may do. `authorize` fails closed: a known
+    // path with an unserved method is a 405, and a path with no rule is a 404,
+    // never an implicit allow. The 405 for a method `allowedV1` advertises has
+    // already been answered above, before any credential was read.
+    const verdict = authorize(V1_CAPABILITIES, method, path, who, {
+      onUnregistered: ({ method: unserved, path: missing }) =>
+        audit("route.unregistered", `${unserved} ${missing}`, {
+          actor: who.name,
+          via: "api",
+        }),
+    });
     if (!verdict.ok) {
       if (verdict.status === 401) {
         return json(res, 401, { error: "a bearer token is required" });
+      }
+      if (verdict.status === 404) {
+        return json(res, 404, { error: "not found", spec: "/api/v1/openapi.json" });
+      }
+      if (verdict.status === 405) {
+        return json(res, 405, { error: "method not allowed" }, {
+          allow: (verdict.allow || []).join(", "),
+        });
       }
       audit("auth.denied", `${method} ${path}`, {
         actor: who.name,

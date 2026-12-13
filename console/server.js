@@ -62,12 +62,9 @@ import {
 } from "./auth.js";
 import { loginAttempt, logoutAttempt } from "./login.js";
 import {
-  allowed,
-  capabilityFor,
-  instanceOf,
+  authorize,
   invalidInstanceName,
   ROUTE_CAPABILITIES,
-  unknownPath,
 } from "./access.js";
 import { ragRoutes } from "./rag-routes.js";
 import { historyRoutes } from "./history-routes.js";
@@ -1038,15 +1035,14 @@ const server = createServer(async (req, res) => {
     // added without an entry, and the three doors cannot drift apart.
     const actor = caller ? { kind: "token", name: "instance", role: "agent" } : await resolveActor(req);
     if (!caller) {
-      const need = capabilityFor(ROUTE_CAPABILITIES, req.method, path);
-      // A known path with an unknown method is a 405 the router answers; a path
-      // with no rule at all is a route someone added without a capability, and
-      // that fails closed. This is what keeps the table from having holes.
-      const verdict = need
-        ? allowed(actor, need, { instance: instanceOf(path) })
-        : unknownPath(ROUTE_CAPABILITIES, path)
-          ? allowed(actor, null)
-          : { ok: true };
+      const verdict = authorize(ROUTE_CAPABILITIES, req.method, path, actor, {
+        // A path the table does not know is a 404 to the caller. If a signed-in
+        // caller found one, it is worth an administrator's attention: a route
+        // may have shipped without a rule. The caller learns nothing from it.
+        onUnregistered: ({ method, path: missing, actor: who }) => {
+          if (who) audit("route.unregistered", `${method} ${missing}`, { actor: who.name });
+        },
+      });
       if (!verdict.ok) {
         if (verdict.status === 401) {
           // No WWW-Authenticate: the app's own fetch must get a JSON 401 and
@@ -1058,10 +1054,15 @@ const server = createServer(async (req, res) => {
           actor: actor?.name || "anonymous",
           status: String(verdict.status),
         });
-        return send(res, verdict.status, {
-          error: verdict.reason,
-          ...(actor ? { role: actor.role, capability: need || "" } : {}),
-        });
+        return send(
+          res,
+          verdict.status,
+          {
+            error: verdict.reason,
+            ...(actor ? { role: actor.role, capability: verdict.capability || "" } : {}),
+          },
+          verdict.allow ? { allow: verdict.allow.join(", ") } : {},
+        );
       }
     }
 

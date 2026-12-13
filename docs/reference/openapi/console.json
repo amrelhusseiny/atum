@@ -5747,6 +5747,7 @@
       },
       "delete": {
         "summary": "Close a terminal and its pty",
+        "description": "The session must have been opened by the caller, on this instance; a session id is not a credential. A mismatch is a plain 404 so a probe cannot tell it from an unknown id.",
         "operationId": "terminalStop",
         "tags": [
           "SSH and terminal"
@@ -5789,7 +5790,12 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "stopped": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -5875,8 +5881,7 @@
             }
           }
         },
-        "x-capability": null,
-        "x-capability-note": "not gated: ROUTE_CAPABILITIES has no DELETE rule for this path, so the gate sees a known path and skips the authentication and capability check. Anyone who knows a session id can close it. See the known gaps.",
+        "x-capability": "instances:shell",
         "x-release": "released"
       }
     },

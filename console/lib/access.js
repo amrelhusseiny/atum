@@ -20,6 +20,9 @@ export const ROUTE_CAPABILITIES = [
   { method: "GET", pattern: /^\/api\/usage$/, capability: "usage:read" },
   { method: "GET", pattern: /^\/api\/audit$/, capability: "audit:read" },
   { method: "GET", pattern: /^\/api\/versions$/, capability: "instances:read" },
+  // The console's own version is a system fact, not a secret, but it is not
+  // public either: the UI and scripts that ask for it are already signed in.
+  { method: "GET", pattern: /^\/api\/version$/, capability: "instances:read" },
   { method: "GET", pattern: /^\/api\/models$/, capability: "instances:read" },
   // "Who am I" needs no capability: it is how a signed-in caller learns what
   // they may do. Requiring one would make it unreachable for everyone whose
@@ -38,6 +41,9 @@ export const ROUTE_CAPABILITIES = [
   { method: "DELETE", pattern: /^\/api\/instances\/[^/]+\/ports\/\d+$/, capability: "instances:write" },
   { method: "GET", pattern: /^\/api\/instances\/[^/]+\/workspace$/, capability: "instances:files" },
   { method: "POST", pattern: /^\/api\/instances\/[^/]+\/terminal$/, capability: "instances:shell" },
+  // Closing a terminal is the same authority as opening one. It used to have
+  // no entry at all, which the old gate read as "known path, no check".
+  { method: "DELETE", pattern: /^\/api\/instances\/[^/]+\/terminal$/, capability: "instances:shell" },
   { method: "GET", pattern: /^\/api\/instances\/[^/]+\/terminal$/, capability: "instances:shell" },
   { method: "POST", pattern: /^\/api\/instances\/[^/]+\/terminal\/(input|resize)$/, capability: "instances:shell" },
   { method: "POST", pattern: /^\/api\/instances\/[^/]+\/ssh-cert$/, capability: "instances:shell" },
@@ -200,6 +206,81 @@ export function allowed(actor, capability, { instance } = {}) {
     };
   }
   return { ok: true };
+}
+
+/**
+ * The methods a path serves, for the `Allow` header.
+ *
+ * `ALL` is a wildcard rule for the v1 passthrough; listing the ordinary
+ * methods is enough for a client, and `OPTIONS` is added by the transport.
+ */
+export function methodsForPath(routes, path) {
+  const out = [];
+  for (const rule of routes) {
+    if (!rule.pattern.test(path)) continue;
+    const methods =
+      rule.method === "ALL"
+        ? ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        : [rule.method];
+    for (const method of methods) if (!out.includes(method)) out.push(method);
+  }
+  return out;
+}
+
+/**
+ * The one request gate. Both HTTP surfaces call this, so a rule cannot be
+ * enforced on one door and forgotten on the other.
+ *
+ * The three answers are deliberate:
+ *   allowed / 401 / 403   a rule matched; `allowed` decided
+ *   405                   the path is known but this method is not served
+ *   404                   no rule matches this path at all
+ *
+ * The old gate returned `{ ok: true }` when the path was known but the method
+ * had no rule, which is how an unregistered DELETE and an unnormalised HEAD
+ * reached protected handlers. There is no allow-by-default branch now: a
+ * method that is not in the table is refused, and a path that is not in the
+ * table is refused. A route whose handler exists without a rule is a build
+ * failure (the authorization tests and the docs gate compare the inventory),
+ * but if one reaches production the caller gets a plain 404 and an authenticated
+ * request leaves an audit line for the administrator.
+ *
+ * `HEAD` is authorized as `GET`, because that is what it means; whether the
+ * handler answers a body is a separate question. `OPTIONS` is never mapped to
+ * a capability: the transport may answer a preflight, but it must not execute
+ * an operation.
+ */
+export function authorize(routes, method, path, actor, { onUnregistered } = {}) {
+  if (method === "OPTIONS") {
+    const allow = methodsForPath(routes, path);
+    return allow.length
+      ? { ok: false, status: 405, reason: "this route does not serve OPTIONS", allow }
+      : { ok: false, status: 404, reason: "no such route" };
+  }
+
+  const wanted = method === "HEAD" ? "GET" : method;
+  const need = capabilityFor(routes, wanted, path);
+  if (need) {
+    return {
+      ...allowed(actor, need, { instance: instanceOf(path) }),
+      method: wanted,
+      capability: need,
+    };
+  }
+
+  const allow = methodsForPath(routes, path);
+  if (allow.length) {
+    return {
+      ok: false,
+      status: 405,
+      reason: `this route does not serve ${method}`,
+      allow,
+    };
+  }
+
+  // No rule matches the path. Details go to the administrator, not the caller.
+  onUnregistered?.({ method, path, actor });
+  return { ok: false, status: 404, reason: "no such route" };
 }
 
 // A name may carry a malformed escape; that is the caller's mistake, and the
