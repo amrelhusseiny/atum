@@ -20,6 +20,7 @@ import {
   capabilityFor,
 } from "../lib/access.js";
 import { allowedV1, createV1, hashToken } from "../lib/v1.js";
+import { adminAuthorized } from "../lib/admin-auth.js";
 import {
   CONSOLE_PUBLIC,
   V1_PUBLIC,
@@ -239,6 +240,17 @@ test("the console's public routes are the ones handled before the gate", () => {
   }
 });
 
+test("delegated mounts are authorized by the console gate, not by the sub-router", () => {
+  // /api/rag and /api/history are dispatched to their own modules after the
+  // gate. Their paths live in the same table, so a capability cannot be
+  // enforced inside one mount and forgotten in the other.
+  assert.equal(consoleGate("GET", "/api/history/status", viewer).ok, true);
+  assert.equal(consoleGate("DELETE", "/api/rag/documents/notes", viewer).status, 403);
+  assert.equal(consoleGate("DELETE", "/api/rag/documents/notes", agent).status, 403);
+  assert.equal(consoleGate("DELETE", "/api/rag/documents/notes", operator).ok, true);
+  assert.equal(consoleGate("DELETE", "/api/rag/documents/notes", admin).ok, true);
+});
+
 // --- v1 method and unknown-path behaviour ----------------------------------
 
 test("v1 answers 405 for an unserved method before it asks for a token", async () => {
@@ -250,17 +262,68 @@ test("v1 answers 405 for an unserved method before it asks for a token", async (
 });
 
 test("v1 token management needs the console password, not a capability", async () => {
-  // An intentional exception: a token cannot mint or revoke another token, so
-  // this door is the console password (or an admin session), checked before
-  // the bearer-token gate. It is not a V1_CAPABILITIES route.
-  const ctx = fakeV1({ password: false });
-  const res = response();
-  await ctx.handle(request("GET", "/api/v1/tokens", { headers: bearer("viewer-token") }), res);
-  assert.equal(res.statusCode, 401);
-  const allowedRes = response();
+  // A token cannot mint or revoke another token, so this door is the console
+  // password (or an admin session), checked before the bearer-token gate. An
+  // unset password used to make that check `true`; it must refuse instead.
+  const ctx = fakeV1();
+  for (const [method, path, body] of [
+    ["GET", "/api/v1/tokens", {}],
+    ["POST", "/api/v1/tokens", { name: "sneaky" }],
+    ["GET", "/api/v1/tokens/viewer", {}],
+    ["DELETE", "/api/v1/tokens/viewer", {}],
+  ]) {
+    const res = response();
+    // A valid token, even an administrative one, is not this credential.
+    await ctx.handle(request(method, path, { headers: bearer("viewer-token"), body }), res);
+    assert.equal(res.statusCode, 401, `${method} ${path} must refuse a bearer token`);
+  }
+
+  // A signed-in admin is the other accepted form, with no password on the URL.
+  const session = fakeV1({ admin: true });
+  const listed = response();
+  await session.handle(request("GET", "/api/v1/tokens"), listed);
+  assert.equal(listed.statusCode, 200);
+
+  // The configured console password still works.
   const open = fakeV1({ password: true });
-  await open.handle(request("GET", "/api/v1/tokens", { headers: bearer("viewer-token") }), allowedRes);
+  const allowedRes = response();
+  await open.handle(request("GET", "/api/v1/tokens"), allowedRes);
   assert.equal(allowedRes.statusCode, 200);
+});
+
+test("the administrative credential is the only door to token writes", () => {
+  // The check lives in admin-auth.js, where it can be read without a server.
+  const header = `Basic ${Buffer.from("opencode:secret").toString("base64")}`;
+  const validCredentials = (name, secret, user, password) =>
+    name === user && secret === password;
+  const base = { authorization: header, user: "opencode", validCredentials };
+  assert.equal(adminAuthorized({ ...base, password: "secret" }), true);
+  assert.equal(adminAuthorized({ ...base, password: "" }), false, "an unset password is not a match");
+  assert.equal(adminAuthorized({ ...base, password: "other" }), false);
+  assert.equal(
+    adminAuthorized({ authorization: "", password: "", validCredentials }),
+    false,
+    "anonymous must never be administrative",
+  );
+  assert.equal(
+    adminAuthorized({
+      authorization: "",
+      password: "",
+      validCredentials,
+      sessionActor: { kind: "user", name: "someone", role: "admin" },
+    }),
+    true,
+    "a signed-in admin is the same authority by another route",
+  );
+  assert.equal(
+    adminAuthorized({
+      authorization: "",
+      password: "secret",
+      validCredentials,
+      sessionActor: { kind: "user", name: "someone", role: "viewer" },
+    }),
+    false,
+  );
 });
 
 // --- the route/method matrix, for the audit --------------------------------
@@ -327,7 +390,7 @@ function bearer(token) {
   return { authorization: `Bearer ${token}` };
 }
 
-function fakeV1({ password = false } = {}) {
+function fakeV1({ password = false, admin = false } = {}) {
   const tokens = {
     viewer: { hash: hashToken("viewer-token"), role: "viewer" },
     agent: { hash: hashToken("agent-token"), role: "agent" },
@@ -341,7 +404,8 @@ function fakeV1({ password = false } = {}) {
       res.end(payload);
     },
     readJson: async (req) => req.body || {},
-    basicAuthorized: async () => password,
+    consoleAdmin: async () =>
+      password || admin ? { kind: "user", name: "admin", role: "admin" } : null,
     readTokens: async () => tokens,
     writeTokens: async () => {},
     audit: () => {},

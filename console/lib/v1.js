@@ -131,10 +131,10 @@ export function createV1(ctx) {
   const {
     send,
     readJson,
-    basicAuthorized,
     readTokens,
     writeTokens,
     audit,
+    consoleAdmin,
     cachedVersions,
     listInstances,
     createInstance,
@@ -408,14 +408,26 @@ code{background:#f3f3f3;padding:.1rem .3rem}a{color:#00704a}</style></head><body
       return res.end(req.method === "HEAD" ? undefined : html);
     }
 
-    // Tokens are managed with the console's own password: a token cannot mint
-    // a token, so a leaked one cannot make itself permanent.
-    // `basicAuthorized` is async now (it accepts an admin session as well as
-    // Basic), so it MUST be awaited. Without the await the check was
-    // `!Promise`, which is always false - an agent token could mint a token.
+    // Tokens are managed with the console's own authority: a token cannot mint
+    // a token, so a leaked one cannot make itself permanent. `consoleAdmin`
+    // refuses when no console password is configured and no admin is signed
+    // in; an unset password is not "no password required".
     if (path.startsWith("/api/v1/tokens")) {
-      if (!(await basicAuthorized(req))) {
+      const admin = await consoleAdmin(req);
+      if (!admin) {
         return json(res, 401, { error: "the console password is required" });
+      }
+      // The table's `tokens:manage` rule is enforced too: the credential is
+      // administrative, and the capability is what says so. A future role that
+      // is admin without this capability is still refused, not grandfathered.
+      const verdict = authorize(V1_CAPABILITIES, method, path, admin);
+      if (!verdict.ok) {
+        audit("auth.denied", `${method} ${path}`, {
+          actor: admin.name,
+          status: String(verdict.status),
+          via: "api",
+        });
+        return json(res, verdict.status, { error: verdict.reason });
       }
       const tokens = await readTokens();
       if (path === "/api/v1/tokens" && method === "GET") {

@@ -239,9 +239,14 @@ const { v1Document, consoleDocument, KNOWN_GAPS, TAGS } = await import(
   join(root, "console/lib/openapi.js")
 );
 const { ROUTE_CAPABILITIES, V1_CAPABILITIES } = await import(join(root, "console/lib/access.js"));
-const { operations, compareRoutes, normalise, servedPaths, NOT_OPERATIONS } = await import(
-  join(root, "scripts/docs/routes.mjs")
-);
+const {
+  operations,
+  compareRoutes,
+  isPublicOperation,
+  normalise,
+  servedPaths,
+  NOT_OPERATIONS,
+} = await import(join(root, "scripts/docs/routes.mjs"));
 
 const v1 = v1Document("https://console.example.com");
 const consoleDoc = consoleDocument("https://console.example.com");
@@ -348,6 +353,16 @@ for (const [surface, doc] of [["public v1", v1], ["console", consoleDoc]]) {
   }
 }
 
+function capabilityLine(op) {
+  const auth = op["x-auth"] || "capability";
+  if (auth === "public") return "none — public, answered before the gate";
+  if (auth === "console") {
+    return `\`${op["x-capability"]}\`, after the console password or an admin session`;
+  }
+  if (op["x-capability-note"]) return op["x-capability-note"];
+  return op["x-capability"] ? `\`${op["x-capability"]}\`` : "none (open)";
+}
+
 function operationSection(entry) {
   const op = entry.operation;
   const tag = op.tags?.[0] || "Administration";
@@ -357,13 +372,7 @@ function operationSection(entry) {
   const lines = [heading, ""];
   lines.push(
     `**Surface:** ${entry.mounts.map((m) => `${m.surface} — \`${m.method} ${m.path}\``).join("<br>")}<br>` +
-      `**Capability:** ${
-        op["x-capability-note"]
-          ? op["x-capability-note"]
-          : op["x-capability"]
-            ? `\`${op["x-capability"]}\``
-            : "none (open)"
-      }<br>` +
+      `**Capability:** ${capabilityLine(op)}<br>` +
       `**Status:** ${release}`,
   );
   if (op["x-release-note"]) {
@@ -450,39 +459,39 @@ for (const tag of TAGS) {
 
 // Coverage: what each capability table says versus what the contract describes.
 // A mismatch is not hidden here; the gate turns a new one into a failure.
-const openConsole = ["/api/login", "/api/logout"];
-const openV1 = ["/api/v1", "/api/v1/"];
 const coverage = [
   {
     surface: "public v1",
     table: V1_CAPABILITIES,
     doc: v1,
-    open: openV1,
   },
   {
     surface: "console",
     table: ROUTE_CAPABILITIES,
     doc: consoleDoc,
-    open: openConsole,
   },
-].map(({ surface, table, doc, open }) => {
-  const cmp = compareRoutes({ docs: doc, table, surface, open });
+].map(({ surface, table, doc }) => {
+  const cmp = compareRoutes({ docs: doc, table, surface });
   const gaps = KNOWN_GAPS.filter((g) => g.surface === (surface === "public v1" ? "v1" : "console"));
   const gapKeys = new Set(gaps.map((g) => `${g.method} ${g.path.replace(/\{[^}]*\}/g, "{}")}`));
-  // The open list is exact paths, not a prefix: "/api/v1" would otherwise
-  // exempt every route under it and make the comparison say nothing.
-  const isOpen = (key) => open.map(normalise).includes(key);
   const undocumented = cmp.unmatchedRules.filter(
-    (r) => !gapKeys.has(`${r.method} ${r.key}`) && !isOpen(r.key),
+    (r) => !gapKeys.has(`${r.method} ${r.key}`) && !isPublicOperation(r.method, r.key),
   );
   const undocumentedDocs = cmp.unmatchedDocs.filter(
-    (op) => !isOpen(op.key) && !gapKeys.has(`${op.method} ${op.key}`),
+    (op) => !gapKeys.has(`${op.method} ${op.key}`),
   );
-  // A route that is deliberately open says so with x-capability: null. That is
-  // not drift; a documented route that claims a capability but has no rule is.
-  const openDocs = undocumentedDocs.filter((op) => !op.operation["x-capability"]);
-  const missingRules = undocumentedDocs.filter((op) => op.operation["x-capability"]);
-  return { surface, documented: cmp.documented.length, undocumented, openDocs, missingRules, gaps };
+  // A documented operation with no rule says how else it is authorized. Only
+  // `x-auth: capability` is expected to find a rule; `public` answers before
+  // the gate, and `console` is checked by the handler (which then checks the
+  // capability too).
+  const openDocs = undocumentedDocs.filter((op) => op.operation["x-auth"] === "public");
+  const delegatedDocs = undocumentedDocs.filter((op) => op.operation["x-auth"] === "console");
+  const missingRules = undocumentedDocs.filter(
+    (op) =>
+      (op.operation["x-auth"] || "capability") === "capability" &&
+      !isPublicOperation(op.method, op.key),
+  );
+  return { surface, documented: cmp.documented.length, undocumented, openDocs, delegatedDocs, missingRules, gaps };
 });
 
 // The server is scanned too: the capability table and server.js are written
@@ -495,9 +504,10 @@ const gapConsole = new Set(
 );
 const servedUnmatched = served.paths.filter(
   (p) =>
+    p !== "/api/v1" &&
+    !p.startsWith("/api/v1/") &&
     !documentedConsole.has(p) &&
     !gapConsole.has(p) &&
-    !openConsole.map(normalise).includes(p) &&
     !NOT_OPERATIONS.has(p),
 );
 
@@ -527,6 +537,15 @@ const coverageTables = coverage
         ? table(
             ["Method", "Path"],
             c.openDocs.map((o) => [`\`${o.method}\``, `\`${o.path}\``]),
+          )
+        : "None.\n") +
+      `\n\nDelegated to the console administrator ` +
+      `(checked in the handler, not by the capability table) ` +
+      `(${c.delegatedDocs.length}):\n\n` +
+      (c.delegatedDocs.length
+        ? table(
+            ["Method", "Path"],
+            c.delegatedDocs.map((o) => [`\`${o.method}\``, `\`${o.path}\``]),
           )
         : "None.\n"),
   )
@@ -588,6 +607,7 @@ write(
       "- **Public v1** (`/api/v1`) authenticates with a bearer token and is the\n  stable contract. Its machine-readable form is [`v1.json`](../openapi/v1.json).\n" +
       "- **Console** (`/api`) authenticates with a session cookie or Basic auth and\n  serves the console's own pages and `oc`. Its machine-readable form is\n  [`console.json`](../openapi/console.json).\n\n" +
       "The pages below are generated from `console/lib/openapi.js`, the same module\nthat produces the served document. A shared route (memory, archive, backups)\nis defined once and lists both mounts, so the two surfaces cannot drift apart\nin prose.\n\n" +
+      "Each operation states its authority in `x-auth`: `capability` (the named\ncapability), `public` (answered before the gate, by method and path), or\n`console` (the console password or an admin session, then the capability).\n\n" +
       "Authentication, the error envelopes, pagination and the streaming protocols\nthat OpenAPI cannot express are described in\n[API conventions](conventions.md) and\n[protocols](protocols.md).",
   ) +
     "\n## Domains\n\n" +

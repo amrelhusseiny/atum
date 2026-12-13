@@ -100,7 +100,10 @@ export const ROUTE_CAPABILITIES = [
 
 // The v1 and MCP surface, which is smaller and has no browser routes.
 export const V1_CAPABILITIES = [
-  { method: "GET", pattern: /^\/api\/v1\/(models|versions|openapi\.json|health)$/, capability: "instances:read" },
+  // Health, the OpenAPI document and the index answer before the gate; they
+  // are designated public in `PUBLIC_OPERATIONS` (scripts/docs/routes.mjs) and
+  // have no capability to check.
+  { method: "GET", pattern: /^\/api\/v1\/(models|versions)$/, capability: "instances:read" },
   { method: "GET", pattern: /^\/api\/v1\/(usage|audit)$/, capability: "usage:read" },
   { method: "GET", pattern: /^\/api\/v1\/me$/, capability: "authenticated" },
   { method: "GET", pattern: /^\/api\/v1\/instances$/, capability: "instances:read" },

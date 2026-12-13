@@ -68,6 +68,7 @@ import {
 } from "./access.js";
 import { actorKey, sessionOwnedBy } from "./terminal-owner.js";
 import { versionInfo } from "./versions.js";
+import { adminCaller } from "./admin-auth.js";
 import { ragRoutes } from "./rag-routes.js";
 import { historyRoutes } from "./history-routes.js";
 import { endDestroy, startHistoryLoop, syncBeforeDestroy } from "./history-sync.js";
@@ -754,27 +755,24 @@ function serveStatic(req, res, pathname) {
 
 // The console password, or an admin session. v1's token routes take this
 // rather than a bare "is this Basic": an admin who is signed in to the page
-// should be able to manage tokens without re-sending the password.
-async function basicAuthorized(req) {
-  if (!CONSOLE_PASSWORD) return true;
-  const header = req.headers.authorization || "";
-  if (header.startsWith("Basic ")) {
-    const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
-    const idx = decoded.indexOf(":");
-    if (idx >= 0) {
-      return validCredentials(
-        decoded.slice(0, idx),
-        decoded.slice(idx + 1),
-        CONSOLE_USER,
-        CONSOLE_PASSWORD,
-      );
-    }
-    return false;
-  }
-  // A signed-in admin is enough: this is the same authority, reached a
-  // different way. Anyone else is not.
-  const actor = await resolveActor(req).catch(() => null);
-  return Boolean(actor && actor.role === "admin");
+// should be able to manage tokens without re-sending the password. When no
+// console password is configured, the Basic path is closed rather than open;
+// see lib/admin-auth.js.
+async function consoleAdmin(req) {
+  const authorization = String(req.headers.authorization || "");
+  // A Basic header is the break-glass credential, matched against the
+  // configured password. Asking the user store too would quietly widen this
+  // door to every stored account.
+  const sessionActor = authorization.startsWith("Basic ")
+    ? null
+    : await resolveActor(req).catch(() => null);
+  return adminCaller({
+    authorization,
+    password: CONSOLE_PASSWORD,
+    user: CONSOLE_USER,
+    validCredentials,
+    sessionActor,
+  });
 }
 
 // Who is calling, for the browser API.
@@ -848,7 +846,7 @@ const CONSOLE_BASE = `${CONSOLE_SCHEME}://${CONSOLE_HOST || `console.${BASE_DOMA
 const v1 = createV1({
   send,
   readJson,
-  basicAuthorized,
+  consoleAdmin,
   readTokens: readApiTokens,
   writeTokens: writeApiTokens,
   audit,

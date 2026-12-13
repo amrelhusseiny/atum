@@ -14,7 +14,7 @@ tagged release; see [feature status](../feature-status.md).
 
 ## `POST /api/login`
 
-**Surface:** console — `POST /api/login`<br>**Capability:** none (open)<br>**Status:** Released
+**Surface:** console — `POST /api/login`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 Sign in and receive a session cookie
 
@@ -51,7 +51,7 @@ Sign in and receive a session cookie
 
 ## `POST /api/logout`
 
-**Surface:** console — `POST /api/logout`<br>**Capability:** none (open)<br>**Status:** Released
+**Surface:** console — `POST /api/logout`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 Sign out and clear the cookie
 

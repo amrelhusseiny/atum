@@ -102,6 +102,12 @@ const p = (name, where, schema, description, required = false) => ({
 const path = (name, description = "the instance name") =>
   p(name, "path", { type: "string" }, description, true);
 
+// Token management is the one operation family that does not take a bearer
+// token: it takes the console's own administrator credential. Listing both
+// forms here keeps the operation's `security` truthful in tools that read the
+// document, instead of inheriting the v1 bearer scheme.
+const CONSOLE_ADMIN_SECURITY = [{ consolePassword: [] }, { consoleSession: [] }];
+
 // Describe one operation once. Defaults are the common case: an authenticated
 // call that may answer the surface's shared failures (400, 401, 403, 404, 405,
 // 409, 500, 502). `errors: false` is for a probe or a login, where those do not
@@ -111,6 +117,7 @@ function op(summary, tag, {
   operationId,
   capability,
   capabilityNote,
+  auth = "capability",
   release = RELEASE.RELEASED,
   releaseNote,
   parameters = [],
@@ -149,8 +156,13 @@ function op(summary, tag, {
     ...(parameters.length ? { parameters } : {}),
     ...(requestBody ? { requestBody } : {}),
     responses: answer,
-    "x-capability": capability,
+    "x-capability": capability ?? null,
     ...(capabilityNote ? { "x-capability-note": capabilityNote } : {}),
+    // How the operation is authorized, stated explicitly so a null capability
+    // is never read as "no check": `public` answers before the gate, `console`
+    // needs the console password or an admin session, and `capability` is the
+    // ordinary table lookup.
+    "x-auth": auth,
     "x-release": release,
     ...(releaseNote ? { "x-release-note": releaseNote } : {}),
   };
@@ -615,6 +627,20 @@ function components(surface) {
               type: "http",
               scheme: "bearer",
               description: "an API token minted by the console; `oc_...`",
+            },
+            // Used only by /api/v1/tokens*; those operations override the
+            // document's bearer scheme explicitly.
+            consolePassword: {
+              type: "http",
+              scheme: "basic",
+              description:
+                "the console's break-glass user and password (CONSOLE_USER / CONSOLE_PASSWORD)",
+            },
+            consoleSession: {
+              type: "apiKey",
+              in: "cookie",
+              name: "oc_session",
+              description: "a signed-in admin's session cookie",
             },
           }
         : {
@@ -1182,7 +1208,7 @@ export function v1Document(base) {
       title: "OpenCode Sandbox public API",
       version: CONTRACT_VERSION,
       description:
-        "The stable HTTP contract for the console, authenticated with an API token. Every operation says which capability it needs in `x-capability`; `access.js` enforces the same table. Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release.",
+        "The stable HTTP contract for the console, authenticated with an API token. Every operation says how it is authorized in `x-auth`: `capability` (the `x-capability` name enforced by `access.js`), `public` (answered before the gate), or `console` (the console password or an admin session, then the capability). Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release.",
     },
     servers: [{ url: base }],
     tags: TAGS,
@@ -1192,9 +1218,8 @@ export function v1Document(base) {
       "/api/v1/health": {
         get: op("Liveness; no credential", TAG.ADMIN, {
           operationId: "health",
-          capability: "instances:read",
-          capabilityNote:
-            "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+          capability: null,
+          auth: "public",
           security: [],
           errors: false,
           responses: {
@@ -1211,9 +1236,8 @@ export function v1Document(base) {
       "/api/v1/openapi.json": {
         get: op("This document", TAG.ADMIN, {
           operationId: "openapi",
-          capability: "instances:read",
-          capabilityNote:
-            "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+          capability: null,
+          auth: "public",
           security: [],
           errors: false,
           responses: { 200: { description: "the OpenAPI document", content: json({ type: "object" }) } },
@@ -1222,9 +1246,8 @@ export function v1Document(base) {
       "/api/v1": {
         get: op("A readable index of the public API", TAG.ADMIN, {
           operationId: "apiIndex",
-          capability: "instances:read",
-          capabilityNote:
-            "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+          capability: null,
+          auth: "public",
           security: [],
           errors: false,
           description:
@@ -1290,6 +1313,8 @@ export function v1Document(base) {
         get: op("The tokens, without their values (console password only)", TAG.ADMIN, {
           operationId: "listTokens",
           capability: "tokens:manage",
+          auth: "console",
+          security: CONSOLE_ADMIN_SECURITY,
           description: "Requires the console password (or an admin session), not a token: a token cannot mint a token.",
           responses: {
             200: {
@@ -1301,6 +1326,8 @@ export function v1Document(base) {
         post: op("Make a token; it is shown once (console password only)", TAG.ADMIN, {
           operationId: "createToken",
           capability: "tokens:manage",
+          auth: "console",
+          security: CONSOLE_ADMIN_SECURITY,
           requestBody: body(
             {
               type: "object",
@@ -1322,12 +1349,16 @@ export function v1Document(base) {
         get: op("One token's name, scopes and expiry (console password only)", TAG.ADMIN, {
           operationId: "getToken",
           capability: "tokens:manage",
+          auth: "console",
+          security: CONSOLE_ADMIN_SECURITY,
           parameters: [path("name", "the token name")],
           responses: { 200: { description: "the token metadata", content: json(ref("Token")) } },
         }),
         delete: op("Revoke a token (console password only)", TAG.ADMIN, {
           operationId: "revokeToken",
           capability: "tokens:manage",
+          auth: "console",
+          security: CONSOLE_ADMIN_SECURITY,
           parameters: [path("name", "the token name")],
           responses: { 200: { description: "revoked", content: json(ref("Token")) } },
         }),
@@ -1634,7 +1665,7 @@ export function consoleDocument(base) {
       title: "OpenCode Sandbox console API",
       version: CONTRACT_VERSION,
       description:
-        "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says which capability it needs in `x-capability`.",
+        "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`.",
     },
     servers: [{ url: base }],
     tags: TAGS,
@@ -1645,6 +1676,7 @@ export function consoleDocument(base) {
         get: op("Liveness: the console process is up", TAG.ADMIN, {
           operationId: "livez",
           capability: null,
+          auth: "public",
           security: [],
           errors: false,
           description:
@@ -1661,6 +1693,7 @@ export function consoleDocument(base) {
         get: op("Readiness, including whether the console is draining", TAG.ADMIN, {
           operationId: "readiness",
           capability: null,
+          auth: "public",
           security: [],
           errors: false,
           description:
@@ -1681,6 +1714,7 @@ export function consoleDocument(base) {
         post: op("Sign in and receive a session cookie", TAG.AUTH, {
           operationId: "login",
           capability: null,
+          auth: "public",
           security: [],
           errors: false,
           requestBody: body(
@@ -1708,6 +1742,7 @@ export function consoleDocument(base) {
         post: op("Sign out and clear the cookie", TAG.AUTH, {
           operationId: "logout",
           capability: null,
+          auth: "public",
           security: [],
           errors: false,
           responses: {

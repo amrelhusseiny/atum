@@ -337,7 +337,7 @@ Only the fields given are touched, so disabling cannot blank a role. The last ad
 
 ## `GET /api/v1`
 
-**Surface:** public v1 — `GET /api/v1`<br>**Capability:** no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 A readable index of the public API
 
@@ -382,7 +382,7 @@ The audit trail
 
 ## `GET /api/v1/health`
 
-**Surface:** public v1 — `GET /api/v1/health`<br>**Capability:** no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1/health`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 Liveness; no credential
 
@@ -403,7 +403,7 @@ Liveness; no credential
 
 ## `GET /api/v1/openapi.json`
 
-**Surface:** public v1 — `GET /api/v1/openapi.json`<br>**Capability:** no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1/openapi.json`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 This document
 
@@ -421,7 +421,7 @@ object.
 
 ## `GET /api/v1/tokens`
 
-**Surface:** public v1 — `GET /api/v1/tokens`<br>**Capability:** `tokens:manage`<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1/tokens`<br>**Capability:** `tokens:manage`, after the console password or an admin session<br>**Status:** Released
 
 The tokens, without their values (console password only)
 
@@ -449,7 +449,7 @@ array.
 
 ## `POST /api/v1/tokens`
 
-**Surface:** public v1 — `POST /api/v1/tokens`<br>**Capability:** `tokens:manage`<br>**Status:** Released
+**Surface:** public v1 — `POST /api/v1/tokens`<br>**Capability:** `tokens:manage`, after the console password or an admin session<br>**Status:** Released
 
 Make a token; it is shown once (console password only)
 
@@ -506,7 +506,7 @@ Make a token; it is shown once (console password only)
 
 ## `DELETE /api/v1/tokens/{name}`
 
-**Surface:** public v1 — `DELETE /api/v1/tokens/{name}`<br>**Capability:** `tokens:manage`<br>**Status:** Released
+**Surface:** public v1 — `DELETE /api/v1/tokens/{name}`<br>**Capability:** `tokens:manage`, after the console password or an admin session<br>**Status:** Released
 
 Revoke a token (console password only)
 
@@ -550,7 +550,7 @@ Revoke a token (console password only)
 
 ## `GET /api/v1/tokens/{name}`
 
-**Surface:** public v1 — `GET /api/v1/tokens/{name}`<br>**Capability:** `tokens:manage`<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1/tokens/{name}`<br>**Capability:** `tokens:manage`, after the console password or an admin session<br>**Status:** Released
 
 One token's name, scopes and expiry (console password only)
 
@@ -656,7 +656,7 @@ The console build's version string, or `dev`. A signed-in caller may read it; `G
 
 ## `GET /healthz`
 
-**Surface:** console — `GET /healthz`<br>**Capability:** none (open)<br>**Status:** Released
+**Surface:** console — `GET /healthz`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 Readiness, including whether the console is draining
 
@@ -680,7 +680,7 @@ Answers `503` with `draining: true` once a shutdown has begun, so the ingress st
 
 ## `GET /livez`
 
-**Surface:** console — `GET /livez`<br>**Capability:** none (open)<br>**Status:** Released
+**Surface:** console — `GET /livez`<br>**Capability:** none — public, answered before the gate<br>**Status:** Released
 
 Liveness: the console process is up
 

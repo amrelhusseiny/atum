@@ -3,7 +3,7 @@
   "info": {
     "title": "OpenCode Sandbox public API",
     "version": "1.0.0",
-    "description": "The stable HTTP contract for the console, authenticated with an API token. Every operation says which capability it needs in `x-capability`; `access.js` enforces the same table. Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release."
+    "description": "The stable HTTP contract for the console, authenticated with an API token. Every operation says how it is authorized in `x-auth`: `capability` (the `x-capability` name enforced by `access.js`), `public` (answered before the gate), or `console` (the console password or an admin session, then the capability). Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release."
   },
   "servers": [
     {
@@ -59,6 +59,17 @@
         "type": "http",
         "scheme": "bearer",
         "description": "an API token minted by the console; `oc_...`"
+      },
+      "consolePassword": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "the console's break-glass user and password (CONSOLE_USER / CONSOLE_PASSWORD)"
+      },
+      "consoleSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "oc_session",
+        "description": "a signed-in admin's session cookie"
       }
     },
     "schemas": {
@@ -1194,8 +1205,8 @@
             }
           }
         },
-        "x-capability": "instances:read",
-        "x-capability-note": "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+        "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1219,8 +1230,8 @@
             }
           }
         },
-        "x-capability": "instances:read",
-        "x-capability-note": "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+        "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1245,8 +1256,8 @@
             }
           }
         },
-        "x-capability": "instances:read",
-        "x-capability-note": "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
+        "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1382,6 +1393,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1486,6 +1498,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1590,6 +1603,7 @@
           }
         },
         "x-capability": "authenticated",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -1707,6 +1721,7 @@
           }
         },
         "x-capability": "usage:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1717,6 +1732,14 @@
         "operationId": "listTokens",
         "tags": [
           "Administration"
+        ],
+        "security": [
+          {
+            "consolePassword": []
+          },
+          {
+            "consoleSession": []
+          }
         ],
         "responses": {
           "200": {
@@ -1814,6 +1837,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "console",
         "x-release": "released"
       },
       "post": {
@@ -1821,6 +1845,14 @@
         "operationId": "createToken",
         "tags": [
           "Administration"
+        ],
+        "security": [
+          {
+            "consolePassword": []
+          },
+          {
+            "consoleSession": []
+          }
         ],
         "requestBody": {
           "required": true,
@@ -1957,6 +1989,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "console",
         "x-release": "released"
       }
     },
@@ -1966,6 +1999,14 @@
         "operationId": "getToken",
         "tags": [
           "Administration"
+        ],
+        "security": [
+          {
+            "consolePassword": []
+          },
+          {
+            "consoleSession": []
+          }
         ],
         "parameters": [
           {
@@ -2071,6 +2112,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "console",
         "x-release": "released"
       },
       "delete": {
@@ -2078,6 +2120,14 @@
         "operationId": "revokeToken",
         "tags": [
           "Administration"
+        ],
+        "security": [
+          {
+            "consolePassword": []
+          },
+          {
+            "consoleSession": []
+          }
         ],
         "parameters": [
           {
@@ -2183,6 +2233,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "console",
         "x-release": "released"
       }
     },
@@ -2329,6 +2380,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -2476,6 +2528,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2612,6 +2665,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -2724,6 +2778,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2882,6 +2937,7 @@
           }
         },
         "x-capability": "instances:prompt",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3028,6 +3084,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3168,6 +3225,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3303,6 +3361,7 @@
           }
         },
         "x-capability": "instances:files",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3417,6 +3476,7 @@
           }
         },
         "x-capability": "usage:read",
+        "x-auth": "capability",
         "x-release": "mixed",
         "x-release-note": "the route is released and reads live usage from the instance; a destroyed instance's archived spend is not included"
       }
@@ -3533,6 +3593,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3647,6 +3708,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3797,6 +3859,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3955,6 +4018,7 @@
           }
         },
         "x-capability": "instances:prompt",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4078,6 +4142,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4202,6 +4267,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -4333,6 +4399,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "put": {
@@ -4464,6 +4531,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "patch": {
@@ -4595,6 +4663,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -4716,6 +4785,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4839,6 +4909,7 @@
           }
         },
         "x-capability": "usage:read",
+        "x-auth": "capability",
         "x-release": "mixed",
         "x-release-note": "the endpoint is released; the since/until window and archived spend are unreleased"
       }
@@ -4943,6 +5014,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -5103,6 +5175,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -5263,6 +5336,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -5447,6 +5521,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -5656,6 +5731,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -5779,6 +5855,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       },
       "put": {
@@ -5981,6 +6058,7 @@
           }
         },
         "x-capability": "rag:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       },
       "delete": {
@@ -6102,6 +6180,7 @@
           }
         },
         "x-capability": "rag:delete",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6255,6 +6334,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6360,6 +6440,7 @@
           }
         },
         "x-capability": "backup:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6529,6 +6610,7 @@
           }
         },
         "x-capability": "backup:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6632,6 +6714,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6751,6 +6834,7 @@
           }
         },
         "x-capability": "history:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -6866,6 +6950,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7048,6 +7133,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7199,6 +7285,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7330,6 +7417,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7513,6 +7601,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7669,6 +7758,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7774,6 +7864,7 @@
           }
         },
         "x-capability": "backup:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7931,6 +8022,7 @@
           }
         },
         "x-capability": "backup:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     }

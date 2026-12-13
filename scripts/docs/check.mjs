@@ -325,9 +325,15 @@ const { v1Document, consoleDocument, KNOWN_GAPS } = await import(
   join(root, "console/lib/openapi.js")
 );
 const { ROUTE_CAPABILITIES, V1_CAPABILITIES } = await import(join(root, "console/lib/access.js"));
-const { compareRoutes, normalise, operations, servedPaths, NOT_OPERATIONS } = await import(
-  join(root, "scripts/docs/routes.mjs")
-);
+const {
+  compareRoutes,
+  isPublicOperation,
+  normalise,
+  operations,
+  servedPaths,
+  NOT_OPERATIONS,
+  PUBLIC_OPERATIONS,
+} = await import(join(root, "scripts/docs/routes.mjs"));
 
 const v1Doc = v1Document("https://console.example.com");
 const consoleDoc = consoleDocument("https://console.example.com");
@@ -458,22 +464,75 @@ for (const domain of domains) {
   }
 }
 
-// Route drift: the capability table is the route inventory.
-const open = {
-  v1: ["/api/v1", "/api/v1/"],
-  console: ["/api/login", "/api/logout"],
-};
-// Exact, not a prefix. A prefix of "/api/v1" would exempt every v1 route and
-// turn the check into a no-op.
-const isOpen = (surface, key) => open[surface].map(normalise).includes(key);
+// Route drift: the capability table is the route inventory. Public operations
+// are named by method and path, never by path alone: GET /api/v1/health being
+// open must not make POST /api/v1/health open too.
+const AUTH_KINDS = new Set(["capability", "public", "console"]);
 const gapKey = (g) => `${g.method} ${g.path.replace(/\{[^}]*\}/g, "{}")}`;
 for (const { surface, doc } of documents) {
   const table = surface === "v1" ? V1_CAPABILITIES : ROUTE_CAPABILITIES;
   const gaps = new Set(KNOWN_GAPS.filter((g) => g.surface === surface).map(gapKey));
   const cmp = compareRoutes({ docs: doc, table, surface });
+
+  // Every operation states how it is authorized. A null capability is only
+  // acceptable when `x-auth` names the other authority; it is not a general
+  // exemption from the capability comparison.
+  for (const op of cmp.documented) {
+    const where = `${surface}: ${op.method} ${op.path}`;
+    const auth = op.operation["x-auth"];
+    const cap = op.operation["x-capability"];
+    if (!AUTH_KINDS.has(auth)) {
+      fail(
+        "console/lib/openapi.js",
+        1,
+        `${where} says x-auth '${auth}'; expected one of ${[...AUTH_KINDS].join(", ")}`,
+      );
+      continue;
+    }
+    if (auth === "capability" && !cap) {
+      fail("console/lib/openapi.js", 1, `${where} is capability-authorized but has no x-capability`);
+    }
+    if (auth === "public" && cap) {
+      fail(
+        "console/lib/openapi.js",
+        1,
+        `${where} is public but claims x-capability '${cap}'`,
+      );
+    }
+    if (auth === "console" && !cap) {
+      fail(
+        "console/lib/openapi.js",
+        1,
+        `${where} is console-authorized but names no capability; the handler still checks one`,
+      );
+    }
+    if (auth === "public") {
+      if (!isPublicOperation(op.method, op.key)) {
+        fail(
+          "console/lib/openapi.js",
+          1,
+          `${where} is documented public but is not in PUBLIC_OPERATIONS`,
+        );
+      }
+      if ((op.operation.security || []).length) {
+        fail("console/lib/openapi.js", 1, `${where} is public but declares a security requirement`);
+      }
+    }
+    if (auth === "console") {
+      const schemes = new Set((op.operation.security || []).flatMap((s) => Object.keys(s)));
+      if (!schemes.has("consolePassword") || schemes.has("bearerAuth")) {
+        fail(
+          "console/lib/openapi.js",
+          1,
+          `${where} is console-authorized but its security is not the console password/session`,
+        );
+      }
+    }
+  }
+
   for (const rule of cmp.unmatchedRules) {
     const key = `${rule.method} ${rule.key}`;
-    if (gaps.has(key) || isOpen(surface, rule.key)) continue;
+    if (gaps.has(key) || isPublicOperation(rule.method, rule.key)) continue;
     fail(
       "docs/reference/api/coverage.md",
       1,
@@ -482,8 +541,7 @@ for (const { surface, doc } of documents) {
   }
   for (const op of cmp.unmatchedDocs) {
     const key = `${op.method} ${op.key}`;
-    if (gaps.has(key) || isOpen(surface, op.key)) continue;
-    if (!op.operation["x-capability"]) continue; // deliberately open
+    if (gaps.has(key) || isPublicOperation(op.method, op.key)) continue;
     fail(
       "docs/reference/api/coverage.md",
       1,
@@ -491,6 +549,7 @@ for (const { surface, doc } of documents) {
     );
   }
   for (const { op, rule } of cmp.pairs) {
+    if (op.operation["x-auth"] === "public") continue;
     if (!op.operation["x-capability"]) continue;
     if (op.operation["x-capability"] !== rule.capability) {
       fail(
@@ -499,6 +558,38 @@ for (const { surface, doc } of documents) {
         `${surface}: ${op.method} ${op.path} says ${op.operation["x-capability"]}, the table says ${rule.capability}`,
       );
     }
+  }
+}
+
+// A public designation that no longer names a documented operation is a stale
+// exemption, and a future route could hide behind it.
+for (const key of PUBLIC_OPERATIONS) {
+  const [method, path] = key.split(" ");
+  const surface = path.startsWith("/api/v1") ? "v1" : "console";
+  const doc = surface === "v1" ? v1Doc : consoleDoc;
+  const documented = operations(doc, surface).some(
+    (op) => op.method === method && op.key === normalise(path),
+  );
+  if (!documented) {
+    fail("scripts/docs/routes.mjs", 1, `public operation '${key}' is not in the ${surface} contract`);
+  }
+}
+
+// Token management is the one operation family whose documented authority is
+// not a capability. The source must check that credential in the handler, and
+// must not fall back to the bearer caller while doing it.
+const v1Source = readFileSync(join(root, "console/lib/v1.js"), "utf8");
+const tokenAt = v1Source.indexOf('path.startsWith("/api/v1/tokens")');
+const tokenEnd = v1Source.indexOf("const allowedMethods", tokenAt);
+if (tokenAt < 0 || tokenEnd < 0) {
+  fail("console/lib/v1.js", 1, "the token route block moved; update the docs gate");
+} else {
+  const block = v1Source.slice(tokenAt, tokenEnd);
+  if (!/consoleAdmin\(req\)/.test(block)) {
+    fail("console/lib/v1.js", 1, "token routes do not check the console administrator credential");
+  }
+  if (/caller\(req\)/.test(block)) {
+    fail("console/lib/v1.js", 1, "token routes consult the bearer caller; a token must not manage tokens");
   }
 }
 
@@ -522,7 +613,6 @@ for (const route of server.paths) {
   // route it is not a console operation.
   if (route === "/api/v1" || route.startsWith("/api/v1/")) continue;
   if (documentedConsole.has(route) || gapPaths.has(route) || NOT_OPERATIONS.has(route)) continue;
-  if (isOpen("console", route)) continue;
   fail(
     "console/server.js",
     1,

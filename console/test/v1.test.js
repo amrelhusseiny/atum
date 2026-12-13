@@ -90,8 +90,12 @@ function makeCtx(overrides = {}) {
     readJson: async (req) => req.body || {},
     // Async, like the real one: it also accepts an admin session, which needs a
     // lookup. A synchronous stub here hid a missing `await` that let any token
-    // mint another token.
-    basicAuthorized: async (req) => req.headers["x-console-password"] === "yes",
+    // mint another token. The actor is returned, not a boolean, because the
+    // token routes also check the administrative capability.
+    consoleAdmin: async (req) =>
+      req.headers["x-console-password"] === "yes"
+        ? { kind: "user", name: "admin", role: "admin" }
+        : null,
     readTokens: async () => state.tokens,
     writeTokens: async (tokens) => {
       state.tokens = tokens;
@@ -452,6 +456,16 @@ test("tokens are minted, read without their value, and revoked with the password
   );
   assert.equal(revoked.statusCode, 200);
   assert.equal(state.tokens["ci-token"], undefined);
+
+  // Revocation has to reach the request path, not just the token list: the
+  // credential that worked a moment ago must now be refused.
+  const used = await call(
+    handler,
+    request("GET", "/api/v1/me", {
+      headers: { authorization: `Bearer ${minted.token}` },
+    }),
+  );
+  assert.equal(used.statusCode, 401, "a revoked token must not authenticate");
 });
 
 test("the error envelope names the status and gives a hint", () => {
@@ -570,7 +584,7 @@ test("a prompt may use any provider the instance carries, not just the one it wa
 });
 
 test("a bearer token cannot mint another token, even with a valid token", async () => {
-  // The real bug: `basicAuthorized` became async, the check was `!promise`,
+  // The real bug: the credential check became async, the guard was `!promise`,
   // always false, so every token could mint a token. This asserts the refusal
   // with a token that is otherwise perfectly valid.
   const { ctx, state } = makeCtx();

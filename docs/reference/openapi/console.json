@@ -3,7 +3,7 @@
   "info": {
     "title": "OpenCode Sandbox console API",
     "version": "1.0.0",
-    "description": "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says which capability it needs in `x-capability`."
+    "description": "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`."
   },
   "servers": [
     {
@@ -1192,6 +1192,7 @@
           }
         },
         "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1243,6 +1244,7 @@
           }
         },
         "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1321,6 +1323,7 @@
           }
         },
         "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1357,6 +1360,7 @@
           }
         },
         "x-capability": null,
+        "x-auth": "public",
         "x-release": "released"
       }
     },
@@ -1460,6 +1464,7 @@
           }
         },
         "x-capability": "authenticated",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1634,6 +1639,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1756,6 +1762,7 @@
           }
         },
         "x-capability": "usage:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1859,6 +1866,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -1968,6 +1976,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2080,6 +2089,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2215,6 +2225,7 @@
           }
         },
         "x-capability": "usage:read",
+        "x-auth": "capability",
         "x-release": "mixed",
         "x-release-note": "the endpoint is released; the since/until window and archived spend are unreleased"
       }
@@ -2336,6 +2347,7 @@
           }
         },
         "x-capability": "audit:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2465,6 +2477,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2579,6 +2592,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2708,6 +2722,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2843,6 +2858,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -2957,6 +2973,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3071,6 +3088,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3216,6 +3234,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3330,6 +3349,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -3442,6 +3462,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -3554,6 +3575,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3680,6 +3702,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -3805,6 +3828,7 @@
           }
         },
         "x-capability": "instances:read",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -3942,6 +3966,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4065,6 +4090,7 @@
           }
         },
         "x-capability": "instances:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4189,6 +4215,7 @@
           }
         },
         "x-capability": "instances:files",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4333,6 +4360,7 @@
           }
         },
         "x-capability": "instances:files",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4470,6 +4498,7 @@
           }
         },
         "x-capability": "instances:files",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4584,6 +4613,7 @@
           }
         },
         "x-capability": "secrets:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4739,6 +4769,7 @@
           }
         },
         "x-capability": "secrets:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -4851,6 +4882,7 @@
           }
         },
         "x-capability": "secrets:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -4968,6 +5000,7 @@
           }
         },
         "x-capability": "secrets:read",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -5102,6 +5135,7 @@
           }
         },
         "x-capability": "providers:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -5213,6 +5247,7 @@
           }
         },
         "x-capability": "providers:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -5327,6 +5362,7 @@
           }
         },
         "x-capability": "providers:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -5482,6 +5518,7 @@
           }
         },
         "x-capability": "providers:write",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -5594,6 +5631,7 @@
           }
         },
         "x-capability": "providers:write",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -5730,6 +5768,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "get": {
@@ -5852,6 +5891,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -5991,6 +6031,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6131,6 +6172,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6276,6 +6318,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6390,6 +6433,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6505,6 +6549,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6619,6 +6664,7 @@
           }
         },
         "x-capability": "instances:shell",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6730,6 +6776,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -6871,6 +6918,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -6985,6 +7033,7 @@
           }
         },
         "x-capability": "tokens:manage",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -7102,6 +7151,7 @@
           }
         },
         "x-capability": "users:manage",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "post": {
@@ -7234,6 +7284,7 @@
           }
         },
         "x-capability": "users:manage",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -7373,6 +7424,7 @@
           }
         },
         "x-capability": "users:manage",
+        "x-auth": "capability",
         "x-release": "released"
       },
       "delete": {
@@ -7485,6 +7537,7 @@
           }
         },
         "x-capability": "users:manage",
+        "x-auth": "capability",
         "x-release": "released"
       }
     },
@@ -7588,6 +7641,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7748,6 +7802,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -7908,6 +7963,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -8092,6 +8148,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -8301,6 +8358,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -8424,6 +8482,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       },
       "put": {
@@ -8626,6 +8685,7 @@
           }
         },
         "x-capability": "rag:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       },
       "delete": {
@@ -8747,6 +8807,7 @@
           }
         },
         "x-capability": "rag:delete",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -8900,6 +8961,7 @@
           }
         },
         "x-capability": "rag:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9005,6 +9067,7 @@
           }
         },
         "x-capability": "backup:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9174,6 +9237,7 @@
           }
         },
         "x-capability": "backup:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9277,6 +9341,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9396,6 +9461,7 @@
           }
         },
         "x-capability": "history:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9511,6 +9577,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9693,6 +9760,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9844,6 +9912,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -9975,6 +10044,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -10158,6 +10228,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -10314,6 +10385,7 @@
           }
         },
         "x-capability": "history:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -10419,6 +10491,7 @@
           }
         },
         "x-capability": "backup:read",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     },
@@ -10576,6 +10649,7 @@
           }
         },
         "x-capability": "backup:write",
+        "x-auth": "capability",
         "x-release": "unreleased"
       }
     }

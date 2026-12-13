@@ -25,8 +25,24 @@ mint an admin one — and a token can never mint another token.
 
 **One rule, three doors.** The console API, the public v1 API and MCP all build
 the same actor and ask the same capability table (`console/lib/access.js`), so
-they cannot drift apart. A route with no entry is refused with a 500 rather than
-allowed, and `make check` fails if any route lacks one.
+they cannot drift apart. A known path with a method the table does not serve is
+refused with `405` and an `Allow` header; a path with no rule at all is a plain
+`404`. `HEAD` is checked as `GET`; `OPTIONS` never reaches a handler. If a
+signed-in caller reaches a path with no rule, the console writes a
+`route.unregistered` audit line for an administrator — the caller is told
+nothing. `make check` fails if a handler has no rule.
+
+**Bootstrap and the console password.** The installer generates
+`CONSOLE_PASSWORD` and stores it in the console's Secret
+(`console-auth`); `./scripts/console-password.sh` prints it again. That account
+is the break-glass administrator: it is always admin, cannot be removed, and is
+the only credential token management accepts besides a signed-in admin. Create
+a real admin in **Access**, then use that person for day-to-day work.
+
+`CONSOLE_PASSWORD` unset does **not** open token management: the Basic path is
+closed, so token create, change and revoke are refused unless an admin session
+is already signed in. Restore the Secret (or set the variable) rather than
+running without it. There is no anonymous token administrator.
 
 **Break-glass.** The `CONSOLE_PASSWORD` account still works, is always admin, and
 is the way back in if the user store is damaged. It cannot be removed from the UI.

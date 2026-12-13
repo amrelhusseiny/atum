@@ -22,7 +22,15 @@ Documented operations with a capability but no rule (0):
 None.
 
 
-Deliberately open (no capability, checked before the gate) (0):
+Deliberately open (no capability, checked before the gate) (3):
+
+| Method | Path |
+|---|---|
+| `GET` | `/api/v1/health` |
+| `GET` | `/api/v1/openapi.json` |
+| `GET` | `/api/v1` |
+
+Delegated to the console administrator (checked in the handler, not by the capability table) (0):
 
 None.
 
@@ -41,23 +49,28 @@ Documented operations with a capability but no rule (0):
 None.
 
 
-Deliberately open (no capability, checked before the gate) (2):
+Deliberately open (no capability, checked before the gate) (4):
 
 | Method | Path |
 |---|---|
 | `GET` | `/livez` |
 | `GET` | `/healthz` |
+| `POST` | `/api/login` |
+| `POST` | `/api/logout` |
+
+Delegated to the console administrator (checked in the handler, not by the capability table) (0):
+
+None.
+
 
 ## Read from the server itself
 
 `console/server.js` is scanned for its own route matchers, because the
 capability table is written by hand and can lose a route. Distinct paths
 served: **45**. Paths with neither an operation nor a
-declared gap: **1**.
+declared gap: **0**.
 
-| Path |
-|---|
-| `/api/v1` |
+Every served path is in the contract or in [known gaps](known-gaps.md).
 
 ## Known gaps
 

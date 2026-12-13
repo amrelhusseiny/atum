@@ -15,6 +15,10 @@ that produces the served document. A shared route (memory, archive, backups)
 is defined once and lists both mounts, so the two surfaces cannot drift apart
 in prose.
 
+Each operation states its authority in `x-auth`: `capability` (the named
+capability), `public` (answered before the gate, by method and path), or
+`console` (the console password or an admin session, then the capability).
+
 Authentication, the error envelopes, pagination and the streaming protocols
 that OpenAPI cannot express are described in
 [API conventions](conventions.md) and

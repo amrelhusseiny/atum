@@ -175,3 +175,22 @@ export function servedPaths(source) {
 // `{path}` form. Keeping the list here means the generator and the gate agree
 // about what counts as a route.
 export const NOT_OPERATIONS = new Set(["/i/{}/workspace"]);
+
+// The operations served before either capability gate, by method and path.
+//
+// This is the one explicit public designation: a document operation is public
+// only if it is here, and a path being public for GET does not make any other
+// method public. `/api/v1/` is the compatibility alias of `/api/v1`; normalise
+// makes the two the same key.
+export const PUBLIC_OPERATIONS = new Set([
+  "GET /livez",
+  "GET /healthz",
+  "POST /api/login",
+  "POST /api/logout",
+  "GET /api/v1/health",
+  "GET /api/v1/openapi.json",
+  "GET /api/v1",
+]);
+
+export const isPublicOperation = (method, key) =>
+  PUBLIC_OPERATIONS.has(`${String(method || "").toUpperCase()} ${normalise(key)}`);
