@@ -10,8 +10,6 @@ one is added without a decision.
 
 | Surface | Kind | Route | What is wrong | Affected |
 |---|---|---|---|---|
-| v1 | missing | `GET /api/v1/versions` | V1_CAPABILITIES and the old hand-written spec list it, but createV1 has no handler; the request falls through to 404. The MCP tool console_versions consequently cannot work. | `console_versions` |
-| console | missing | `GET /api/version` | server.js serves it and ROUTE_CAPABILITIES now gates it, but the contract does not document the operation yet. | — |
 | console | stale-doc | `GET /i/{name}/port/{port}/{path}` | The old single-page reference documented a port proxy here. server.js implements only /i/{name}/open and /i/{name}/workspace/*; published apps get their own host instead. | — |
 
 ## What is not a gap

@@ -67,6 +67,7 @@ import {
   ROUTE_CAPABILITIES,
 } from "./access.js";
 import { actorKey, sessionOwnedBy } from "./terminal-owner.js";
+import { versionInfo } from "./versions.js";
 import { ragRoutes } from "./rag-routes.js";
 import { historyRoutes } from "./history-routes.js";
 import { endDestroy, startHistoryLoop, syncBeforeDestroy } from "./history-sync.js";
@@ -1043,8 +1044,10 @@ const server = createServer(async (req, res) => {
       ? await callerInstance(req)
       : null;
 
-    // The public API authenticates with its own bearer tokens.
-    if (path.startsWith("/api/v1/")) {
+    // The public API authenticates with its own bearer tokens. `/api/v1` is
+    // the canonical discovery path and `/api/v1/` is kept as an alias; both
+    // go to the same handler, so their authorization cannot differ.
+    if (path === "/api/v1" || path.startsWith("/api/v1/")) {
       if (await v1(req, res)) return undefined;
       return undefined;
     }
@@ -1144,13 +1147,7 @@ const server = createServer(async (req, res) => {
     // What an instance could be moved to, and what is in use. The page offers
     // this in the upgrade dialog; the CLI and MCP read the v1 twin.
     if (path === "/api/versions" && req.method === "GET") {
-      const cached = await cachedVersions();
-      const instances = await listInstances();
-      const inUse = {};
-      for (const i of instances) {
-        if (i.opencodeVersion) inUse[i.opencodeVersion] = (inUse[i.opencodeVersion] || 0) + 1;
-      }
-      return send(res, 200, { versions: cached, newest: cached[cached.length - 1] || null, inUse });
+      return send(res, 200, await versionInfo({ cachedVersions, listInstances }));
     }
 
     // --- memory ---------------------------------------------------------------
@@ -1875,7 +1872,7 @@ ssh -i "$KEY" -p ${sshPort} \\
     return serveStatic(req, res, path);
   } catch (err) {
     const status = err.status || 500;
-    if (String(req.url || "").startsWith("/api/v1/")) {
+    if (/^\/api\/v1(?:\/|$|\?)/.test(String(req.url || ""))) {
       return send(res, status, { error: errorEnvelope(status, err.message || "internal error") });
     }
     return send(res, status, { error: err.message || "internal error" });

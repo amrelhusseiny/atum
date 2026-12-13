@@ -518,6 +518,9 @@ const documentedConsole = new Set(Object.keys(consoleDoc.paths).map(normalise));
 // NOT_OPERATIONS is shared with the generator: a matcher form that is not a
 // route of its own, such as `/i/<name>/workspace` with no file.
 for (const route of server.paths) {
+  // The public v1 surface has its own document; a literal server.js uses to
+  // route it is not a console operation.
+  if (route === "/api/v1" || route.startsWith("/api/v1/")) continue;
   if (documentedConsole.has(route) || gapPaths.has(route) || NOT_OPERATIONS.has(route)) continue;
   if (isOpen("console", route)) continue;
   fail(
@@ -530,8 +533,6 @@ for (const route of server.paths) {
 // The gap list is a decision, not a dumping ground. A gap that closes must be
 // removed; a new one must be added deliberately.
 const expectedGaps = [
-  "GET /api/v1/versions",
-  "GET /api/version",
   "GET /i/{}/port/{}/{}",
 ];
 const gapKeys = KNOWN_GAPS.map(gapKey);

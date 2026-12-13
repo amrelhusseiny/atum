@@ -116,7 +116,7 @@ export const v1Handlers = [
   ["GET", "/api/v1"], ["GET", "/api/v1/"],
   ["GET", "/api/v1/tokens"], ["POST", "/api/v1/tokens"],
   ["GET", "/api/v1/tokens/{}"], ["DELETE", "/api/v1/tokens/{}"],
-  ["GET", "/api/v1/me"], ["GET", "/api/v1/models"],
+  ["GET", "/api/v1/me"], ["GET", "/api/v1/models"], ["GET", "/api/v1/versions"],
   ["GET", "/api/v1/instances"], ["POST", "/api/v1/instances"],
   ["GET", "/api/v1/instances/{}"], ["DELETE", "/api/v1/instances/{}"],
   ["POST", "/api/v1/instances/{}/hibernate"], ["POST", "/api/v1/instances/{}/wake"],

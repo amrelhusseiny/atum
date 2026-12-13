@@ -10,7 +10,7 @@ silent ones: see [known gaps](known-gaps.md).
 
 ## public v1
 
-Documented operations: **51** (including mounts shared with the other surface).
+Documented operations: **52** (including mounts shared with the other surface).
 
 Routes in the capability table with no documented operation (0):
 
@@ -29,7 +29,7 @@ None.
 
 ## console
 
-Documented operations: **73** (including mounts shared with the other surface).
+Documented operations: **74** (including mounts shared with the other surface).
 
 Routes in the capability table with no documented operation (0):
 
@@ -52,15 +52,15 @@ Deliberately open (no capability, checked before the gate) (2):
 
 `console/server.js` is scanned for its own route matchers, because the
 capability table is written by hand and can lose a route. Distinct paths
-served: **44**. Paths with neither an operation nor a
-declared gap: **0**.
+served: **45**. Paths with neither an operation nor a
+declared gap: **1**.
 
-Every served path is in the contract or in [known gaps](known-gaps.md).
+| Path |
+|---|
+| `/api/v1` |
 
 ## Known gaps
 
 | Surface | Route | Why |
 |---|---|---|
-| v1 | `GET /api/v1/versions` | V1_CAPABILITIES and the old hand-written spec list it, but createV1 has no handler; the request falls through to 404. The MCP tool console_versions consequently cannot work. |
-| console | `GET /api/version` | server.js serves it and ROUTE_CAPABILITIES now gates it, but the contract does not document the operation yet. |
 | console | `GET /i/{name}/port/{port}/{path}` | The old single-page reference documented a port proxy here. server.js implements only /i/{name}/open and /i/{name}/workspace/*; published apps get their own host instead. |

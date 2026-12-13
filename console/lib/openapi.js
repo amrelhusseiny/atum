@@ -1219,7 +1219,7 @@ export function v1Document(base) {
           responses: { 200: { description: "the OpenAPI document", content: json({ type: "object" }) } },
         }),
       },
-      "/api/v1/": {
+      "/api/v1": {
         get: op("A readable index of the public API", TAG.ADMIN, {
           operationId: "apiIndex",
           capability: "instances:read",
@@ -1227,6 +1227,8 @@ export function v1Document(base) {
             "no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path",
           security: [],
           errors: false,
+          description:
+            "The canonical discovery path. `/api/v1/` is accepted as an alias and answers exactly the same thing with the same open policy; clients should use this form.",
           responses: {
             200: {
               description: "an HTML index",
@@ -1245,6 +1247,15 @@ export function v1Document(base) {
             p("limit", "query", { type: "integer", default: 50, minimum: 1, maximum: 200 }, "models per provider"),
           ],
           responses: { 200: { description: "the catalog", content: json(ref("ModelCatalog")) } },
+        }),
+      },
+      "/api/v1/versions": {
+        get: op("The OpenCode versions seeded on this node, and what runs each", TAG.ADMIN, {
+          operationId: "versions",
+          capability: "instances:read",
+          description:
+            "The same result as the console's `GET /api/versions`: the seeded versions oldest first, the newest, and how many instances run each. Pass one of `versions` to an upgrade; a version that is not in this list cannot start.",
+          responses: { 200: { description: "the versions", content: json(ref("VersionInfo")) } },
         }),
       },
       "/api/v1/me": {
@@ -1782,6 +1793,23 @@ export function consoleDocument(base) {
           operationId: "versions",
           capability: "instances:read",
           responses: { 200: { description: "the versions", content: json(ref("VersionInfo")) } },
+        }),
+      },
+      "/api/version": {
+        get: op("The console's own version", TAG.ADMIN, {
+          operationId: "consoleVersion",
+          capability: "instances:read",
+          description:
+            "The console build's version string, or `dev`. A signed-in caller may read it; `GET /api/v1/health` also carries it on the public surface.",
+          responses: {
+            200: {
+              description: "the version",
+              content: json({
+                type: "object",
+                properties: { version: { type: "string" } },
+              }),
+            },
+          },
         }),
       },
       "/api/models": {
@@ -2431,24 +2459,6 @@ export function consoleDocument(base) {
 // worked. The docs gate fails if an entry disappears from this list without
 // the route becoming real, or if this list grows without a new entry here.
 export const KNOWN_GAPS = [
-  {
-    surface: "v1",
-    kind: "missing",
-    method: "GET",
-    path: "/api/v1/versions",
-    reason:
-      "V1_CAPABILITIES and the old hand-written spec list it, but createV1 has no handler; the request falls through to 404. The MCP tool console_versions consequently cannot work.",
-    affects: ["console_versions"],
-  },
-  {
-    surface: "console",
-    kind: "missing",
-    method: "GET",
-    path: "/api/version",
-    reason:
-      "server.js serves it and ROUTE_CAPABILITIES now gates it, but the contract does not document the operation yet.",
-    affects: [],
-  },
   {
     surface: "console",
     kind: "stale-doc",

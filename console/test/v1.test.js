@@ -147,6 +147,7 @@ function makeCtx(overrides = {}) {
     unexposePort: async () => ({ name: "demo", ports: [] }),
     instanceUsage: async () => ({ name: "demo", tokens: { input: 1 } }),
     usageSummary: async () => ({ totals: { prompts: 1 } }),
+    cachedVersions: async () => ["1.0.0", "2.0.0"],
     version: "test-version",
     baseUrl: "http://console.test",
     auditLog: async () => ["event"],
@@ -187,6 +188,27 @@ test("health and the method table need no token", async () => {
   assert.equal(options.statusCode, 204);
   assert.match(options.headers.allow, /GET/);
   assert.match(options.headers.allow, /POST/);
+});
+
+test("versions is the same answer on both surfaces, and still needs a token", async () => {
+  const { ctx, state } = makeCtx();
+  state.tokens.read = { hash: hashToken("read-token"), scopes: ["read"] };
+  state.instances[0].opencodeVersion = "1.0.0";
+  const handler = createV1(ctx);
+
+  const anonymous = await call(handler, request("GET", "/api/v1/versions"));
+  assert.equal(anonymous.statusCode, 401);
+
+  const res = await call(
+    handler,
+    request("GET", "/api/v1/versions", { headers: { authorization: "Bearer read-token" } }),
+  );
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(bodyOf(res), {
+    versions: ["1.0.0", "2.0.0"],
+    newest: "2.0.0",
+    inUse: { "1.0.0": 1 },
+  });
 });
 
 test("a missing or read-only token is refused with the error envelope", async () => {

@@ -1224,9 +1224,10 @@
         "x-release": "released"
       }
     },
-    "/api/v1/": {
+    "/api/v1": {
       "get": {
         "summary": "A readable index of the public API",
+        "description": "The canonical discovery path. `/api/v1/` is accepted as an alias and answers exactly the same thing with the same open policy; clients should use this form.",
         "operationId": "apiIndex",
         "tags": [
           "Administration"
@@ -1295,6 +1296,110 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "the request is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no usable credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "the credential may not do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "no such resource",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "this method is not served here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "the resource is in a conflicting state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "the console failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "the instance or provider failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-capability": "instances:read",
+        "x-release": "released"
+      }
+    },
+    "/api/v1/versions": {
+      "get": {
+        "summary": "The OpenCode versions seeded on this node, and what runs each",
+        "description": "The same result as the console's `GET /api/versions`: the seeded versions oldest first, the newest, and how many instances run each. Pass one of `versions` to an upgrade; a version that is not in this list cannot start.",
+        "operationId": "versions",
+        "tags": [
+          "Administration"
+        ],
+        "responses": {
+          "200": {
+            "description": "the versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionInfo"
                 }
               }
             }

@@ -18,6 +18,7 @@ import { usageRange } from "./history-store.js";
 import { endDestroy } from "./history-sync.js";
 import { parseUsageRange } from "./usage-range.js";
 import { openapi } from "./openapi.js";
+import { versionInfo } from "./versions.js";
 
 export const SCOPES = ["read", "write"];
 
@@ -38,6 +39,7 @@ export function allowedV1(path) {
     path === "/api/v1" ||
     path === "/api/v1/" ||
     path === "/api/v1/models" ||
+    path === "/api/v1/versions" ||
     path === "/api/v1/usage" ||
     path === "/api/v1/audit" ||
     path === "/api/v1/me"
@@ -133,6 +135,7 @@ export function createV1(ctx) {
     readTokens,
     writeTokens,
     audit,
+    cachedVersions,
     listInstances,
     createInstance,
     waitForInstance,
@@ -591,6 +594,13 @@ code{background:#f3f3f3;padding:.1rem .3rem}a{color:#00704a}</style></head><body
         })
         .filter((p) => p.models.length);
       return json(res, 200, { providers, agents: ["build", "plan"], query, limit });
+    }
+
+    // The versions seeded on this node. The console's own page and this route
+    // build the same object in versions.js, so they cannot describe the node
+    // differently.
+    if (path === "/api/v1/versions" && method === "GET") {
+      return json(res, 200, await versionInfo({ cachedVersions, listInstances }));
     }
 
     // The list, cheap and cacheable.

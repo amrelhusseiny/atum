@@ -32,7 +32,7 @@ that OpenAPI cannot express are described in
 | [History and memory](history-and-memory.md) | 8 | The session archive: what every sandbox said, kept after the sandbox is gone. |
 | [RAG](rag.md) | 9 | The document memory store: put, read, search, scan and version documents. |
 | [Usage and metrics](usage-and-metrics.md) | 4 | Token, cost and session counts, live and from the archive. |
-| [Administration](administration.md) | 19 | API tokens, people and roles, the audit trail, the catalog of seeded versions. |
+| [Administration](administration.md) | 20 | API tokens, people and roles, the audit trail, the catalog of seeded versions. |
 
 ## Reference
 

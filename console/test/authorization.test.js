@@ -207,6 +207,22 @@ test("the v1 handler's public endpoints answer without a token, and nothing else
   }
 });
 
+test("the two discovery path forms are the same public answer", async () => {
+  const ctx = fakeV1();
+  const plain = response();
+  await ctx.handle(request("GET", "/api/v1"), plain);
+  const slash = response();
+  await ctx.handle(request("GET", "/api/v1/"), slash);
+  assert.equal(plain.statusCode, 200);
+  assert.equal(slash.statusCode, 200);
+  assert.equal(plain.payload, slash.payload, "the alias must not drift from the canonical index");
+  assert.deepEqual(allowedV1("/api/v1"), allowedV1("/api/v1/"));
+  // The bug was in routing: server.js sent only the slash form to createV1, so
+  // the canonical form hit the console gate. Both forms must go to one handler.
+  const source = read("server.js");
+  assert.match(source, /path === "\/api\/v1" \|\| path\.startsWith\("\/api\/v1\/"\)/);
+});
+
 test("the console's public routes are the ones handled before the gate", () => {
   // login, logout, liveness, readiness and the PWA shell. Everything under
   // /api/ that is not login/logout must be behind the gate.

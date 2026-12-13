@@ -335,11 +335,13 @@ Only the fields given are touched, so disabling cannot blank a role. The last ad
 
 ---
 
-## `GET /api/v1/`
+## `GET /api/v1`
 
-**Surface:** public v1 — `GET /api/v1/`<br>**Capability:** no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1`<br>**Capability:** no credential is read: the handler answers before the token check, and the table's `instances:read` entry only exists so the gate knows the path<br>**Status:** Released
 
 A readable index of the public API
+
+The canonical discovery path. `/api/v1/` is accepted as an alias and answers exactly the same thing with the same open policy; clients should use this form.
 
 **Responses**
 
@@ -590,11 +592,13 @@ One token's name, scopes and expiry (console password only)
 
 ---
 
-## `GET /api/versions`
+## `GET /api/v1/versions`
 
-**Surface:** console — `GET /api/versions`<br>**Capability:** `instances:read`<br>**Status:** Released
+**Surface:** public v1 — `GET /api/v1/versions`<br>console — `GET /api/versions`<br>**Capability:** `instances:read`<br>**Status:** Released
 
 The OpenCode versions seeded on this node, and what runs each
+
+The same result as the console's `GET /api/versions`: the seeded versions oldest first, the newest, and how many instances run each. Pass one of `versions` to an upgrade; a version that is not in this list cannot start.
 
 **Responses**
 
@@ -617,6 +621,36 @@ The OpenCode versions seeded on this node, and what runs each
 | `versions` | array | no |  |
 | `newest` | string \\| null | no |  |
 | `inUse` | object | no |  |
+
+---
+
+## `GET /api/version`
+
+**Surface:** console — `GET /api/version`<br>**Capability:** `instances:read`<br>**Status:** Released
+
+The console's own version
+
+The console build's version string, or `dev`. A signed-in caller may read it; `GET /api/v1/health` also carries it on the public surface.
+
+**Responses**
+
+| Status | What it means |
+|---|---|
+| `200` | the version |
+| `400` | the request is malformed |
+| `401` | no usable credential |
+| `403` | the credential may not do this |
+| `404` | no such resource |
+| `405` | this method is not served here |
+| `409` | the resource is in a conflicting state |
+| `500` | the console failed |
+| `502` | the instance or provider failed |
+
+**Success fields**
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `version` | string | no |  |
 
 ---
 
