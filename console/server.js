@@ -66,6 +66,7 @@ import {
   invalidInstanceName,
   ROUTE_CAPABILITIES,
 } from "./access.js";
+import { actorKey, sessionOwnedBy } from "./terminal-owner.js";
 import { ragRoutes } from "./rag-routes.js";
 import { historyRoutes } from "./history-routes.js";
 import { endDestroy, startHistoryLoop, syncBeforeDestroy } from "./history-sync.js";
@@ -417,7 +418,13 @@ function splitControl(text) {
   return { control, output: body.slice(end) };
 }
 
-async function terminalStart(name, size) {
+async function terminalStart(name, size, actor) {
+  const openedBy = actorKey(actor);
+  if (!openedBy) {
+    throw Object.assign(new Error("a terminal needs an authenticated opener"), {
+      status: 401,
+    });
+  }
   const password = await instancePassword(name);
   if (!password) throw new Error("no password for that instance");
   const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`;
@@ -461,6 +468,9 @@ async function terminalStart(name, size) {
   const session = {
     id,
     name,
+    // The opener is part of the session, not a separate map: a session id
+    // alone must never be enough to type into or close someone's shell.
+    openedBy,
     ptyID: pty.id,
     base,
     auth,
@@ -543,11 +553,20 @@ async function closeTerminalsFor(name) {
   }
 }
 
-function terminalWrite(id, data) {
-  const session = terminals.get(id);
-  if (!session || !session.ws) throw new Error("no such terminal");
+// The one lookup. A request always passes a guard (the {name} in the path and
+// the authenticated actor); the internal lifecycle calls pass none, because
+// they run after the instance is gone or while the server is shutting down.
+function terminalFor(id, guard) {
+  const session = terminals.get(String(id || ""));
+  return sessionOwnedBy(session, guard) ? session : null;
+}
+
+function terminalWrite(id, data, guard) {
+  const session = terminalFor(id, guard);
+  if (!session || !session.ws) return false;
   terminalTouched(session);
   session.ws.send(data);
+  return true;
 }
 
 // Does the instance keep its session history in a volume of its own? Then
@@ -559,8 +578,8 @@ async function instanceIsPersistent(name) {
   return Boolean(data?.persistentVolumeClaim);
 }
 
-async function terminalStop(id) {
-  const session = terminals.get(id);
+async function terminalStop(id, guard) {
+  const session = terminalFor(id, guard);
   if (!session) return { stopped: false };
   try {
     session.abort?.abort();
@@ -1664,22 +1683,30 @@ ssh -i "$KEY" -p ${sshPort} \\
       const startName = decodeURIComponent(terminalStartMatch[1]);
       if (await instanceIsAsleep(startName)) throw asleepError(startName);
       const startBody = await readJson(req);
-      const result = await terminalStart(startName, {
-        cols: Number(startBody.cols) || 0,
-        rows: Number(startBody.rows) || 0,
-      });
+      const result = await terminalStart(
+        startName,
+        {
+          cols: Number(startBody.cols) || 0,
+          rows: Number(startBody.rows) || 0,
+        },
+        actor,
+      );
       audit("instance.shell", "opened a shell", { target: startName });
       return send(res, 200, result);
     }
     if (terminalStartMatch && req.method === "DELETE") {
+      const name = decodeURIComponent(terminalStartMatch[1]);
       const body = await readJson(req);
-      const result = await terminalStop(body.session);
+      const result = await terminalStop(body.session, { name, actor });
+      // A session that belongs to someone else is the same answer as one that
+      // does not exist, so the id cannot be probed.
+      if (!result.stopped) return send(res, 404, { error: "no such terminal" });
       return send(res, 200, result);
     }
     if (terminalStartMatch && req.method === "GET") {
       const name = decodeURIComponent(terminalStartMatch[1]);
       const session = url.searchParams.get("session");
-      const state = terminals.get(session);
+      const state = terminalFor(session, { name, actor });
       if (!state) return send(res, 404, { error: "no such terminal" });
 
       res.writeHead(200, {
@@ -1703,8 +1730,11 @@ ssh -i "$KEY" -p ${sshPort} \\
 
     const terminalInputMatch = path.match(/^\/api\/instances\/([^/]+)\/terminal\/input$/);
     if (terminalInputMatch && req.method === "POST") {
+      const name = decodeURIComponent(terminalInputMatch[1]);
       const body = await readJson(req);
-      terminalWrite(body.session, body.data ?? "");
+      if (!terminalWrite(body.session, body.data ?? "", { name, actor })) {
+        return send(res, 404, { error: "no such terminal" });
+      }
       return send(res, 200, { ok: true });
     }
 
@@ -1712,8 +1742,9 @@ ssh -i "$KEY" -p ${sshPort} \\
     // full-screen TUI keeps drawing for the old width.
     const terminalResizeMatch = path.match(/^\/api\/instances\/([^/]+)\/terminal\/resize$/);
     if (terminalResizeMatch && req.method === "POST") {
+      const name = decodeURIComponent(terminalResizeMatch[1]);
       const body = await readJson(req);
-      const state = terminals.get(body.session);
+      const state = terminalFor(body.session, { name, actor });
       if (!state) return send(res, 404, { error: "no such terminal" });
       terminalTouched(state);
       await state.applySize(Number(body.cols), Number(body.rows));

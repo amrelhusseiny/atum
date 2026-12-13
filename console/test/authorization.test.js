@@ -166,6 +166,29 @@ test("an operator with instances:shell can delete a terminal", () => {
   assert.equal(consoleGate("DELETE", TERMINAL, scoped(["demo"])).ok, true);
 });
 
+test("a terminal session belongs to the instance and the caller that opened it", () => {
+  // A terminal is looked up by an id from the request body or query. The id
+  // must not be a capability of its own: the session has to be bound to the
+  // {name} in the path, or a token allowlisted to one instance can close a
+  // shell on another. This is the seam the fix introduces; before it, every
+  // terminal handler called `terminals.get(id)` with no comparison at all.
+  const source = read("server.js");
+  const helperAt = source.indexOf("function terminalFor(");
+  assert.ok(
+    helperAt >= 0,
+    "terminal lookups are not bound to the path's instance and the opener",
+  );
+  // The helper needs one raw lookup; every other lookup must go through it.
+  const helperEnd = source.indexOf("\n}", helperAt);
+  const outside = helperEnd > helperAt
+    ? source.slice(0, helperAt) + source.slice(helperEnd)
+    : source;
+  const unbound = [...outside.matchAll(/(?:const|let) \w+ = terminals\.get\(([^)]+)\);/g)]
+    .map((m) => m[1])
+    .filter((arg) => !String(arg).includes(","));
+  assert.deepEqual(unbound, [], `raw terminal lookups remain: ${unbound.join(", ")}`);
+});
+
 // --- public endpoints are the named exceptions -----------------------------
 
 // This drives createV1 directly. server.js routes only "/api/v1/", so the
