@@ -9,21 +9,33 @@ tags, embedded so they can be found by meaning rather than by keyword. It is
 written **on demand**, through the API or the MCP tools; nothing is indexed
 automatically.
 
+`/api/v1` accepts **bearer tokens only** — a console session or Basic
+credentials are refused there. Mint a token on the **Tokens** tab (or
+`POST /api/tokens`), store it in an environment variable, and send it as
+`Authorization: Bearer`:
+
 ```bash
 # store or replace a document
-curl -u "$USER:$PASS" -X PUT \
-  https://console.example.com/api/v1/rag/documents/deploy-notes \
+curl -sS -X PUT \
+  -H "authorization: Bearer $OC_TOKEN" \
   -H 'content-type: application/json' \
+  https://console.example.com/api/v1/rag/documents/deploy-notes \
   -d '{"text":"Deploy with make deploy; it rolls the pod and waits.",
        "title":"Deploying","tags":["docs","ops"],"source":"handbook",
        "scope":"team-a"}'
 
 # search by meaning, and by the literal token when that is what you mean
-curl -u "$USER:$PASS" -X POST \
-  https://console.example.com/api/v1/rag/search \
+curl -sS -X POST \
+  -H "authorization: Bearer $OC_TOKEN" \
   -H 'content-type: application/json' \
+  https://console.example.com/api/v1/rag/search \
   -d '{"query":"how do I release a version?","mode":"hybrid","limit":3}'
 ```
+
+A `401` with `"a bearer token is required"` here almost always means a session
+cookie or `-u` was sent instead of a bearer token. The console's `/api/*` routes
+accept session and Basic credentials; `/api/v1/*` does not. See
+[use the HTTP API](use-the-api.md) for token roles and expiry.
 
 MCP exposes the same store as `rag_put`, `rag_get`, `rag_get_many`, `rag_list`,
 `rag_search`, `rag_scan`, `rag_delete` and `rag_status`, so an agent can write to

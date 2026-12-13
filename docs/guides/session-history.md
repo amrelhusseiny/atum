@@ -18,31 +18,39 @@ a fresh life; its old history stays marked.
 
 ```bash
 # what the archive holds, and how fresh it is
-curl -u "$USER:$PASS" https://console.example.com/api/v1/history/status
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
+  https://console.example.com/api/v1/history/status
 
 # an instance's sessions - live ones first, then those it left behind
-curl -u "$USER:$PASS" https://console.example.com/api/v1/history/instances/demo/sessions
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
+  https://console.example.com/api/v1/history/instances/demo/sessions
 
 # a transcript, oldest first, kept after the sandbox is gone
-curl -u "$USER:$PASS" \
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
   "https://console.example.com/api/v1/history/instances/demo/sessions/ses_1/messages?limit=50"
 ```
+
+`/api/v1` takes a bearer token only. These same handlers are also mounted at
+`/api/history/*`, which accepts a console session or Basic credentials — handy
+for a quick look from a shell that is already signed in, but tokens are the
+portable form.
 
 Search is full-text — SQLite FTS5 over every archived message — with the matched
 words between `[` and `]`:
 
 ```bash
 # every instance the archive remembers, destroyed ones included
-curl -u "$USER:$PASS" https://console.example.com/api/v1/history/instances
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
+  https://console.example.com/api/v1/history/instances
 
 # a word, a phrase or an id; narrow it to one instance and a window
-curl -u "$USER:$PASS" \
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
   "https://console.example.com/api/v1/history/search?q=token%20expired&instance=demo"
 
 # one session's metadata, then the same session as a file
-curl -u "$USER:$PASS" \
+curl -sS -H "authorization: Bearer $OC_TOKEN" \
   https://console.example.com/api/v1/history/instances/demo/sessions/ses_1
-curl -u "$USER:$PASS" -o demo.md \
+curl -sS -H "authorization: Bearer $OC_TOKEN" -o demo.md \
   "https://console.example.com/api/v1/history/instances/demo/sessions/ses_1/export?format=md"
 ```
 

@@ -9,10 +9,11 @@ tokens, stable shapes, and a whole job in one call. Its spec is
 `GET /api/v1/openapi.json`.
 
 ```bash
-# a token, minted with the console password (shown once)
-TOKEN=$(curl -s -u "$CONSOLE_USER:$PASSWORD" -X POST \
-  -H 'content-type: application/json' -d '{"name":"ci","scopes":["read","write"]}' \
-  http://console.<domain>/api/v1/tokens | jq -r .token)
+# a scoped token, minted with an admin login (shown once)
+TOKEN=$(curl -s -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X POST \
+  -H 'content-type: application/json' \
+  -d '{"name":"ci","role":"operator","ttlSeconds":86400}' \
+  http://console.<domain>/api/tokens | jq -r .token)
 
 # create, then run a prompt in build mode
 # Both calls require the pair; GET /api/v1/models lists what has a key.
@@ -30,15 +31,32 @@ curl -s -H "authorization: Bearer $TOKEN" -X POST \
 `GET /api/v1/models` is the discovery call: it returns only providers with a
 key on file, their models, and the two agent modes. Create and prompt both
 require `provider` and `model`. An instance carries every configured provider;
-a prompt naming a provider it does not carry is refused with `409`.
-`agent` is `build` (may change files) or `plan` (reads and proposes only).
+a prompt naming a provider it does not carry is refused with `409`. The provider
+is checked against that list; once it matches, `model` is only required to be
+non-empty. Neither **switches the model for the call**: the agent runs the model
+fixed in the instance's configuration at creation. To use a different model,
+create a new instance.
+
+`agent` selects the mode for the session: `build` may change files, `plan` reads
+and proposes only. Both modes are listed by the discovery call.
+
+The free `opencode/*` models need no key and are not in `GET /api/v1/models`
+(that route lists providers with a key on file). An instance that carries no
+provider is checked against its configured model instead, so pass provider
+`opencode` and exactly the model the instance was created with — for the
+quickstart, `{"provider":"opencode","model":"big-pickle"}`. An instance created
+after a provider is configured carries it, so its v1 prompt must name a carried
+provider; `opencode` works only when the instance carries no provider and the
+model matches its configuration.
 
 The `build` agent runs with every tool allowed, so there is no permission
 prompt to answer; pass `format` for validated JSON back
-(`{"type":"json_schema","schema":{…}}`). Tokens are named and scoped, hashed at
-rest, and a token cannot mint another — that needs the console password.
-Add `"ttlSeconds":86400` to a mint request for a short-lived token; expired
-tokens are refused and pruned on the next read.
+(`{"type":"json_schema","schema":{…}}`). Tokens record an owner, a role, an
+optional instance allowlist and an optional expiry (`ttlSeconds`, at most 30
+days); they are hashed at rest, and a token cannot mint another — that needs
+break-glass Basic or an admin session. The older `/api/v1/tokens` form takes
+`read`/`write` scopes and maps them to `viewer`/`operator`; use `/api/tokens`
+for roles and an allowlist.
 
 The **proxy** is what makes an agent independent of ssh: `POST
 /api/v1/instances/demo/opencode/api/session` reaches the instance's own API with
@@ -107,17 +125,20 @@ The console has a public API, so an agent can create, inspect and destroy
 instances without a browser and without `kubectl`:
 
 ```bash
-# mint a scoped token with the console password
-TOKEN=$(curl -s -u "$CONSOLE_USER:$PASSWORD" -X POST \
+# mint a token for the caller; operator may create and destroy instances
+TOKEN=$(curl -s -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X POST \
   -H 'content-type: application/json' \
-  -d '{"name":"agent","scopes":["read","write"]}' \
-  https://console.example.com/api/v1/tokens | jq -r .token)
+  -d '{"name":"worker","role":"operator","ttlSeconds":3600}' \
+  https://console.example.com/api/tokens | jq -r .token)
 
 curl -s -H "authorization: Bearer $TOKEN" -X POST \
   -H 'content-type: application/json' \
   -d '{"name":"worker-1","provider":"commandcode","model":"deepseek/deepseek-v4-flash"}' \
   https://console.example.com/api/v1/instances
 ```
+
+An MCP client that only prompts and reads memory does not need `operator`: mint
+it with role `agent` and an instance allowlist.
 
 The public contract is `/api/v1`; the OpenAPI document is served at
 `https://console.<your-domain>/api/v1/openapi.json`. The console's own `/api/*`

@@ -9,8 +9,8 @@ laid out.
 
 | | |
 |---|---|
-| **[Start](start/index.md)** | install it on a cluster or on Docker, then create and use your first sandbox. Follow these in order. |
-| **[Guides](guides/index.md)** | one page per task: publish a port, connect over SSH, add a provider, manage people, read the audit trail. |
+| **[Start](start/index.md)** | choose an install path — a cluster or Docker — then create and use your first sandbox. |
+| **[Guides](guides/index.md)** | one page per task: use the CLI, publish a port, connect over SSH, add a provider, manage people, run a deploy pipeline, read the audit trail. |
 | **[Reference](reference/index.md)** | the API, the generated MCP tool list, CLI commands, configuration keys, roles, the instance template. |
 | **[Explanation](explanation/index.md)** | why it is built this way: architecture, isolation, the broker, memory, the session archive. |
 

@@ -36,12 +36,17 @@ The installer, in order:
 The base domain defaults to `localhost`, and `<name>.localhost` resolves to
 loopback in a browser. That is why no `/etc/hosts` editing is needed.
 
-Stop before changing anything:
+Check before installing:
 
 ```bash
 ./install.sh --backend docker --check
 ./install.sh --backend docker --dry-run
 ```
+
+`--check` inspects Docker, the Compose plugin and ports 80/443 and changes
+nothing. `--dry-run` prints the plan, but on this backend it first creates or
+starts the `opencode` k3d cluster if it is missing or stopped, because the plan
+reads that cluster. It still stops before building or installing the console.
 
 ## Where it ends
 
@@ -53,6 +58,26 @@ an app it serves   http://<app>.<name>.localhost
 
 The console password is printed once at the end of the install, and
 `./scripts/console-password.sh` prints it again later.
+
+## Check it
+
+The installer verifies the console, but these are the commands to repeat by
+hand after a reboot or an upgrade:
+
+```bash
+kubectl config current-context       # k3d-opencode
+k3d cluster list                     # opencode / 1 server
+kubectl -n opencode-sandbox get deploy,po,ingress
+curl -s http://console.localhost/healthz
+# {"ok":true,"draining":false}
+```
+
+The k3d load balancer binds **80** and **443** on the host. If another process
+holds either port, the k3d create fails and `install.sh` stops with
+`the cluster could not be created - is port 80 free?`; stop that process or use
+the Kubernetes path on a real cluster. `k3d` is installed into `~/.local/bin`
+when it is missing; open a new shell (or add that directory to `PATH`) before
+running `k3d` yourself.
 
 ## What is different from a cluster
 
@@ -67,7 +92,9 @@ k3d cluster delete opencode
 ```
 
 That removes the cluster, the console, every instance, the binary cache and both
-stores. It is the fastest way to start over.
+stores. It is the fastest way to start over. It also removes the user store,
+the API tokens, the providers and their keys, the audit trail and the SSH CA;
+take a [backup](../guides/back-up-and-restore.md) first if any of that matters.
 
 ## What comes next
 

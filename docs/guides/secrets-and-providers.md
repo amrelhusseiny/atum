@@ -2,6 +2,26 @@
 
 **Status:** Released in v2.0.0. Applies to `main`.
 
+## Add a provider in the console
+
+1. Open **Providers** and choose a preset, or **Custom (OpenAI-compatible)**.
+2. Enter the API base URL. For an OpenAI-compatible endpoint this is the part
+   before `/chat/completions`, usually ending in `/v1` — for example
+   `https://api.example.com/v1`. A pasted completion URL is normalized, but a
+   wrong path is reported rather than saved as if it worked.
+3. Paste the key. It is written to the console's secret store and never read
+   back through any API.
+4. Press **Test connection**. The form reports the HTTP status, the latency and
+   the model count, and fills the Models field from the endpoint's `/models`
+   response.
+5. Save. A save also refreshes the list; a failed refresh is returned to the
+   form instead of becoming a silent success.
+
+The model list is not typed by hand. It is read from the provider, free models
+first, and only models that can call tools are kept. Refresh it when the
+endpoint adds or retires models; an already-running container keeps the list it
+was created with.
+
 ## Providers: the key stays in the broker
 
 A **provider** pairs an endpoint with a key. The key is stored in the console;
@@ -50,9 +70,10 @@ within a few seconds, so a running container uses the new value without being
 recreated.
 
 A new instance carries **every configured provider**, and is granted **every
-key**, so a prompt can use any provider without recreating the instance — the
-model is a choice, not a creation-time lock. In one deployment, an instance
-created on Command Code answered from OpenCode Go.
+key**. That is what puts each provider in the instance's configuration; it is
+not a per-prompt model switch. A prompt runs the model fixed at creation — see
+[the API guide](use-the-api.md#the-api) — so changing models means a new
+instance.
 
 This is a deliberate trade for a single-user sandbox. It means one instance can
 spend any key it holds, so an agent that is prompt-injected can bill every
@@ -73,4 +94,81 @@ is written at creation and is not retrofitted.
 broker sidecar holds them and substitutes each one into allowlisted requests,
 so an agent can use `GITHUB_TOKEN` without being able to read it.
 
----
+## Add or rotate a provider through the API
+
+The console form and the API write the same store. A provider id is a lowercase
+DNS label; the key is optional on an update, because an absent value means
+"keep the current key":
+
+```bash
+curl -sS -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X PUT \
+  -H 'content-type: application/json' \
+  -d '{"label":"Example","baseURL":"https://api.example.com/v1",
+       "apiKey":"<provider-key>","models":["example-small"]}' \
+  http://console.example.com/api/providers/example
+```
+
+A successful save returns `{"ok":true,"id":"example","deleted":false,...}` and a
+`refresh` block. `refresh.ok` is the provider's model-discovery result: a
+`false` there means the provider is stored but the endpoint did not answer as
+expected, so the next instance carries the last known list. Test before saving
+if you want the failure without a write:
+
+```bash
+curl -sS -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X POST \
+  -H 'content-type: application/json' \
+  -d '{"baseURL":"https://api.example.com/v1","apiKey":"<provider-key>"}' \
+  http://console.example.com/api/providers/test
+# {"ok":true,"status":200,"elapsedMs":...,"models":[...],"count":N}
+```
+
+`POST /api/providers/{id}/refresh` rereads one provider; `POST
+/api/providers/refresh` rereads all of them. Rotating a key is the same `PUT`
+with a new `apiKey`; the broker reloads its secrets every five seconds, so a
+running instance uses the new value without being recreated.
+
+Removing a provider with `DELETE /api/providers/{id}` does **not** remove the
+key from the secret store. Delete the secret named in the provider record
+(`DELETE /api/secrets/<secret>`) if you want the value gone as well.
+
+## Named secrets
+
+A named secret is for a credential an agent should use but not read — a Git
+token, a package-registry token, an internal API key. It is stored write-only
+and injected only into requests whose host matches its allowlist:
+
+```bash
+curl -sS -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X PUT \
+  -H 'content-type: application/json' \
+  -d '{"value":"<token>","hosts":["api.github.com"],
+       "header":"Authorization","prefix":"Bearer "}' \
+  http://console.example.com/api/secrets/GITHUB_TOKEN
+# {"ok":true,"name":"GITHUB_TOKEN","deleted":false}
+```
+
+`GET /api/secrets` lists the names, their allowed hosts and their descriptions,
+never the values. `oc secrets` prints the same names and hosts. An update that
+omits `value` keeps the existing value and changes only the hosts, header or
+prefix, so editing an allowlist cannot silently blank a credential.
+
+The allowlist is a host check, not a path or method check: a secret allowed for
+`api.github.com` can be substituted into any request the broker makes to that
+host. Keep the list narrow and rotate the value if a host is compromised.
+
+## What can go wrong
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| `Test connection` is `401` or `403` | the key is wrong, expired, or the endpoint wants a different header | check the key and the preset's header; try the provider's own console |
+| `404` from `/models` | the base URL includes a path the endpoint does not serve | use the API base, usually ending in `/v1`, not `/chat/completions` |
+| The model list is empty | the endpoint offers no tool-capable models, or the response is not the expected OpenAI shape | try the provider's own model list; only tool-capable models are carried |
+| A save succeeds but `refresh.ok` is false | the provider is stored; discovery failed | fix the URL/key, then **Refresh models** |
+| A running instance cannot see a new model | its config was written at creation | create a new instance, or use a model the existing config carries |
+| The broker answers `404 has no usable secret` | the provider is not in the instance's grant, or the host is not allowlisted | recreate the instance with the provider, or fix the secret's hosts |
+| A secret is not substituted | host, header or prefix does not match the request | check the policy on the Secrets tab |
+
+The operator responsibility is larger than the UI suggests: every instance
+carries every configured provider and is granted every key. One prompt-injected
+agent can spend every provider you have. Keep the deployment single-user, keep
+the key list small, and use a v1 create's `secrets` field or a narrow named
+secret when an agent does not need everything.
