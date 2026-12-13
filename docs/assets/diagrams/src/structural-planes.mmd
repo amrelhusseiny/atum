@@ -1,0 +1,50 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":38,"rankSpacing":50,"padding":12}}}%%
+flowchart TB
+  accTitle: Management and execution planes
+  accDescr: The management plane is the console, its auth gate, lifecycle code, secret store, audit ring and the Kubernetes API. The execution plane is the sandbox pod: the agent container, its app ports, the broker sidecar and its volumes. Control requests cross from the operator to the console and from the console to the Kubernetes API, which schedules the pod. Data crosses from the console to the agent for shell, prompts and files, from the agent to the broker on loopback, and from the broker to model providers.
+
+  OP["Operator, CLI<br/>or MCP client"]:::ext
+
+  subgraph MP["Management plane"]
+    direction LR
+    UI["Console UI and API"]:::mgmt
+    AUTH["Authentication and<br/>capability table"]:::sec
+    LIFE["Lifecycle<br/>create, upgrade,<br/>sleep, destroy"]:::mgmt
+    K8S["Kubernetes API"]:::infra
+    STORE["Secret and policy store"]:::sec
+    AUDIT["Audit ring"]:::sec
+  end
+
+  subgraph EP["Execution plane"]
+    direction LR
+    AG["Agent container<br/>:4096 and :22"]:::exec
+    APP["App ports<br/>inside the agent container"]:::exec
+    BR["Broker sidecar<br/>127.0.0.1:8081"]:::sec
+    VOL[("Volumes<br/>data and work")]:::store
+  end
+
+  PROV["Model and embedding APIs"]:::ext
+
+  OP -->|"control: HTTPS"| UI
+  UI --> AUTH
+  AUTH -->|"control: authorised"| LIFE
+  LIFE -->|"control: create, patch, delete"| K8S
+  K8S -.->|"control: schedules and mounts"| AG
+  UI -->|"data: terminal, prompt, files<br/>HTTP 4096"| AG
+  AG -->|"data: loopback fetch and proxy"| BR
+  BR -->|"data: HTTPS with the value"| PROV
+  UI -->|"data: embeddings"| PROV
+  AG --> APP
+  AG --> VOL
+  UI -->|"values stored, never returned"| STORE
+  STORE -.->|"published as a read-only mount"| BR
+  UI -->|"append"| AUDIT
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style MP fill:#eff6ff,stroke:#1d4ed8,stroke-width:1.5px,color:#1e3a8a
+  style EP fill:#f0fdf4,stroke:#15803d,stroke-width:1.5px,color:#14532d

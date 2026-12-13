@@ -1,0 +1,40 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Store backup and restore
+  accDescr: An admin exports the memory store or the session archive. The route starts a worker thread that takes a consistent VACUUM INTO snapshot, and the console streams it out gzipped and deletes the temporary file. An import is streamed to the pod's temporary space with a size bound, inspected for SQLite integrity, schema version and expected tables, then merged or replaced by id in a worker. A model or dimension mismatch is refused. The same shape serves rag.db and sessions.db; no Kubernetes Job is involved.
+
+  autonumber
+  actor A as Admin
+  participant C as Console route
+  participant W as Worker thread
+  participant DB as SQLite store on PVC
+  participant T as Pod /tmp
+  participant O as Download or upload
+
+  Note over A,O: Export
+  A->>C: GET /api/rag/export or /api/history/export
+  Note over C: capability backup:read
+  C->>W: runBackupJob {kind: export}
+  W->>DB: VACUUM INTO a temporary database
+  DB-->>W: consistent snapshot, WAL included
+  W-->>C: temporary path
+  C->>T: read the snapshot
+  C-->>O: 200 application/gzip<br/>rag-STAMP.db.gz
+  C->>T: unlink the temporary file
+
+  Note over A,O: Import
+  A->>C: POST /api/rag/import?mode=merge or replace<br/>body: .db or .db.gz
+  Note over C: capability backup:write
+  C->>T: stream with a 2 GiB bound,<br/>decompress when gzip
+  C->>W: runBackupJob {kind: import, mode}
+  W->>DB: PRAGMA integrity_check,<br/>user_version, expected tables
+  alt schema newer, model or dimensions differ
+    W-->>C: 400 or 409, nothing written
+    C-->>A: the reason, store unchanged
+  else compatible
+    W->>DB: merge missing ids, or let the file<br/>win for the ids it contains
+    W-->>C: counts
+    C-->>A: 200 with the import result
+  end
+
+  Note over C,DB: rag.db and sessions.db are separate files<br/>on the console memory PVC. An import never<br/>deletes a document the file did not mention.<br/>There is no built-in backup of an instance volume.

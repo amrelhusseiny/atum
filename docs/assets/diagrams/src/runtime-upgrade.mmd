@@ -1,0 +1,38 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Instance upgrade and rollback
+  accDescr: The console refuses an upgrade of a sleeping instance, an invalid version, or the version already pinned. It protects every version in use, makes sure the target is in the shared cache, closes the instance's terminals, and applies a JSON patch to the binary mount and the version environment variable. The Recreate strategy replaces the pod. The console polls until the rollout is updated and ready; if it never is, it patches the old version back and returns an explicit upgrade failure.
+
+  autonumber
+  actor A as Operator, CLI or API client
+  participant C as Console
+  participant K as Kubernetes API
+  participant S as Seeder Job
+  participant I as Instance pod
+
+  A->>C: POST /api/instances/NAME/upgrade {version?}
+  Note over C: capability instances:write
+  C->>K: GET Deployment opencode-NAME
+  K-->>C: the pinned version and pod template
+  C->>C: refuse asleep, invalid, or same version
+  C->>K: list instances, collect versions in use
+  C->>K: POST Job opencode-cache-TO<br/>protect every version in use
+  K-->>S: run the seeder
+  C->>K: wait for the Job
+  C->>C: close the instance's terminals
+
+  C->>K: PATCH JSON: bin subPath and<br/>OPENCODE_VERSION to TO
+  K->>I: Recreate the pod on the new mount
+  loop until ready or 60 s
+    C->>K: GET Deployment
+    K-->>C: updatedReplicas and readyReplicas
+  end
+
+  alt updated and ready
+    C-->>A: 200 {upgraded, from, to, delta}
+  else not ready in time
+    C->>K: PATCH the old version back
+    C-->>A: 502 upgrade_failed {rolledBack, from, to}
+    Note over C,I: The old pod was replaced. A persistent<br/>instance keeps its data and workspace,<br/>a disposable one lost them with the pod.
+  end
+  Note over C: The target binary must be in the cache first.<br/>Recreate means this instance is down during<br/>the rollout, unlike the console's own rollout.

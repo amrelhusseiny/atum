@@ -9,6 +9,12 @@ fact, a runbook or a release note so a later prompt can find it by meaning, by
 an exact token, or by both. It is written deliberately, through the API or the
 MCP tools. Nothing is indexed automatically.
 
+![Memory ingestion and retrieval: the sandbox's local MCP server calls the console with the sandbox token; a put chunks the text, embeds changed chunks in batches of twenty and writes SQLite; a search embeds the query once, runs exact, literal and vector retrieval and fuses them by reciprocal rank.](../assets/diagrams/runtime-memory.svg)
+
+*Figure 1 — Ingestion and retrieval. The feature is implemented on `main` and
+not in a tagged release; the diagram is derived from the routes and the SQLite
+schema in this tree.*
+
 ## One file, four tables
 
 The store is one SQLite database, `rag.db`, on the console's `<console>-memory`

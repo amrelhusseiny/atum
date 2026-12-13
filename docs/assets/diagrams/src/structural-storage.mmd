@@ -1,0 +1,49 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":34,"rankSpacing":55,"padding":12}}}%%
+flowchart LR
+  accTitle: Storage and persistence
+  accDescr: Secrets and ConfigMaps live in etcd and are mounted into pods. The shared cache PVC holds versioned OpenCode binaries, written by the seeder Job and mounted read-only by every agent. The console memory PVC holds the SQLite memory and session archive files. A persistent sandbox gets a data PVC for its sessions and a workspace PVC for its files; a disposable one keeps both in emptyDirs. The console exports both stores as a compressed file to the operator, and there is no built-in backup of an instance volume.
+
+  subgraph ETCD["etcd, reached through the Kubernetes API"]
+    direction TB
+    SEC["Secrets<br/>console auth, users, tokens, audit<br/>secret values, SSH CA<br/>instance auth, ssh, token"]:::sec
+    CM["ConfigMaps<br/>policy and available names<br/>sshd, broker, tools, template<br/>instance config"]:::sec
+  end
+
+  subgraph NODE["Node-local volumes - default StorageClass"]
+    direction TB
+    CACHE[("PVC opencode-bin-cache<br/>2Gi RWO<br/>version/bin/opencode")]:::store
+    MEM[("PVC console-memory<br/>2Gi RWO<br/>rag.db, sessions.db")]:::store
+    DATA[("PVC opencode-name-data<br/>2Gi RWO<br/>/home/node/.local/share")]:::store
+    WS[("PVC opencode-name-workspace<br/>8Gi RWO<br/>/workspace")]:::store
+    EMPTY[("emptyDir<br/>workspace 2Gi, data,<br/>config, cache, state, tmp")]:::store
+  end
+
+  subgraph WORK["Workloads"]
+    direction TB
+    CON["Console pod"]:::mgmt
+    SEED["Cache seeder Job"]:::mgmt
+    AG["Agent container<br/>open code and sshd"]:::exec
+    BR["Broker container"]:::sec
+  end
+
+  OUT["Operator workstation<br/>compressed store export"]:::ext
+
+  SEED -->|"writes one version"| CACHE
+  AG -->|"read-only subPath"| CACHE
+  CON -->|"SQLite read and write"| MEM
+  CON -->|"export stream<br/>backup permission"| OUT
+  CON -->|"read and write"| SEC
+  CON -->|"read and write"| CM
+  BR -->|"read-only mount<br/>API fallback"| SEC
+  BR -->|"read-only"| CM
+  AG -->|"data 2Gi"| DATA
+  AG -->|"workspace 8Gi"| WS
+  AG -->|"mounts when disposable"| EMPTY
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style NODE fill:#f8fafc,stroke:#64748b,stroke-width:1px,color:#0f172a

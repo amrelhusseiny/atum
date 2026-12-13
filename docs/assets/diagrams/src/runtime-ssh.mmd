@@ -1,0 +1,39 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: SSH certificate issuance and connection
+  accDescr: The console holds the CA private key in a Secret. On request it creates the CA if this is the first instance, issues an ephemeral ed25519 key pair and a ten-minute user certificate for principal root, reads the instance's SSH node port and returns key, certificate, host and port. The client connects directly to the node port. The instance's sshd trusts the CA public key, so no long-lived key is needed. A static key download remains as a fallback.
+
+  autonumber
+  actor U as SSH client
+  participant C as Console HTTP
+  participant K as Kubernetes API
+  participant CA as SSH certificate authority
+  participant SSHD as Instance sshd
+
+  U->>C: POST /api/instances/NAME/ssh-cert
+  Note over C: session, capability instances:shell,<br/>and the instance must be awake
+  C->>K: GET Secret opencode-ssh-ca
+  alt CA absent
+    C->>CA: generate an ed25519 CA key pair
+    C->>K: PUT Secret opencode-ssh-ca
+  end
+  C->>CA: issue with a fresh ephemeral key<br/>principal root, serial 0, 600 s
+  CA-->>C: private key and signed certificate
+  C->>K: GET Service opencode-NAME
+  K-->>C: the ssh node port
+  C-->>U: {host, port, privateKey, certificate, expires}
+  C->>C: audit credential.ssh-cert
+
+  U->>SSHD: TCP to the node port, key and certificate
+  SSHD->>SSHD: verify the signature with<br/>TrustedUserCAKeys ca.pub
+  SSHD->>SSHD: check principal root and validity
+  SSHD-->>U: a root shell in the container
+
+  alt static key fallback
+    U->>C: GET /api/instances/NAME/ssh-key
+    C->>K: GET Secret opencode-NAME-ssh
+    C-->>U: the private key file
+    U->>SSHD: key authentication via authorized_keys
+    Note over C: audit credential.ssh-key,<br/>because this key does not expire
+  end
+  Note over CA: The CA private key never leaves the console.<br/>A certificate is never stored.<br/>An instance created without ssh runs no sshd.

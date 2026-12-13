@@ -63,12 +63,30 @@ feature in the present tense; see
 
 ## Diagrams
 
-- Mermaid, in a fenced `mermaid` block, committed as text so it diffs.
-- Readable in both themes: no colour literal that only works on white, no font
-  size below the default, short node labels with the detail in the prose.
-- Every diagram has a caption that says what to notice, and a "derived from"
-  line naming the files it was drawn from.
-- A diagram that cannot be traced to code does not go in.
+- The editable source is `docs/assets/diagrams/src/<name>.mmd`. The SVG beside
+  it, `docs/assets/diagrams/<name>.svg`, is generated and committed. Never edit
+  the SVG by hand; edit the source and render again.
+- `scripts/docs/diagrams.mjs check` runs in `make check`. It fails when a source
+  changed without a re-render, when an SVG has no source, when the accessible
+  title or description is missing, or when an SVG is over 400 KiB.
+- Render with `node scripts/docs/diagrams.mjs render` (add `--png <dir>` for a
+  review copy). It invokes the pinned `@mermaid-js/mermaid-cli@11.12.0` through
+  `npx`; Chromium is needed by the renderer but is not a runtime dependency of
+  the product. Set `PUPPETEER_EXECUTABLE_PATH` when Chromium is not the one the
+  CLI discovers. `docs/assets/diagrams/puppeteer.json` passes `--no-sandbox` and
+  `--disable-dev-shm-usage` for container renders.
+- The shared theme is in each source's `%%{init: ...}%%` line. Blue is
+  management, green is execution, purple is security or identity, orange is
+  external, grey is infrastructure or storage, and a red dashed border is a
+  trust boundary. The render uses a fixed white background and pastel fills with
+  dark ink, so the same SVG stays legible in GitHub light and dark; the color is
+  never the only label.
+- Every source carries `accTitle` and `accDescr`; the renderer turns them into
+  the SVG's `<title>` and `<desc>`. The Markdown image has alt text, and the
+  caption says what to notice. The source files each diagram was derived from
+  are recorded with the diagram's verification record, not repeated in prose.
+- A diagram that cannot be traced to code does not go in. Do not add a component,
+  route, port or capability that the source does not contain.
 
 ## Screenshots
 

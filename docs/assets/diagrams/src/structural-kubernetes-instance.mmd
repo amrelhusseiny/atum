@@ -1,0 +1,56 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":34,"rankSpacing":50,"padding":12}}}%%
+flowchart TB
+  accTitle: Kubernetes topology for one sandbox instance
+  accDescr: One sandbox is a Deployment with a Recreate strategy and one Pod. The Pod runs the agent container, which serves the OpenCode API on 4096, sshd on 22 and any published app ports, plus the broker sidecar on loopback 8081. The Pod mounts the per-instance auth, ssh and token Secrets and the config ConfigMap, and either two PVCs or emptyDirs. A NodePort Service exposes 4096 and 22, a ClusterIP web Service exposes app ports, and two Ingress objects serve the code and app hosts. The broker ServiceAccount is bound to a Role for one Secret and one ConfigMap. A NetworkPolicy restricts the Pod's egress. The agent mounts the shared binary cache read-only and reads the shared broker and sshd ConfigMaps; the broker mounts the shared secret values and policy.
+
+  subgraph NS["namespace opencode"]
+    direction TB
+
+    subgraph IW["Instance workload - one set per sandbox"]
+      direction TB
+      IDEP["Deployment opencode-name<br/>strategy Recreate"]:::mgmt
+      IPOD["Pod opencode-name"]:::exec
+      IOC["Container opencode<br/>agent :4096, sshd :22"]:::exec
+      IBR["Container broker :8081<br/>loopback only"]:::sec
+      ISEC["Secrets opencode-name-auth<br/>-ssh, -token<br/>ConfigMap opencode-name-config"]:::sec
+      IVOL[("PVC -data 2Gi and -workspace 8Gi<br/>or emptyDirs")]:::store
+      ISVC["Service opencode-name<br/>NodePort 4096 and 22"]:::infra
+      IWEB["Service opencode-name-web<br/>ClusterIP app ports"]:::infra
+      IING["Ingress code.name.domain"]:::infra
+      IAPP["Ingress app.name.domain"]:::infra
+      BSA["ServiceAccount opencode-broker<br/>Role and RoleBinding<br/>get one Secret and one ConfigMap"]:::sec
+      NP["NetworkPolicy opencode-egress"]:::sec
+    end
+
+    subgraph SHARED["Shared objects"]
+      direction TB
+      CACHE[("PVC opencode-bin-cache")]:::store
+      SCM["ConfigMaps opencode-tools<br/>opencode-sshd, opencode-broker-v2"]:::infra
+      SSEC["Secret opencode-secrets<br/>ConfigMap opencode-secrets-policy"]:::sec
+    end
+  end
+
+  IDEP --> IPOD
+  IPOD --> IOC
+  IPOD --> IBR
+  IPOD --> ISEC
+  IPOD --> IVOL
+  IPOD -->|"runs as"| BSA
+  NP -.->|"applies to"| IPOD
+  ISVC --> IOC
+  IWEB --> IOC
+  IING --> ISVC
+  IAPP --> IWEB
+  IOC -->|"read-only subPath"| CACHE
+  IOC -->|"available names, tools, sshd"| SCM
+  IBR -->|"broker code"| SCM
+  IBR -->|"values and policy"| SSEC
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style NS fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style IW fill:#f0fdf4,stroke:#15803d,stroke-width:1px,color:#14532d
+  style SHARED fill:#f8fafc,stroke:#64748b,stroke-width:1px,color:#0f172a

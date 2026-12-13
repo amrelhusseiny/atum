@@ -36,6 +36,11 @@ opencode-<name> pod
   HTTP API — and the broker **never returns a value**. It substitutes one into
   an outbound request and returns the response.
 
+![Secret retrieval and reload: an admin writes a value and its allowlist into the Secret and policy ConfigMap; the broker reloads every five seconds or on a loopback call; the agent lists names and asks the broker to fetch, and the broker checks the host allowlist, substitutes the value, scrubs the response and never returns the value.](../assets/diagrams/runtime-secrets.svg)
+
+*Figure 1 — Storing, retrieving and reloading a secret. The broker is the only
+component that holds a value, and the value never crosses back to the agent.*
+
 **How an agent uses a secret:**
 
 ```bash

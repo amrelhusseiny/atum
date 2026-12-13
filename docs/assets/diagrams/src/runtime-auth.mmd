@@ -1,0 +1,55 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Authentication and authorization
+  accDescr: Sign in is either the break-glass account from the environment or a stored user verified with scrypt, and it returns a signed session cookie. Each later request resolves to one actor: a session user read fresh from the user store, Basic credentials, or a bearer token only on the public API and MCP. One capability table decides the route, then the role decides the capability and a token's instance allowlist is applied. Denials are audited.
+
+  autonumber
+  actor U as Browser, CLI or MCP client
+  participant C as Console HTTP
+  participant A as resolveActor
+  participant G as access.authorize
+  participant S as Users and tokens Secrets
+
+  U->>C: POST /api/login {username, password}
+  C->>C: throttle by client address
+  alt break-glass account
+    C->>C: constant-time compare with the env password
+  else stored user
+    C->>S: read opencode-users
+    C->>C: scrypt verify, refuse a disabled user
+  end
+  alt valid credentials
+    C-->>U: Set-Cookie with a signed session
+    C->>C: audit auth.login
+  else invalid credentials
+    C-->>U: 401, one message for both fields
+  end
+
+  U->>C: request /api or /api/v1 with a credential
+  C->>A: resolveActor(request)
+  alt session cookie
+    A->>S: getUser(name), re-read on every request
+    A->>A: verify the signature, use the current role
+  else HTTP Basic
+    A->>A: break-glass compare, or scrypt user check
+  else bearer token, /api/v1 and /mcp only
+    A->>S: read opencode-api-tokens
+    A->>A: sha256, timingSafeEqual, expiry,<br/>role and instance allowlist
+  end
+  A-->>C: actor {kind, name, role, instances}
+
+  C->>G: authorize(route, method, actor)
+  G->>G: route capability, roleCan(role),<br/>token instance allowlist
+  alt allowed
+    G-->>C: ok
+    C->>C: run the handler, audit the change
+    C-->>U: 200
+  else no actor
+    G-->>C: 401
+    C-->>U: authentication required
+  else not permitted
+    G-->>C: 403, or 404 for an unregistered route
+    C->>C: audit auth.denied
+    C-->>U: refusal
+  end
+  Note over C,G: Token management takes the break-glass<br/>password or an admin session, not a token.

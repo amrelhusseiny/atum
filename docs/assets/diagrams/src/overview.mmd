@@ -1,0 +1,37 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"15px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":40,"rankSpacing":45,"padding":12}}}%%
+flowchart TB
+  accTitle: OpenCode Sandbox overview
+  accDescr: A browser or API client reaches the console through an ingress. The console provisions pods through the Kubernetes API and keeps its stores in the namespace. Inside a sandbox pod the agent reaches a loopback broker, which substitutes secret values into calls to model providers; the agent also reaches the internet directly.
+
+  U["Operator<br/>browser or API client"]:::ext
+
+  subgraph NS["Kubernetes namespace - one trust boundary"]
+    direction TB
+    ING["Ingress<br/>console, code and app hosts"]:::infra
+    CON["Console pod<br/>auth, lifecycle, memory"]:::mgmt
+    POD["Sandbox pod<br/>agent :4096 and sshd :22"]:::exec
+    BR["Broker :8081<br/>secret values"]:::sec
+    STORE[("PVCs and Secrets<br/>binaries, stores, keys")]:::store
+  end
+
+  PROV["Model and embedding APIs"]:::ext
+  NET["Internet<br/>Git and package registries"]:::ext
+
+  U -->|"HTTPS"| ING
+  ING -->|"console host"| CON
+  ING -->|"code and app hosts"| POD
+  CON -->|"create, patch, delete"| POD
+  CON --> STORE
+  POD --> STORE
+  POD -->|"loopback fetch and proxy"| BR
+  BR -->|"HTTPS with the value"| PROV
+  CON -->|"HTTPS with the value"| PROV
+  POD -->|"HTTPS 443"| NET
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style NS fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d

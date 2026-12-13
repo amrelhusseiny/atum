@@ -1,0 +1,55 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":35,"rankSpacing":55,"padding":12}}}%%
+flowchart LR
+  accTitle: Network and traffic flows
+  accDescr: A browser reaches the console and the code and app hosts through the ingress; an SSH client reaches a node port. The console calls the agent over HTTP 4096 with the instance password and bridges a terminal WebSocket. Inside the pod the agent reaches the broker on loopback 8081. The NetworkPolicy allows DNS on port 53, the console on ports 80 and 8080, and the internet except private ranges, so a sibling instance is unreachable. The console reaches the Kubernetes API; the seeder Job reaches the npm registry.
+
+  CLIENT["Operator browser<br/>and SSH client"]:::ext
+
+  subgraph CTRL["Cluster and control plane"]
+    direction TB
+    ING["Ingress<br/>HTTPS 443 / HTTP 80"]:::infra
+    CON["Console pod<br/>:8080"]:::mgmt
+    API["Kubernetes API<br/>:443"]:::infra
+    SEED["Cache seeder Job"]:::mgmt
+  end
+
+  subgraph POD["Instance pod - shared network namespace"]
+    direction TB
+    AG["Agent container<br/>:4096, sshd :22<br/>app ports"]:::exec
+    BR["Broker<br/>127.0.0.1:8081"]:::sec
+  end
+
+  subgraph OUT["Other destinations"]
+    direction TB
+    DNS["kube-dns<br/>:53"]:::infra
+    EXT["Internet and providers<br/>HTTPS 443"]:::ext
+    SIB["Sibling instance pod<br/>no route"]:::exec
+  end
+
+  CLIENT -->|"1. HTTPS console host"| ING
+  ING -->|"2. HTTP 80"| CON
+  CLIENT -->|"3. HTTPS code and app hosts"| ING
+  ING -->|"4. HTTP app port"| AG
+  CLIENT -->|"5. SSH to node port"| AG
+  CLIENT -->|"6. terminal WebSocket"| CON
+  CON -->|"7. HTTP 4096, Basic"| AG
+  CON -->|"8. bridges terminal I/O"| AG
+  AG -->|"9. loopback 8081"| BR
+  AG -->|"10. DNS, allowed"| DNS
+  AG -->|"11. console 80 and 8080, allowed"| CON
+  AG -->|"12. HTTPS 443, allowed"| EXT
+  BR -->|"13. HTTPS 443, allowed"| EXT
+  CON -->|"14. HTTPS 443"| API
+  CON -->|"15. creates the Job"| SEED
+  SEED -->|"16. HTTPS 443"| EXT
+  AG -.->|"denied by policy"| SIB
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  classDef denied fill:#fee2e2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:5 3,color:#7f1d1d
+  class SIB denied
+  style POD fill:#f0fdf4,stroke:#15803d,stroke-width:1px,color:#14532d

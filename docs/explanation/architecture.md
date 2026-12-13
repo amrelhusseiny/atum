@@ -4,38 +4,22 @@
 
 ## How it is put together
 
-```
-                                  your browser
-                                   │
-             console.<domain>      │   code.<name>.<domain>
-                                   │   <app>.<name>.<domain>
-                                   ▼
-        ┌──────────────────────────────────────────────────┐
-        │ the console                                     │
-        │ one pod · unprivileged · one namespace          │
-        │                                                 │
-        │ /api/…               the control plane          │
-        │ /i/:name/open        to the instance's host     │
-        │ /i/:name/workspace/… a file from the workspace  │
-        └──────────────────────────────────────────────────┘
-                     │ kubectl
-                     │ one namespace
-                     ▼
-        ┌────────────────────────┐
-        │ kubernetes            │      the secret VALUES live here,
-        │ the api server        │      and only the broker reads them
-        └────────────────────────┘
-                    │
-                    ▼
-        ┌───────────────────────────────────────────────────┐
-        │ the instance pod                                  │
-        │                                                   │
-        │ the agent  :4096  UI, API, files and pty in one   │
-        │ broker     :8081  substitutes a named secret      │
-        │ sshd       :22    keys only                       │
-        │ your app   :8080  must bind 0.0.0.0               │
-        └───────────────────────────────────────────────────┘
-```
+![System context: people and API clients reach an ingress; inside one Kubernetes namespace the console manages sandbox pods, a cache seeder fills a shared volume, and each sandbox calls model providers through a loopback broker.](../assets/diagrams/structural-system-context.svg)
+
+*Figure 1 — System context and external integrations. The cluster box is the
+system boundary; the provider, registry, embedding and internet dependencies
+are outside it.*
+
+![Complete platform: clients reach the console through an ingress; the console pod holds the auth gate, provisioner, secret store and audit ring and drives the Kubernetes API; each sandbox pod runs the agent and a loopback broker, with embeddings called from the console.](../assets/diagrams/structural-platform.svg)
+
+*Figure 2 — The complete platform. Memory and session archive components are
+drawn dashed because they are implemented on `main` but not in a tagged
+release.*
+
+![Management and execution planes: the operator sends control requests to the console, which drives the Kubernetes API; data flows from the console to the agent, from the agent to the broker, and from the broker to providers.](../assets/diagrams/structural-planes.svg)
+
+*Figure 3 — Management and execution planes. Control paths are separate from
+the data paths that carry shell, prompt and file traffic.*
 
 Two things are worth reading twice. The **app host** is separate from the
 console's own host and from the instance's, so an app has an origin of its
@@ -43,31 +27,17 @@ own and cannot reach the console's API. And a published port is reached by
 an Ingress at the pod's address, not its loopback — which is why an app has
 to bind `0.0.0.0` and an app on `127.0.0.1` answers 502.
 
-```
-namespace: opencode-sandbox
-│
-├── Deployment  console                     node:26.13.0-alpine + ConfigMap payload
-│
-├── Deployment  opencode-<name>             one per instance
-│   ├── container: opencode                the agent server
-│   └── container: broker                  holds the secret VALUES
-│
-├── Service     opencode-<name>             ClusterIP + NodePort
-├── Ingress     opencode-<name>             code.<name>.<BASE_DOMAIN>
-├── Ingress     opencode-<name>-<app>       <app>.<name>.<BASE_DOMAIN>, one per app
-├── Secret      opencode-<name>-auth        the instance password
-├── Secret      opencode-<name>-ssh         the instance's static key pair
-├── Secret      opencode-<name>-token       the sandbox's own publish token
-├── ConfigMap   opencode-<name>-config      the OpenCode settings
-│
-├── Secret      opencode-secrets            the secret VALUES
-├── ConfigMap   opencode-secrets-policy     names, allowlists and providers
-├── ConfigMap   opencode-secrets-available  the names the agents can see
-│
-├── PVC         opencode-bin-cache          version keyed OpenCode binaries
-└── Job         opencode-cache-<version>    the seeder
-```
+![Kubernetes topology for the console and shared objects: the console Deployment, Pod, Service, Ingress, memory PVC and payload ConfigMaps, alongside the seeder Job, binary cache PVC and the global secret, policy and identity objects in one namespace.](../assets/diagrams/structural-kubernetes-console.svg)
 
+*Figure 4 — Console workload and the namespace-scoped objects it shares with
+instances. The broker ServiceAccount, its Role and the NetworkPolicy are used by
+instance pods and are shown in the next figure.*
+
+![Kubernetes topology for one sandbox instance: a Recreate Deployment and one Pod with the agent container on 4096 and 22, the broker sidecar on loopback, per-instance Secrets and ConfigMap, PVCs or emptyDirs, a NodePort Service, a ClusterIP app Service, two Ingresses and a NetworkPolicy, plus the shared cache and broker configuration.](../assets/diagrams/structural-kubernetes-instance.svg)
+
+*Figure 5 — One sandbox instance. The agent is the only container with ports;
+the broker is reachable only on `127.0.0.1` and is the only container that
+mounts the secret values.*
 
 ## The binary cache
 
@@ -95,8 +65,16 @@ That cost 49 seconds per launch. The cache removes the install entirely; on
 the reference cluster a new instance reached ready in about five seconds, which
 is an observation, not a promise about another cluster.
 
----
+## Creating an instance
 
+![Provisioning sequence: the console authorises the request, checks for a name conflict, resolves the latest release, waits for the cache seeder, creates the SSH CA if needed, generates the instance keys and memory token, writes the per-instance Secrets and PVCs, applies the objects, and rolls everything back on failure.](../assets/diagrams/runtime-provisioning.svg)
+
+*Figure 6 — Provisioning from `POST /api/instances` to the `201` response. The
+response returns before the pod is ready; the CLI polls. Every object created
+before a failure is deleted, and the minted memory token is revoked. The memory
+token exists only when **Memory tools** is on.*
+
+---
 
 ## Layout
 

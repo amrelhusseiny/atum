@@ -29,6 +29,11 @@ version is seeded into the shared cache first, then the binary mount and
 the node has a newer build than the instance runs; the CLI is `oc upgrade <name>
 [version]`.
 
+![Instance upgrade and rollback: the console refuses asleep, invalid or same versions, seeds the target into the cache, closes terminals, patches the binary mount and version, waits for the Recreate rollout, and patches the old version back on failure.](../assets/diagrams/runtime-upgrade.svg)
+
+*Figure 1 — Upgrade and rollback. A Recreate rollout replaces the pod; a
+persistent instance keeps its data and workspace, a disposable one does not.*
+
 The part that matters is what happens when it goes wrong. The call waits for the
 new pod to become ready — 60 seconds by default, and the API accepts
 `waitSeconds` up to 300 — and if it never does, **puts the previous version back

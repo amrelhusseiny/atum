@@ -6,6 +6,12 @@ Every instance chooses one of two storage modes at creation. The choice decides
 what survives a pod, a restart, a rollout, a sleep and a destroy — and it cannot
 be changed afterwards.
 
+![Storage and persistence: Secrets and ConfigMaps live in etcd; the shared binary cache PVC is written by the seeder and read by every agent; the console memory PVC holds the SQLite stores; a persistent sandbox mounts data and workspace PVCs while a disposable one uses emptyDirs.](../assets/diagrams/structural-storage.svg)
+
+*Figure 1 — Storage and persistence. The same two directories are either PVCs
+or `emptyDir` volumes; the cache and console stores are shared and are not part
+of an instance's own data.*
+
 ## Disposable (the default)
 
 Workspace and sessions live in `emptyDir` volumes. An `emptyDir` belongs to the

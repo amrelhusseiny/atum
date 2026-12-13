@@ -21,6 +21,12 @@ tagged release** — see [feature status](../reference/feature-status.md).
 
 The console can create and delete workloads in its namespace.
 
+![Security boundaries: untrusted browser, API and app pages cross an ingress; the console holds namespace authority, the users and token stores and the SSH CA; the Kubernetes API holds Secrets base64 encoded; the sandbox pod is untrusted code where the agent has no service-account token and only the broker holds values and a one-hour projected token.](../assets/diagrams/structural-trust.svg)
+
+*Figure 1 — Trust boundaries. The diagram shows where authority and secret
+values live; the red dashed boxes are separate trust boundaries, not separate
+clusters.*
+
 ## Known limitation — no built-in IP allowlist
 
 The console does not filter callers by source address. Restricting who can reach
@@ -88,6 +94,12 @@ needs more room is created with more room, and an instance that was created
 **persistent** keeps its work across anything that replaces its container.
 
 ## The network
+
+![Network flows: the browser and SSH client reach the ingress and node port; the console calls the agent on 4096 and bridges a terminal; the agent reaches the broker on loopback, DNS on 53, the console on 80 and 8080, and the internet on 443, while sibling instances are denied.](../assets/diagrams/structural-network.svg)
+
+*Figure 2 — Network and traffic flows with the allowed ports. The numbered
+arrows follow the paths described on this page; the sibling pod has no route
+because no NetworkPolicy rule admits it.*
 
 What it **cannot** do is reach the rest of your infrastructure. A
 NetworkPolicy on the instance pods allows exactly three things:

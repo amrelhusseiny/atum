@@ -5,6 +5,12 @@
 `kubectl` backup commands apply to v2.0.0. See
 [feature status](../reference/feature-status.md).
 
+![Backup and restore: an export runs VACUUM INTO in a worker and streams the snapshot gzipped to the admin; an import streams to temporary space with a size bound, checks gzip, integrity, schema version and tables, then merges or replaces in a worker, refusing a model or dimension mismatch.](../assets/diagrams/runtime-backup.svg)
+
+*Figure 1 — Export and import of `rag.db` and `sessions.db`. Both files live on
+the console memory PVC; no Kubernetes Job is involved. The store snapshots are
+implemented on `main` and not in a tagged release.*
+
 ## Back up the memory store
 
 The store is one file: `/var/lib/opencode-console/rag.db` on the

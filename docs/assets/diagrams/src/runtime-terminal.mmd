@@ -1,0 +1,42 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Opening and owning a terminal
+  accDescr: The browser asks the console for a terminal. The console reads the instance password, opens a pty and a websocket in the instance, registers the session with the opener's actor key and the instance name, and bridges input and output. Every later call looks the session up through the owner guard: a different actor or instance gets the same 404 as a missing terminal. An idle session is reaped, and a console restart loses its terminals.
+
+  autonumber
+  actor B as Browser terminal
+  participant C as Console HTTP
+  participant R as Terminal registry
+  participant K as Kubernetes API
+  participant AG as Instance agent
+
+  B->>C: POST /api/instances/NAME/terminal {cols, rows}
+  Note over C: session, capability instances:shell,<br/>and the instance must be awake
+  C->>K: GET Secret opencode-NAME-auth
+  K-->>C: instance password
+  C->>AG: POST /api/pty {directory: "/workspace"}<br/>Authorization: Basic
+  AG-->>C: pty id
+  C->>AG: GET /api/pty/ID/connect-token
+  AG-->>C: one-time ticket
+  C->>AG: WebSocket /api/pty/ID/connect?ticket
+  AG-->>C: pty stream open
+  C->>R: register {id, instance, owner: actorKey}
+  C-->>B: {session, ptyID, title}
+
+  B->>C: GET /api/instances/NAME/terminal?session=ID<br/>server-sent events
+  C->>R: terminalFor(id, {instance, actor})
+  alt owner matches
+    R-->>C: session
+    B->>C: POST input or resize
+    C->>AG: write or resize
+    AG-->>C: output
+    C-->>B: output
+  else another actor or instance
+    C-->>B: 404, the same answer as missing
+  end
+
+  B->>C: DELETE /api/instances/NAME/terminal {session}
+  C->>R: terminalFor(id, guard)
+  C->>AG: DELETE /api/pty/ID
+  C->>R: remove the session
+  Note over R: No client for 60 s: reaped.<br/>A console restart loses every terminal.

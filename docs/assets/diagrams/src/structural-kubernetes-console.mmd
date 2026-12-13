@@ -1,0 +1,50 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":34,"rankSpacing":50,"padding":12}}}%%
+flowchart TB
+  accTitle: Kubernetes topology for the console and shared objects
+  accDescr: All objects live in one namespace. The console Deployment owns one Pod, which mounts the console memory PVC and the payload ConfigMaps, and runs under a namespace-scoped ServiceAccount with a Role and RoleBinding. A console Ingress routes to the console Service on port 80. The console reads and writes the global secret, policy and identity objects. A seeder Job writes the shared binary cache PVC. The broker ServiceAccount, its Role and the NetworkPolicy are used by instance pods and appear in the instance topology.
+
+  subgraph NS["namespace opencode"]
+    direction TB
+
+    subgraph CW["Console workload"]
+      direction TB
+      CING["Ingress console.domain"]:::infra
+      CSVC["Service console :80"]:::mgmt
+      CDEP["Deployment console<br/>1 replica"]:::mgmt
+      CPOD["Pod console<br/>container: console"]:::mgmt
+      CSA["ServiceAccount console<br/>Role and RoleBinding<br/>namespace-scoped"]:::sec
+      CMEM[("PVC console-memory<br/>2Gi RWO<br/>rag.db, sessions.db")]:::store
+      CCM["ConfigMaps console-payload<br/>console-web"]:::infra
+    end
+
+    subgraph SHARED["Shared namespace objects"]
+      direction TB
+      JOB["Job opencode-cache-version"]:::mgmt
+      CACHE[("PVC opencode-bin-cache<br/>2Gi RWO")]:::store
+      GLOBALCM["ConfigMap opencode-template"]:::infra
+      INSTCM["ConfigMaps opencode-broker-v2<br/>opencode-tools, opencode-sshd<br/>used by instance pods"]:::infra
+      GLOBALSEC["Secret opencode-secrets<br/>ConfigMaps opencode-secrets-policy<br/>opencode-secrets-available"]:::sec
+      IDSEC["Secrets opencode-users<br/>opencode-api-tokens, opencode-audit<br/>opencode-ssh-ca, opencode-ssh-config"]:::sec
+    end
+  end
+
+  CING --> CSVC
+  CSVC --> CPOD
+  CDEP --> CPOD
+  CDEP --> CSA
+  CPOD --> CMEM
+  CPOD --> CCM
+  CPOD -->|"reads the template"| GLOBALCM
+  CPOD -->|"global Secret<br/>and policy"| GLOBALSEC
+  CPOD -->|"identity<br/>Secrets"| IDSEC
+  CDEP -->|"creates and waits"| JOB
+  JOB -->|"writes one version"| CACHE
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style NS fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style CW fill:#eff6ff,stroke:#1d4ed8,stroke-width:1px,color:#1e3a8a
+  style SHARED fill:#f8fafc,stroke:#64748b,stroke-width:1px,color:#0f172a

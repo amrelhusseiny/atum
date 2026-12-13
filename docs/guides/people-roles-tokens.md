@@ -53,6 +53,13 @@ feature that stops you locking yourself out.
 A token minted before roles existed keeps working: its `read`/`write` scopes map
 to `viewer`/`operator`.
 
+![Authentication and authorization: sign-in is the break-glass account or a stored user verified with scrypt and returns a signed session; each request resolves to one actor, the route selects a capability, the role decides it and a token's instance allowlist is applied; denials are audited.](../assets/diagrams/runtime-auth.svg)
+
+*Figure 1 — Sign-in and the per-request authorization gate. The three doors
+share one capability table: the console API, the v1 API and MCP. The `sandbox`
+role shown in the user store ships with the memory store and is not in a tagged
+release.*
+
 ## Add a person
 
 The **Access** tab is the normal path: create a user, choose a role, set a

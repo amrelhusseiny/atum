@@ -19,6 +19,12 @@ Node's `crypto` generates and signs; there is no `openssh` binary involved. That
 matters because the console runs unprivileged and read-only, and cannot install
 one.
 
+![SSH certificate issuance: the console reads or creates the CA Secret, issues a short-lived certificate for principal root with a fresh ephemeral key, reads the instance's node port and returns key, certificate, host and port; the client connects directly to sshd, which trusts the CA public key.](../assets/diagrams/runtime-ssh.svg)
+
+*Figure 1 — Issuing a certificate and connecting. The CA private key stays in
+the console; the certificate is never stored. The static key download is shown
+as the fallback it is.*
+
 ## What a certificate contains
 
 When you press **SSH** (or call the route), the console:

@@ -11,6 +11,11 @@ and relays it to the browser over server sent events, with the keystrokes
 posted back. You get a root shell in `/workspace` without leaving the
 console.
 
+![Terminal session establishment and ownership: the console reads the instance password, opens a PTY and websocket in the instance, registers the session with the opener's actor key, then bridges input and output; a different actor or instance gets 404.](../assets/diagrams/runtime-terminal.svg)
+
+*Figure 1 — Opening and owning a terminal. Ownership is bound to the actor and
+the instance, so a session identifier alone is not enough to attach.*
+
 The terminal behaves like a terminal:
 
 - **It is the right size.** The pty is opened at the size of the panel and told

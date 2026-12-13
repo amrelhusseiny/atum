@@ -1,0 +1,38 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Memory ingestion and retrieval (unreleased)
+  accDescr: The sandbox's local MCP server calls the console with the sandbox's own token. A put chunks the text, embeds only changed chunks through the configured provider in batches of twenty, and writes documents, chunks and vectors to SQLite on the console memory PVC. A search embeds the query once, runs exact, literal and vector retrieval, fuses them by reciprocal rank, and returns results with a score kind. The feature is implemented on main and not in a tagged release.
+
+  autonumber
+  box rgba(220,252,231,0.45) Instance pod
+    participant AG as Sandbox agent
+    participant M as Local MCP server
+  end
+  box rgba(219,234,254,0.35) Console pod
+    participant C as Console memory API
+    participant DB as SQLite rag.db
+  end
+  participant E as Embedding provider
+
+  Note over AG,E: Ingestion
+  AG->>M: rag_put {id, text, tags, scope}
+  M->>C: PUT /api/v1/rag/documents/ID<br/>Authorization: Bearer sandbox token
+  Note over C: role sandbox: rag:read and rag:write,<br/>no instance or archive access
+  C->>C: validate, chunk at about 1200 chars<br/>with 150 chars overlap, cap 256 KiB
+  C->>E: POST /embeddings in batches of 20<br/>key from the console secret store
+  E-->>C: vectors, 4096 dimensions
+  C->>DB: write document, changed chunks,<br/>vectors and a new version
+  C-->>M: {version, chunks}
+  M-->>AG: the stored document summary
+
+  Note over AG,E: Retrieval
+  AG->>M: rag_search {text, mode, tags, scope}
+  M->>C: POST /api/v1/rag/search
+  C->>E: embed the query
+  E-->>C: query vector
+  C->>DB: exact id and title, literal scan,<br/>vector similarity
+  C->>C: fuse with reciprocal rank,<br/>report scoreKind, margin and weakness
+  C-->>M: ranked results with snippets
+  M-->>AG: the results
+
+  Note over C,DB: One SQLite file on the console memory PVC.<br/>Only writes go through this path. Nothing is<br/>indexed automatically. Scopes are filters,<br/>not an authorization boundary.

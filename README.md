@@ -84,17 +84,12 @@ demo environment; the documentation does not ship a placeholder.
 
 ## How it is put together
 
-```
-browser ──▶ console (one pod, unprivileged, one namespace)
-              │  /api/*        control plane
-              │  /i/:name/*    the instance's own host, already signed in
-              ▼
-         Kubernetes API ──▶ instance pod
-                              opencode :4096   the agent server: UI, API, files, pty
-                              broker   :8081   substitutes a named secret, loopback
-                              sshd     :22     keys only
-                              your app :8080   must bind 0.0.0.0
-```
+![Overview: an operator reaches the console through an ingress; the console manages a sandbox pod in the same namespace; the pod's agent calls a loopback broker for secret values and reaches the internet directly.](docs/assets/diagrams/overview.svg)
+
+*Figure 1 — The console is the management plane; the sandbox pod is the
+execution plane. Blue is management, green is execution, purple is security,
+orange is external and grey is infrastructure. The red dashed line is the
+namespace trust boundary.*
 
 The console holds no cluster-wide permission. Its own credentials — the SSH
 certificate authority, the session key and the user and token stores — stay in

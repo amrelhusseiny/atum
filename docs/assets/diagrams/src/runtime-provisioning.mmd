@@ -1,0 +1,47 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"13px","lineColor":"#475569","actorBkg":"#dbeafe","actorBorder":"#1d4ed8","actorTextColor":"#172554","signalColor":"#475569","signalTextColor":"#0f172a","labelBoxBkgColor":"#f8fafc","labelBoxBorderColor":"#94a3b8","labelTextColor":"#0f172a","loopTextColor":"#0f172a","noteBkgColor":"#fef9c3","noteBorderColor":"#a16207","noteTextColor":"#0f172a","activationBkgColor":"#dbeafe","activationBorderColor":"#1d4ed8"}}}%%
+sequenceDiagram
+  accTitle: Provisioning a sandbox
+  accDescr: An operator or CLI posts a create request. The console authorises it, checks for a name conflict, resolves the latest OpenCode version and makes sure the seeder Job has filled the shared cache. It creates the SSH CA if needed, generates the instance key pair, mints a sandbox memory token, writes the per-instance Secrets and PVCs, and applies the rendered objects. Any failure rolls back everything created, including the token. The response returns before the pod is ready; the CLI polls.
+
+  autonumber
+  actor OP as Operator or CLI
+  box rgba(219,234,254,0.35) Console pod
+    participant C as Console API
+    participant P as Provisioner
+  end
+  box rgba(229,231,235,0.45) Namespace
+    participant K as Kubernetes API
+    participant S as Seeder Job
+  end
+  box rgba(220,252,231,0.45) Execution plane
+    participant I as Instance pod
+  end
+
+  OP->>C: POST /api/instances {name, model, options}
+  Note over C: session, Basic or bearer<br/>capability instances:write
+  C->>C: validate the DNS name, authorize
+  C->>K: GET deployment opencode-NAME
+  K-->>C: 404, or 409 when it already exists
+  C->>K: list instances, resolve the latest release
+  C->>K: POST Job opencode-cache-VERSION<br/>only when the version is absent
+  K-->>S: run the seeder
+  S->>S: download and extract into the cache PVC
+  C->>K: wait for the Job to complete
+  C->>K: PUT Secret opencode-ssh-ca when absent
+  C->>C: generate the instance SSH key pair
+  C->>C: mint the sandbox memory token<br/>role sandbox, one instance
+  alt persistent instance
+    C->>K: PUT PVC -data 2Gi and -workspace 8Gi
+  end
+  C->>K: PUT Secret -token and Secret -ssh
+  C->>K: POST Secret -auth, ConfigMap -config,<br/>Service, Ingress, Deployment
+  alt any create fails
+    C->>K: DELETE every object created so far
+    C->>C: revoke the memory token
+    C-->>OP: the error, with nothing left behind
+  else all objects accepted
+    C-)I: seed the first session when ready
+    C->>C: refresh the generated ssh-config
+    C-->>OP: 201 {name, host, password, version}
+  end
+  Note over C,I: The create response does not wait for the pod.<br/>The CLI polls the instance until it is ready.

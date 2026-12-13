@@ -1,0 +1,68 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":36,"rankSpacing":55,"padding":12}}}%%
+flowchart TB
+  accTitle: Security boundaries and trust
+  accDescr: The browser, API clients and an agent-authored app page are outside the cluster. The ingress is the edge. The console holds namespace authority, the SSH CA private key, the user and token stores, and a namespace-scoped service account. The Kubernetes API and etcd hold every Secret, base64 encoded but not encrypted. Inside the sandbox pod, the agent runs as root with no service-account token; the broker alone holds secret values and a one-hour projected token. The two containers share only the pod network namespace, where the broker answers on loopback and never returns a value.
+
+  subgraph UNTRUSTED["Untrusted input"]
+    direction LR
+    U["Operator browser"]:::ext
+    API["API or MCP client"]:::ext
+    PAGE["Agent-authored app page<br/>separate origin"]:::exec
+  end
+
+  subgraph EDGE["Edge"]
+    ING["Ingress and TLS<br/>operator responsibility"]:::infra
+  end
+
+  subgraph CONSOLE["Console boundary - namespace authority"]
+    direction TB
+    CON["Console pod<br/>unprivileged, read-only root"]:::mgmt
+    CA["SSH CA private key<br/>Secret opencode-ssh-ca"]:::sec
+    USERS["Users, tokens, audit<br/>Secrets and ConfigMaps"]:::sec
+    CSA["ServiceAccount console<br/>namespace-scoped RBAC"]:::sec
+  end
+
+  subgraph CONTROL["Cluster control boundary"]
+    K8S["Kubernetes API and etcd<br/>Secrets are base64, not encrypted"]:::infra
+  end
+
+  subgraph INSTANCE["Instance pod - untrusted code"]
+    direction TB
+    AG["Agent container<br/>root, no SA token<br/>publish token only"]:::exec
+    BR["Broker container<br/>values and 1h projected token"]:::sec
+    VOL[("Volumes<br/>data and workspace")]:::store
+  end
+
+  subgraph STORAGE["Storage boundary"]
+    PVC[("PVCs<br/>cache and console memory")]:::store
+  end
+
+  PROV["Provider or allowlisted host"]:::ext
+
+  U -->|"session cookie or Basic"| ING
+  API -->|"bearer token"| ING
+  ING -->|"console host"| CON
+  PAGE -.->|"cannot call /api:<br/>origin check"| CON
+  CON -->|"HTTPS 443"| K8S
+  CON -->|"writes and reads"| USERS
+  CON -->|"signs 10-minute certificates"| CA
+  CON -->|"acts as"| CSA
+  K8S -.->|"mounts public key, config,<br/>names at pod start"| AG
+  K8S -.->|"mounts values and policy,<br/>projected token"| BR
+  CON -->|"HTTP 4096<br/>instance password"| AG
+  AG -->|"loopback 8081<br/>never returns a value"| BR
+  BR -->|"HTTPS with the value"| PROV
+  AG -->|"HTTPS 443<br/>no private ranges"| PROV
+  AG -->|"mounts"| VOL
+  VOL -.->|"claims"| PVC
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style CONSOLE fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style INSTANCE fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style CONTROL fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style STORAGE fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d

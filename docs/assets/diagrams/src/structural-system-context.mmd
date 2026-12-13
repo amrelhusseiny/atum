@@ -1,0 +1,50 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":38,"rankSpacing":55,"padding":12}}}%%
+flowchart TB
+  accTitle: System context for OpenCode Sandbox
+  accDescr: People and API clients reach an ingress over HTTPS. Inside one Kubernetes namespace the console manages sandbox pods through the Kubernetes API, a seeder Job fills a shared binary cache, and each sandbox pod runs an agent plus a loopback broker. External dependencies are model provider APIs, an embedding API, the npm registry and the general internet.
+
+  subgraph PEOPLE["People and clients"]
+    direction LR
+    OP["Operator<br/>web browser"]:::ext
+    CL["API or MCP client<br/>script, CLI, agent host"]:::ext
+  end
+
+  subgraph CLUSTER["Kubernetes cluster - one namespace"]
+    direction TB
+    ING["Ingress controller<br/>console, code and app hosts"]:::infra
+    CON["Console pod<br/>management plane"]:::mgmt
+    SEED["Cache seeder Job<br/>one per OpenCode version"]:::mgmt
+    K8S["Kubernetes API and etcd"]:::infra
+    CACHE[("opencode-bin-cache<br/>versioned binaries")]:::store
+    POD["Sandbox pod<br/>execution plane"]:::exec
+  end
+
+  subgraph EXTERNAL["External services"]
+    direction LR
+    PROV["Model provider APIs"]:::ext
+    EMB["Embedding API"]:::ext
+    REG["npm registry"]:::ext
+    NET["Internet<br/>Git and package registries"]:::ext
+  end
+
+  OP -->|"HTTPS 443"| ING
+  CL -->|"HTTPS 443<br/>bearer token"| ING
+  ING -->|"console host<br/>HTTP 80"| CON
+  ING -->|"code and app hosts"| POD
+  CON -->|"HTTPS 443"| K8S
+  CON -->|"creates and waits"| SEED
+  K8S -.->|"schedules the Deployment"| POD
+  SEED -->|"downloads releases"| REG
+  SEED -->|"writes one version"| CACHE
+  CACHE -->|"read-only subPath"| POD
+  CON -->|"embeddings<br/>HTTPS 443"| EMB
+  POD -->|"model calls via broker<br/>HTTPS 443"| PROV
+  POD -->|"HTTPS 443"| NET
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  style CLUSTER fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d

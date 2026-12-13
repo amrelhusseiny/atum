@@ -34,7 +34,7 @@ if [[ "${1:-}" == "--list" ]]; then
   secrets          no key, token or private key in the tree (git or no git)
   self-test        the credential patterns still match bad values, and only those
   publish audit    no private identifier from the local audit list
-  docs             structure, links, generated reference, consistency
+  docs             structure, links, generated reference, consistency, diagrams
   shellcheck       when it is installed
 EOF
   exit 0
@@ -413,6 +413,12 @@ if node scripts/docs/check.mjs >/tmp/check-docs.log 2>&1; then
 else
   bad "the documentation gate failed"
   sed 's/^/       /' /tmp/check-docs.log | head -20
+fi
+if node scripts/docs/diagrams.mjs check >/tmp/check-diagrams.log 2>&1; then
+  ok "$(tail -1 /tmp/check-diagrams.log)"
+else
+  bad "a diagram source and its SVG are out of step"
+  sed 's/^/       /' /tmp/check-diagrams.log | head -20
 fi
 
 # --- nothing secret in the tree --------------------------------------------

@@ -1,0 +1,83 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":38,"rankSpacing":55,"padding":12}}}%%
+flowchart TB
+  accTitle: Complete platform components
+  accDescr: Clients reach the console through an ingress. The console pod contains the auth gate, provisioner, secret store, audit ring and the SQLite memory and archive stores. It drives the Kubernetes API, which schedules sandbox pods and runs the cache seeder Job. A sandbox pod has one agent container with the server, sshd and app ports, plus a loopback broker sidecar that holds secret values and calls model providers. Embeddings go from the console to the embedding API.
+
+  subgraph CLIENTS["Clients"]
+    direction LR
+    B["Browser<br/>console UI"]:::ext
+    CLI["oc CLI and scripts"]:::ext
+    MCPC["MCP client"]:::ext
+  end
+
+  subgraph NS["namespace opencode - trust boundary"]
+    direction TB
+    ING["Ingress<br/>console, code and app hosts"]:::infra
+
+    subgraph CP["Management plane - console pod"]
+      direction TB
+      CON["Console HTTP<br/>:8080"]:::mgmt
+      GATE["Auth and capability gate<br/>session, Basic, bearer"]:::sec
+      LIFE["Provisioner<br/>create, upgrade, sleep, destroy"]:::mgmt
+      SEC["Secret and policy store<br/>values never returned"]:::sec
+      MEM["Memory and archive<br/>SQLite on PVC (unreleased)"]:::unreleased
+      AUD["Audit ring<br/>Secret opencode-audit"]:::sec
+    end
+
+    API["Kubernetes API"]:::infra
+    SEED["Cache seeder Job"]:::mgmt
+    CACHE[("opencode-bin-cache PVC")]:::store
+
+    subgraph EP["Execution plane - one sandbox pod"]
+      direction LR
+      AG["Agent container<br/>server :4096, sshd :22<br/>app ports"]:::exec
+      BR["Broker sidecar<br/>127.0.0.1:8081<br/>values from a mount"]:::sec
+      VOL[("data, workspace<br/>or emptyDir")]:::store
+    end
+  end
+
+  subgraph EXT["External services"]
+    direction LR
+    PROVAPI["Model provider API"]:::ext
+    EMBAPI["Embedding API"]:::ext
+    NPM["npm registry"]:::ext
+  end
+
+  B -->|"HTTPS"| ING
+  CLI -->|"HTTPS"| ING
+  MCPC -->|"HTTPS /mcp"| ING
+  ING -->|"console host"| CON
+  ING -->|"code host"| AG
+  ING -->|"app host"| AG
+
+  CON -->|"every request"| GATE
+  GATE -->|"authorised lifecycle calls"| LIFE
+  CON -->|"read and write values"| SEC
+  SEC -->|"writes Secrets and ConfigMaps"| API
+  CON -->|"SQLite"| MEM
+  CON -->|"append"| AUD
+  LIFE -->|"Deployments, Services<br/>Ingresses, Secrets, PVCs, Jobs"| API
+  API -.->|"schedules and mounts"| AG
+  API -.->|"creates"| SEED
+  SEED -->|"writes one version"| CACHE
+  SEED -->|"npm, HTTPS 443"| NPM
+  CACHE -.->|"read-only subPath"| AG
+
+  CON -->|"HTTP 4096, Basic<br/>shell, prompt, files"| AG
+  AG -->|"publish and memory<br/>HTTP :80"| CON
+  AG --> BR
+  BR -->|"substituted response"| AG
+  CON -->|"embeddings, HTTPS 443"| EMBAPI
+  BR -->|"HTTPS with the value"| PROVAPI
+  AG -->|"mounts"| VOL
+
+  classDef mgmt fill:#dbeafe,stroke:#1d4ed8,stroke-width:1.5px,color:#172554
+  classDef exec fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,color:#052e16
+  classDef sec fill:#ede9fe,stroke:#6d28d9,stroke-width:1.5px,color:#2e1065
+  classDef ext fill:#ffedd5,stroke:#c2410c,stroke-width:1.5px,color:#431407
+  classDef infra fill:#e5e7eb,stroke:#4b5563,stroke-width:1.5px,color:#111827
+  classDef store fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
+  classDef unreleased fill:#dcfce7,stroke:#15803d,stroke-width:1.5px,stroke-dasharray:5 3,color:#052e16
+  style NS fill:#fff1f2,stroke:#dc2626,stroke-width:2px,stroke-dasharray:6 4,color:#7f1d1d
+  style CP fill:#eff6ff,stroke:#1d4ed8,stroke-width:1px,color:#1e3a8a
+  style EP fill:#f0fdf4,stroke:#15803d,stroke-width:1px,color:#14532d

@@ -1,0 +1,23 @@
+{
+  "generatedBy": "scripts/docs/diagrams.mjs",
+  "mermaidCli": "11.12.0",
+  "sources": {
+    "overview.mmd": "0a62f0eedb805277a82b61ed4c6a0c5a6d440dd30b8e830e6da51589a7a0c4c3",
+    "runtime-auth.mmd": "084e52365e7296accb8534e71871224ec2f972b0776647d28a3ebf9cfddf85b6",
+    "runtime-backup.mmd": "95489d060b67408c6427426493e81c0a58a63660138a09de205496e28a78fd41",
+    "runtime-memory.mmd": "0fe9dbe269f00e25969917010409997f520b92dc280746b66931fce27c905256",
+    "runtime-provisioning.mmd": "c687de82bcc705b84774284ea19add8680ccda431b43fe70f6416afda49de6ea",
+    "runtime-secrets.mmd": "01cf488ca56a6ee9c89d66442ace754cae069bcc5f425a7652beedd36debd020",
+    "runtime-ssh.mmd": "0d4de6de90447821b619db7168de98f5096c92282d62eef47c4a96a0ad6aacdf",
+    "runtime-terminal.mmd": "504b5239782f065736f76975db7026cc9ca5b2ed2921ea27b402581759c28d8b",
+    "runtime-upgrade.mmd": "2303a9ea8c02cc64113eaf83745622cb9f7a8cafc0d5cac673175f7ccbab5fce",
+    "structural-kubernetes-console.mmd": "b013e87da15ab0ae54c4a154e638929f30fd4299a0569d7b599df7602f161abe",
+    "structural-kubernetes-instance.mmd": "7cce7db6c563deed2a645c36294400d7413eca8758c779a78dcfb331d3239b6e",
+    "structural-network.mmd": "17336aa7b4e25b74b8646a50dfa10f000e32d427969f1928dcdfb1a4aabb2d8b",
+    "structural-planes.mmd": "31368135256393a4f121d8f2ebbb5c6557b79b875d45527a979b1b54a5375d49",
+    "structural-platform.mmd": "75617ac1b117362b8f1eaa059421d7c550d58aaf0d19b4d2c82c7aed22fa18ee",
+    "structural-storage.mmd": "e1ec0893ee50cc14ed59fb1dae5ca25bcb8183aa17508b4bea03441865ca5a52",
+    "structural-system-context.mmd": "0d9fbb87888e2eadd9cefb5b63a602449f2ee49d6abbcd3f71da5ec7c0c284b5",
+    "structural-trust.mmd": "2b5f3fe146e34b8720ef389b768df24b1f207fad2e78a1441e01ec545fb9310a"
+  }
+}
