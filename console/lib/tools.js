@@ -124,7 +124,7 @@ export const TOOLS = [
     target: true,
     long: true,
     description:
-      "Run a prompt in an instance and return the answer. provider and model are required and must match the instance's configured model; call console_models and console_get_instance to choose them. agent is build (may change files) or plan (reads and proposes). The build agent has every tool allowed, so nothing asks for permission. With wait (the default) it blocks until the agent is idle and returns the last assistant message; over HTTP the response is an SSE stream with keepalives, and the client's own timeout still applies - raise it for long runs. Pass format for validated JSON back. If the agent stops with an error, status is error even though the wait completed; finish carries the reason.",
+      "Run a prompt in an instance and return the answer. provider and model are required. The instance carries every configured provider, so any provider it carries may serve the prompt; one it does not carry is refused. Call console_models and console_get_instance to choose them. agent is build (may change files) or plan (reads and proposes). The build agent has every tool allowed, so nothing asks for permission. With wait (the default) it blocks until the agent is idle and returns the last assistant message; over HTTP the response is an SSE stream with keepalives, and the client's own timeout still applies - raise it for long runs. Pass format for validated JSON back. If the agent stops with an error, status is error even though the wait completed; finish carries the reason.",
     inputSchema: {
       type: "object",
       properties: {

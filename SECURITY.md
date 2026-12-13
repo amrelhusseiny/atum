@@ -1,8 +1,9 @@
 # Security policy
 
 OpenCode Sandbox runs agents that can execute code, reach the network and hold
-credentials. Treat a deployment as a security boundary and read the
-[security posture](README.md#security-posture) before exposing one.
+credentials. Treat a deployment as a security boundary and read
+[isolation, network and limits](docs/explanation/isolation-and-network.md)
+before exposing one.
 
 ## Supported versions
 
@@ -44,8 +45,10 @@ The project assumes the operator:
 
 - sets a console password (`install.sh` generates one) and serves the console
   over TLS with `CONSOLE_TLS_SECRET`;
-- restricts the console to a trusted network with `CONSOLE_IP_ALLOWLIST` or an
-  ingress middleware;
+- restricts the console to a trusted network with a network policy, a private
+  network or tailnet, or an Ingress middleware — the console has **no built-in
+  source-IP allowlist** (`CONSOLE_IP_ALLOWLIST` does not exist; see
+  [`ROADMAP.md`](ROADMAP.md), item 8);
 - keeps `config.env`, `MEMORY.md` and `SCRATCHPAD.md` out of the repository
   (they are ignored by default);
 - treats every instance as disposable and untrusted code execution.
@@ -67,7 +70,8 @@ the token endpoints are not a substitute for authentication.
 - An agent doing what it was asked to do inside its own instance. The instance
   is the sandbox; it is not a boundary between the operator and the agent.
 - A cluster administrator, etcd reader or Kubernetes Secret reader. They can
-  read the Secret store by design; see the limits in the README.
+  read the Secret store by design; see
+  [isolation, network and limits](docs/explanation/isolation-and-network.md).
 - Denial of service from a deliberately hostile instance that has already been
   given a shell. The console bounds request bodies and log tails, but the
   deployment is not a multi-tenant hardened platform.
@@ -84,9 +88,9 @@ welcome if the impact is worse than described.
 - The broker substitutes a secret into requests to allowlisted hosts. A host
   that echoes request headers can reflect the secret back; only allowlist
   hosts you trust.
-- The instance NetworkPolicy allows the internet and the instance's own
-  namespace. It blocks private ranges, the node, the API server and other
-  namespaces, but it is not an egress content filter.
+- The instance NetworkPolicy allows the internet, DNS and the console pod. It
+  blocks private ranges, the node, the API server, other namespaces and sibling
+  instances, but it is not an egress content filter.
 - Kubernetes Secrets are base64 at rest unless the cluster encrypts etcd.
 - The console can read secret values as their manager. Its API never returns
   them, but the console's identity can.

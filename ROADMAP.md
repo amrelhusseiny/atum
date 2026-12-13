@@ -193,6 +193,41 @@ rotation when the instance is re-created, and `syncMark`.
 next read and the sweep removes it. Eval: a token with `expires` in the past
 answers 401.
 
+## 8. A source-IP allowlist for the console
+
+**What.** An optional `CONSOLE_IP_ALLOWLIST` (a comma-separated list of CIDRs)
+that the console's HTTP server checks before it reads a session cookie, a Basic
+header or a bearer token, and refuses a caller whose source address is outside
+the list. Empty means "no filter", as today.
+
+**Why.** Earlier documentation said this existed and it does not: the console
+accepts a connection from any address that can reach its Ingress. Operators who
+thought a CIDR list was guarding `/api` were relying on a control that was never
+there. A network policy or an Ingress middleware is the better long-term
+answer, but the console should not silently lack the one control its own
+documentation promised.
+
+**Where it lands.** `console/server.js` (a check at the top of the request
+handler, before any credential is examined, so a refused caller learns nothing
+about which users exist), `config.env.example`, `cluster/console.yaml`,
+`scripts/deploy.sh` (pass it into the Deployment), and the generated
+`docs/reference/configuration.md`. IPv4 and IPv6, and an explicit decision about
+`X-Forwarded-For`: behind an Ingress the socket address is the proxy's, so the
+header is the only useful input — and trusting it blindly lets a caller spoof
+their way in. The check must be opt-in exactly: an empty or malformed value
+fails at startup rather than silently allowing everyone.
+
+**Open questions.** Refuse with `403` or with a bare connection close? Is the
+list evaluated per request (cheap) or cached? Does an IPv4-mapped IPv6 address
+(`::ffff:10.0.0.1`) match its IPv4 CIDR — it must, or a dual-stack cluster
+behaves differently from a single-stack one.
+
+**What would prove it works.** Unit: a request from `10.0.0.5` with the list set
+to `10.0.0.0/8` answers `200`; from `11.0.0.5` answers `403` **before** auth, so
+a wrong password is still `403` rather than `401`; a malformed CIDR refuses to
+start. Eval: a real request through the Ingress is allowed or refused as
+configured, which is the half a unit test cannot prove.
+
 ---
 
 ## How to add an item

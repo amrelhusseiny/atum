@@ -34,6 +34,7 @@ if [[ "${1:-}" == "--list" ]]; then
   secrets          no key, token or private key in the tree (git or no git)
   self-test        the credential patterns still match bad values, and only those
   publish audit    no private identifier from the local audit list
+  docs             structure, links, generated reference, consistency
   shellcheck       when it is installed
 EOF
   exit 0
@@ -404,6 +405,15 @@ grep -q "NODE_EXTRA_CA_CERTS" scripts/mcp.sh \
   && ok "mcp.sh gives Node the console's CA" || bad "mcp.sh does not trust the CA"
 grep -q "CONSOLE_TLS_SECRET" scripts/eval.sh \
   && ok "eval.sh knows about the certificate" || bad "eval.sh never checks tls"
+
+# --- the documentation ------------------------------------------------------
+step "Documentation"
+if node scripts/docs/check.mjs >/tmp/check-docs.log 2>&1; then
+  ok "$(tail -1 /tmp/check-docs.log)"
+else
+  bad "the documentation gate failed"
+  sed 's/^/       /' /tmp/check-docs.log | head -20
+fi
 
 # --- nothing secret in the tree --------------------------------------------
 step "No credentials in the tree"

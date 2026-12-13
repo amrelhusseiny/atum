@@ -5,26 +5,23 @@
 # It talks to the console's HTTP API, so it works from anywhere the console
 # is reachable, with no kubectl and no kubeconfig.
 #
-#   oc list                        the instances
-#   oc create demo                create an instance
-#   oc create demo --harness pi --provider openrouter --model x/y
-#                                a terminal harness instead of OpenCode
-#   oc open demo                  print the web UI url
-#   oc ssh demo                   print the ssh command
-#   oc key demo                   download the private ssh key
-#   oc password demo              print the instance password
-#   oc logs demo                  tail the logs
-#   oc restart demo               restart the pod
-#   oc hibernate demo             stop the pod, keep the volumes (persistent only)
-#   oc wake demo                  start it again
+#   oc list                       the instances
+#   oc create <name> [options]    create an instance
+#   oc open <name>                print the web UI url
+#   oc ssh <name>                 open a shell over ssh, with a ten-minute certificate
+#   oc key <name>                 download the private ssh key
+#   oc password <name>            print the instance password
+#   oc logs <name>                tail the logs
+#   oc restart <name>             restart the pod
+#   oc hibernate <name>           stop the pod, keep the volumes (persistent only)
+#   oc wake <name>                start it again
 #   oc versions                   the OpenCode versions on the node
-#   oc upgrade demo               move to the newest version (rolled back if it fails)
-#   oc upgrade demo 2.2.7         move to a specific version
-#   oc destroy demo               destroy the instance
+#   oc upgrade <name> [version]   move to the newest (or given) version; rolled back if it fails
+#   oc destroy <name>             destroy the instance
 #   oc secrets                    the secret names
-#   oc ports demo                 the published ports
-#   oc expose demo 3000           publish a port of an instance
-#   oc unexpose demo 3000         stop publishing it
+#   oc ports <name>               the published ports
+#   oc expose <name> <port>       publish a port of an instance
+#   oc unexpose <name> <port>     stop publishing it
 #   oc state                      everything, as json
 #
 # Configuration (environment or ~/.ocrc):
@@ -95,7 +92,7 @@ cmd_state() {
 
 cmd_create() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc create <name> [--model <model>] [--memory <limit>] [--harness opencode|pi|commandcode] [--provider <id>] [--password <pw>] [--persistent]"
+  [[ -n "${name}" ]] || die "usage: oc create <name> [--model <model>] [--memory <limit>] [--provider <id>] [--password <pw>] [--persistent]"
   shift || true
   local model="" memory="" harness="" provider="" persistent="" password=""
   while [[ $# -gt 0 ]]; do

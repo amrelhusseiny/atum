@@ -3,7 +3,7 @@
 SHELL := /usr/bin/env bash
 VERSION := $(shell cat VERSION)
 
-.PHONY: help check test check-mutations check-ui check-image build deploy eval install release clean
+.PHONY: help check test check-mutations check-ui check-image docs-check docs-generate build deploy eval install release clean
 
 help: ## this list
 	@printf 'OpenCode Sandbox %s\n\n' "$(VERSION)"
@@ -19,6 +19,12 @@ check-mutations: ## prove the tests fail when the code is deliberately broken
 
 check-ui: ## walk every view in a browser (needs playwright and CONSOLE_PASSWORD)
 	node scripts/ui-audit.mjs
+
+docs-check: ## documentation gate: structure, links, generated reference, consistency
+	node scripts/docs/check.mjs
+
+docs-generate: ## rewrite the pages that are generated from the source
+	node scripts/docs/generate.mjs
 
 check-image: ## build and smoke the optional instance image (needs docker)
 	./scripts/check-image.sh

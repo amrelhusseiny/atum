@@ -1,4 +1,12 @@
-# Console API
+# Console HTTP API
+
+**Status:** Released in v2.0.0, with two exceptions: everything under
+[Memory](#memory) and [Session history](#session-history) — including
+`/api/v1/rag/*`, `/api/history/*` and `/api/v1/history/*` — is implemented on
+`main` and **not in a tagged release**. See
+[feature status](feature-status.md). Single-page reference: the console's
+`/api` (session or Basic auth) and the public `/api/v1` (bearer token) on one
+page. Split and generated in a later milestone.
 
 The console exposes a small JSON API over HTTP. Point an agent at it and
 you can create, inspect and destroy OpenCode instances remotely, without a
@@ -17,8 +25,10 @@ service worker and icons are public so Chrome and iOS can install the PWA
 before a session exists.
 
 This file describes the console's own `/api`, the one the UI uses. The public,
-token-authenticated surface is `/api/v1` (see the README's "The API"), and MCP
-is `POST /mcp` at protocol revision 2026-07-28 (see "An MCP server").
+token-authenticated surface is `/api/v1` (see
+[use the HTTP API](../guides/use-the-api.md)), and MCP is `POST /mcp` at protocol
+revision 2026-07-28 (see
+[connect an agent over MCP](../guides/use-mcp.md)).
 
 The password is the console's own — set it with:
 
@@ -46,7 +56,7 @@ delete workloads there, and nothing outside it.
 | `GET` | `/api/models` | the model list the console offers |
 | `GET` | `/api/system` | cpu, ram and pod count for this namespace |
 | `GET` | `/api/audit` | the audit trail: `{events, records, limit}` |
-| `POST` | `/api/instances` | create an instance (`harness`: opencode, pi, commandcode) |
+| `POST` | `/api/instances` | create an instance |
 | `DELETE` | `/api/instances/:name` | destroy an instance |
 | `GET` | `/api/instances/:name/logs` | the instance's logs |
 | `POST` | `/api/instances/:name/restart` | restart the instance's pod |
@@ -190,6 +200,11 @@ them to talk to the instance's own API directly.
 ---
 
 ## `GET /api/usage`
+
+**Unreleased in part.** The endpoint and its running-instance totals are in
+v2.0.0. The `since`/`until` window and the archive-backed durable totals are
+implemented on `main`, not in a tagged release; see
+[feature status](feature-status.md).
 
 Token consumption, per instance and per model, in a time window.
 
@@ -1200,14 +1215,14 @@ Sync every running instance now, or one with `{"name":"demo"}`. Requires the
 operator role: it talks to every running instance, and an agent has no business
 triggering that.
 
-### Who may do what
+### Who may do what with the archive
 
 | Role | read the archive | trigger a sync |
 |---|---|---|
 | `admin`, `operator` | yes | yes |
 | `viewer`, `agent` | yes | no |
 
-### Backup and restore
+### Backup and restore the archive
 
 `GET /api/v1/history/export` returns a gzipped SQLite snapshot
 (`sessions-<stamp>.db.gz`) of `instances`, `sessions` and `messages`, with the
@@ -1317,7 +1332,6 @@ req = urllib.request.Request(mine["url"] + "/api/info", headers={
     "authorization": "Basic " + base64.b64encode(
         f"opencode:{tok['token']}".encode()).decode()})
 print(json.loads(urllib.request.urlopen(req).read()))
-```
 
 # clean up
 call("/api/instances/harness", "DELETE")
@@ -1360,5 +1374,4 @@ it can only ask the broker to use one:
 curl -s -X POST http://127.0.0.1:8081/fetch \
   -H 'content-type: application/json' \
   -d '{"url":"https://api.github.com/user","secret":"GITHUB_TOKEN"}'
-```
 ```
