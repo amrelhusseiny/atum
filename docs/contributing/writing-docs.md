@@ -126,7 +126,7 @@ does not exist.
 make docs-check
 ```
 
-It does five things, all without a network:
+It does seven things, all without a network:
 
 1. Markdown structure: one H1, no skipped heading levels, balanced fences, no
    duplicate headings on a page.
@@ -139,3 +139,9 @@ It does five things, all without a network:
    every documented operation has a capability rule with the same capability,
    and every route `console/server.js` serves is in the contract or in the
    known-gaps list. A documented route with no implementation fails too.
+6. Diagrams: every Mermaid source in `docs/assets/diagrams/src/` has a
+   rendered SVG whose hash matches `docs/assets/diagrams/manifest.json`, with
+   accessible title and description metadata present.
+7. Brand assets: every derivative in `docs/assets/brand/` and
+   `console/public/` matches its canonical SVG source and the hashes in
+   `docs/assets/brand/manifest.json`.

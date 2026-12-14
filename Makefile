@@ -20,8 +20,8 @@ check-mutations: ## prove the tests fail when the code is deliberately broken
 check-ui: ## walk every view in a browser (needs playwright and CONSOLE_PASSWORD)
 	node scripts/ui-audit.mjs
 
-docs-check: ## documentation gate: structure, links, generated reference, consistency
-	node scripts/docs/check.mjs
+docs-check: ## documentation gate: structure, links, generated reference, diagrams, brand assets
+	node scripts/docs/check.mjs && node scripts/docs/diagrams.mjs check && node scripts/docs/brand-assets.mjs check
 
 docs-generate: ## rewrite the pages that are generated from the source
 	node scripts/docs/generate.mjs
