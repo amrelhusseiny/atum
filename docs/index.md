@@ -1,4 +1,4 @@
-# OpenCode Sandbox documentation
+# Atum documentation
 
 **Status:** describes the `main` branch. The released line is v2.0.0, recorded
 in [`CHANGELOG.md`](../CHANGELOG.md).

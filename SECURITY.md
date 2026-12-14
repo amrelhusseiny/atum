@@ -1,6 +1,6 @@
 # Security policy
 
-OpenCode Sandbox runs agents that can execute code, reach the network and hold
+Atum runs agents that can execute code, reach the network and hold
 credentials. Treat a deployment as a security boundary and read
 [isolation, network and limits](docs/explanation/isolation-and-network.md)
 before exposing one.

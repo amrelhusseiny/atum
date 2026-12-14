@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh - put OpenCode Sandbox on this machine.
+# install.sh - put Atum on this machine.
 #
 #   ./install.sh                 detect what this machine has, then install
 #   ./install.sh --check         only check, change nothing
@@ -82,7 +82,7 @@ done
 
 # --- 1. what does this machine have? ---------------------------------------
 VERSION="$(cat VERSION 2>/dev/null || echo dev)"
-printf '\n%sOpenCode Sandbox %s%s\n' "${C_B}" "${VERSION}" "${C_OFF}"
+printf '\n%sAtum %s%s\n' "${C_B}" "${VERSION}" "${C_OFF}"
 
 step "Looking at this machine"
 
@@ -127,7 +127,7 @@ if [[ -z "${BACKEND}" ]]; then
     say ""
     bad "neither kubernetes nor docker is available"
     say ""
-    say "  OpenCode Sandbox needs one of them. Pick one:"
+    say "  Atum needs one of them. Pick one:"
     say ""
     say "  kubernetes  a k3s, k3d, kind, minikube, EKS, GKE, ... cluster and kubectl"
     say "              https://k3s.io  (one binary, five minutes)"
@@ -560,7 +560,7 @@ fi
 USER="${CONSOLE_USER_ARG:-${CONSOLE_USER:-$(id -un 2>/dev/null || echo opencode)}}"
 
 say ""
-say "  ${C_B}OpenCode Sandbox is up${C_OFF}"
+say "  ${C_B}Atum is up${C_OFF}"
 say "  --------------------------------------------"
 say "  Console   ${CONSOLE_URL}"
 say "  Login     ${USER} / ${PASSWORD:-<see the secret>}"

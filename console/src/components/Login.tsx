@@ -34,7 +34,7 @@ export function Login({
         <div className="flex items-center gap-3 mb-6">
           <Mark size={22} />
           <div className="leading-tight">
-            <h1 className="text-[16px] font-semibold text-ink">OpenCode Sandbox</h1>
+            <h1 className="text-[16px] font-semibold text-ink">Atum</h1>
             <p className="label mt-1">console access</p>
           </div>
         </div>

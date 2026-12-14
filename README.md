@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="docs/assets/brand/mark.svg" width="56" height="56" alt="OpenCode Sandbox">
+  <img src="docs/assets/brand/mark.svg" width="56" height="56" alt="Atum">
 </p>
 
-<h1 align="center">OpenCode Sandbox</h1>
+<h1 align="center">Atum</h1>
 
 <p align="center">
-  Disposable OpenCode agent servers — on Kubernetes, or on Docker —<br>
-  with a console that starts, watches and destroys them.
+  Create. Experiment. Iterate.<br>
+  Atum is a self-hosted, Kubernetes-native experimentation platform for AI agents.<br>
+  Create isolated environments, explore ideas, preserve what works and discard what doesn't.
 </p>
 
 <p align="center">
@@ -17,7 +18,8 @@
 
 ---
 
-Each sandbox is a real OpenCode server: its own UI, its own API, its sessions,
+Atum is an independent product. OpenCode is its currently integrated agent
+harness: each sandbox is a real OpenCode server — its own UI, its own API, its sessions,
 its files, a shell, and a host for whatever it serves. Create one from the
 console or the CLI, prompt it through the API, and throw it away when the work
 is done. Nothing survives the pod unless you asked it to.

@@ -114,7 +114,6 @@ token exists only when **Memory tools** is on.*
 │   ├── src/                   React + Vite + Tailwind + Framer Motion + xterm
 │   ├── public/                the mark, the manifest and the service worker
 │   ├── dist/                  the built shell, styles and lazy terminal chunk
-│   ├── make-icons.mjs         renders the PNG icons for the manifest
 │   └── package.json
 ├── mcp/
 │   └── console-mcp.mjs        MCP over stdio, zero dependencies

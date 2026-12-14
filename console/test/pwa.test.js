@@ -23,8 +23,8 @@ function pngSize(file) {
 }
 
 test("the manifest carries the installable identity", () => {
-  assert.equal(manifest.name, "OpenCode Sandbox");
-  assert.equal(manifest.short_name, "Sandbox");
+  assert.equal(manifest.name, "Atum Console");
+  assert.equal(manifest.short_name, "Atum");
   assert.equal(manifest.id, "/");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");

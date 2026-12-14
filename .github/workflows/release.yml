@@ -51,8 +51,8 @@ jobs:
 
       - name: the bundle
         run: |
-          git archive --format=tar.gz --prefix="opencode-sandbox-${GITHUB_REF_NAME#v}/" \
-            -o "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="atum-${GITHUB_REF_NAME#v}/" \
+            -o "atum-${GITHUB_REF_NAME#v}.tar.gz" HEAD
 
       - name: notes from the changelog
         run: |
@@ -72,6 +72,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            --title "OpenCode Sandbox ${GITHUB_REF_NAME}" \
+            --title "Atum ${GITHUB_REF_NAME}" \
             --notes-file /tmp/notes.md \
-            "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz"
+            "atum-${GITHUB_REF_NAME#v}.tar.gz"

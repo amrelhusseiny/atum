@@ -420,6 +420,12 @@ else
   bad "a diagram source and its SVG are out of step"
   sed 's/^/       /' /tmp/check-diagrams.log | head -20
 fi
+if node scripts/docs/brand-assets.mjs check >/tmp/check-brand.log 2>&1; then
+  ok "$(tail -1 /tmp/check-brand.log)"
+else
+  bad "a brand asset differs from its canonical SVG source"
+  sed 's/^/       /' /tmp/check-brand.log | head -20
+fi
 
 # --- nothing secret in the tree --------------------------------------------
 step "No credentials in the tree"

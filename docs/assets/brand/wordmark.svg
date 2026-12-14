@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 256" role="img" aria-labelledby="t">
+<title id="t">Atum wordmark (light)</title>
+<defs>
+<clipPath id="shoulders"><path d="M36 256 L62 202 C90 190 166 190 194 202 L220 256 Z"/></clipPath>
+</defs>
+
+<path fill="#0E7C6B" d="M94 100 C86 58 100 28 124 20 C146 12 168 24 174 48 C179 68 174 88 168 100 Z"/>
+
+<path fill="#C9A227" d="M107 94 C103 60 111 34 126 28 C141 22 153 32 154 52 C155 68 150 84 146 94 Z"/>
+<circle cx="94" cy="90" r="9" fill="#0E7C6B"/>
+<circle cx="94" cy="90" r="3.5" fill="#C9A227"/>
+<path fill="#C9A227" d="M92 82 L174 82 L169 102 L97 102 Z"/>
+
+<path fill="#10182B" d="M104 82 C96 92 90 104 87 116 L84 128 L68 146 Q66 151 71 154 L82 157 Q88 162 86 169 Q88 179 95 187 Q105 197 123 198 L146 194 L150 218 L178 218 C188 182 190 140 184 106 C180 90 169 80 154 76 C136 71 114 72 104 82 Z"/>
+<ellipse cx="151" cy="134" rx="6" ry="10" fill="#C9A227"/>
+<path fill="#C9A227" d="M91 125 Q104 114 118 125 Q105 135 91 125 Z"/>
+<circle cx="105" cy="125" r="3.2" fill="#10182B"/>
+<path d="M93 115 Q105 108 119 115" fill="none" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/>
+
+<path fill="#10182B" d="M36 256 L62 202 C90 190 166 190 194 202 L220 256 Z"/>
+<g clip-path="url(#shoulders)" fill="none">
+<path d="M72 206 A58 58 0 0 0 184 206" stroke="#C9A227" stroke-width="10"/>
+<path d="M84 210 A47 47 0 0 0 172 210" stroke="#0E7C6B" stroke-width="9"/>
+<path d="M95 214 A36 36 0 0 0 161 214" stroke="#C9A227" stroke-width="9"/>
+</g>
+
+<path fill="#0E7C6B" d="M80 182 L104 182 L100 222 Q92 228 84 222 Z"/>
+<path stroke="#C9A227" stroke-width="3" d="M83 196 L101 196 M85 207 L99 207"/>
+<path d="M304 172 L334 86 L364 172 M316 142 L352 142" fill="none" stroke="#10182B" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M396 76 L396 158 Q396 178 416 176 M378 116 L414 116" fill="none" stroke="#10182B" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M434 96 L434 154 Q434 176 458 176 Q482 176 482 154 L482 96" fill="none" stroke="#10182B" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M502 176 L502 96 M502 120 Q502 94 528 94 Q554 94 554 120 L554 176 M554 120 Q554 94 580 94 Q606 94 606 120 L606 176" fill="none" stroke="#10182B" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

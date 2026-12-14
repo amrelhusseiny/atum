@@ -32,7 +32,7 @@ import {
 export const MCP_PROTOCOL = "2026-07-28";
 export const MCP_PATH = "/mcp";
 
-const SERVER_NAME = "opencode-sandbox-console";
+const SERVER_NAME = "atum-console";
 const MAX_BODY = 1024 * 1024;
 // tools/list does not change while the process runs, and it does vary by the
 // token's scopes, so it is cacheable within one authorization context only.

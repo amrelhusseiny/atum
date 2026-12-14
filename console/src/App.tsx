@@ -655,7 +655,7 @@ export default function App() {
                     phoneLandscape ? "text-[13px]" : "text-[16px]"
                   }`}
                 >
-                  OpenCode Sandbox
+                  Atum Console
                 </h1>
                 <p
                   className={`font-mono text-[10px] text-muted tracking-wide truncate ${
@@ -927,7 +927,7 @@ export default function App() {
                   </div>
                   <h2 className="text-lg font-bold text-ink mb-1">No instances yet</h2>
                   <p className="text-[13px] text-muted mb-6 max-w-md mx-auto leading-relaxed">
-                    Launch a disposable OpenCode agent server. It is up in a few seconds and
+                    Launch a disposable Atum sandbox. It is up in a few seconds and
                     keeps nothing once the pod is gone.
                   </p>
                   <Button onClick={() => setCreating(true)}>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// console-mcp.mjs - an MCP server for the OpenCode Sandbox console.
+// console-mcp.mjs - an MCP server for the Atum Console.
 //
 // It speaks JSON-RPC over stdio (the MCP transport every local client has) and
 // turns the console's /api/v1 into tools. The tool list itself lives in
@@ -86,7 +86,7 @@ async function handle(request) {
     return reply(id, {
       protocolVersion: params?.protocolVersion || PROTOCOL,
       capabilities: { tools: {} },
-      serverInfo: { name: "opencode-sandbox-console", version: "1" },
+      serverInfo: { name: "atum-console", version: "1" },
     });
   }
   if (method === "ping") return reply(id, {});

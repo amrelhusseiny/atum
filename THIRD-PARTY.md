@@ -1,6 +1,6 @@
 # Third-party notices
 
-OpenCode Sandbox is MIT licensed (see `LICENSE`). The console UI is a bundle of
+Atum is MIT licensed (see `LICENSE`). The console UI is a bundle of
 the libraries below; their notices are reproduced here because the bundle is a
 copy of them. The instance, the broker, the installer and the console server
 have no third-party runtime dependencies — they use only the Node standard

@@ -166,6 +166,8 @@ publish_assets "${CONSOLE_NAME}-web" "${UI_HASH}" \
   "manifest.webmanifest=${CONSOLE_DIR}/public/manifest.webmanifest" \
   "sw.js=${SW_RENDERED}" \
   "icon.svg=${CONSOLE_DIR}/public/icon.svg" \
+  "favicon-16.png=${CONSOLE_DIR}/public/favicon-16.png" \
+  "favicon-32.png=${CONSOLE_DIR}/public/favicon-32.png" \
   "icon-192.png=${CONSOLE_DIR}/public/icon-192.png" \
   "icon-512.png=${CONSOLE_DIR}/public/icon-512.png" \
   "icon-maskable-512.png=${CONSOLE_DIR}/public/icon-maskable-512.png" \

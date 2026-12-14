@@ -1,4 +1,4 @@
-// The service worker for the OpenCode console.
+// The service worker for the Atum Console.
 //
 // The shell is cache-first so a repeat launch paints immediately. A browser
 // only loads a new shell when a NEW service worker takes over, and a new

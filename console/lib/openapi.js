@@ -1205,7 +1205,7 @@ export function v1Document(base) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "OpenCode Sandbox public API",
+      title: "Atum public API",
       version: CONTRACT_VERSION,
       description:
         "The stable HTTP contract for the console, authenticated with an API token. Every operation says how it is authorized in `x-auth`: `capability` (the `x-capability` name enforced by `access.js`), `public` (answered before the gate), or `console` (the console password or an admin session, then the capability). Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release.",
@@ -1662,7 +1662,7 @@ export function consoleDocument(base) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "OpenCode Sandbox console API",
+      title: "Atum Console API",
       version: CONTRACT_VERSION,
       description:
         "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`.",
