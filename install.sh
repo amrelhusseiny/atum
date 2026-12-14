@@ -151,7 +151,7 @@ say "  ${C_B}backend: ${BACKEND}${C_OFF}"
 ARCH="$(uname -m)"
 case "${ARCH}" in
   x86_64|amd64|aarch64|arm64) ok "architecture: ${ARCH}" ;;
-  *) warn "architecture: ${ARCH} - the terminal harness has no binary for it; OpenCode instances still work" ;;
+  *) warn "architecture: ${ARCH} - the terminal harness has no binary for it; Atum instances still work" ;;
 esac
 
 if command -v npm >/dev/null 2>&1; then

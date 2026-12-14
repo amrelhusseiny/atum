@@ -1,4 +1,4 @@
-// Generate an SSH key pair the OpenCode console can hand out.
+// Generate an SSH key pair the Atum Console can hand out.
 //
 // Node can generate the key, but it cannot write OpenSSH's private key
 // format, so the private key is exported as PKCS#1 PEM - the one form

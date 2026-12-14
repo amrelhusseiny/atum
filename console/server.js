@@ -1,6 +1,6 @@
-// server.js - the OpenCode console.
+// server.js - the Atum Console.
 //
-// A small, dependency free control panel for the OpenCode instances in this
+// A small, dependency free control panel for the Atum instances in this
 // namespace. It talks to the Kubernetes API with the pod's service account
 // token; every permission it has is namespace scoped.
 //
@@ -1584,7 +1584,7 @@ const server = createServer(async (req, res) => {
       if (!sshPort) return send(res, 404, { error: "this instance has no ssh port" });
       const key = ssh.privateKey.trimEnd();
       const script = `#!/bin/sh
-# Connect to the OpenCode sandbox instance '${name}'.
+# Connect to the Atum sandbox instance '${name}'.
 #
 #   sh atum-${name}.sh              a shell in the container
 #   sh atum-${name}.sh tmux attach  or one command, and out

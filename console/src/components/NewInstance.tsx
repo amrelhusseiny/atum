@@ -117,7 +117,7 @@ export function NewInstance({
       open={open}
       onClose={requestClose}
       closeOnBackdrop={false}
-      title="New OpenCode instance"
+      title="New Atum instance"
       subtitle="A disposable agent server. Nothing it stores survives the pod."
     >
       <Field

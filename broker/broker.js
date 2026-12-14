@@ -1,6 +1,6 @@
 // broker.js - the secret broker.
 //
-// Runs as a sidecar in every OpenCode instance pod. It holds the secret
+// Runs as a sidecar in every Atum instance pod. It holds the secret
 // VALUES; the opencode container next to it only ever sees the secret NAMES.
 //
 // The broker never returns a value. It substitutes a value into an outbound

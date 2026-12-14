@@ -1,4 +1,4 @@
-# The OpenCode console: a purpose built dashboard for the instances.
+# The Atum Console: a purpose-built dashboard for the instances.
 # Its permissions are scoped to a single namespace - it can never touch
 # anything else in the cluster.
 apiVersion: v1

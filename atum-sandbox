@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# sandbox - drive the OpenCode sandbox instances from a terminal.
+# atum-sandbox - drive the Atum sandbox instances from a terminal.
 #
 # The point of this script: an instance is reachable over plain HTTP, so you
 # never need an SSH tunnel or a port forward. The client authenticates with

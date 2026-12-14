@@ -68,7 +68,7 @@ export const TOOLS = [
     scopes: ["write"],
     target: true,
     description:
-      "Create a disposable OpenCode agent instance. A name (or instance alias), provider and model are required; call console_models first and pass one of its pairs. Add waitSeconds to return only when a replica is ready.",
+      "Create a disposable Atum sandbox instance. A name (or instance alias), provider and model are required; call console_models first and pass one of its pairs. Add waitSeconds to return only when a replica is ready.",
     inputSchema: {
       type: "object",
       properties: {

@@ -359,7 +359,7 @@ export function createMcp(ctx) {
             capabilities: { tools: {} },
             _meta: resultMeta,
             instructions:
-              "An OpenCode sandbox console. List the instances, create one, run a prompt in it, read the transcript, its log and its token usage. Write tools need a token with the write scope.",
+              "An Atum Console. List the instances, create one, run a prompt in it, read the transcript, its log and its token usage. Write tools need a token with the write scope.",
             ttlMs: LIST_TTL_MS,
             // Discover is the same for every caller; the list is not.
             cacheScope: "public",

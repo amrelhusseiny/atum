@@ -1,4 +1,4 @@
-# Template for a single OpenCode instance.
+# Template for a single Atum instance.
 # Rendered by scripts/new.sh (and by the console) - placeholders are {{UPPER}}.
 ---
 apiVersion: v1
@@ -202,7 +202,7 @@ spec:
                 cat > /workspace/AGENTS.md <<'AGENTS_EOF'
               # This container
 
-              You are inside a disposable OpenCode sandbox. `/workspace` and the session
+              You are inside a disposable Atum sandbox. `/workspace` and the session
               history are wiped when the container is replaced - keep anything worth keeping
               in git.
 
@@ -235,7 +235,7 @@ spec:
               AGENTS_EOF'
               # This container
 
-              You are inside a disposable OpenCode sandbox. `/workspace` and the session
+              You are inside a disposable Atum sandbox. `/workspace` and the session
               history are wiped when the container is replaced, so keep anything worth
               keeping in git.
 
