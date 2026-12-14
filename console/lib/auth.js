@@ -7,7 +7,7 @@
 // Basic stays available for curl, scripts and an operator in a hurry.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const SESSION_COOKIE = "oc_session";
+export const SESSION_COOKIE = "atum_session";
 export const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
 
 export function parseCookies(header) {
@@ -30,7 +30,7 @@ export function parseCookies(header) {
 
 function signature(user, password, expires) {
   return createHmac("sha256", `${user}:${password}`)
-    .update(`oc_session:${expires}`)
+    .update(`atum_session:${expires}`)
     .digest("hex");
 }
 
@@ -121,7 +121,7 @@ export function validCredentials(username, password, expectedUser, expectedPassw
 // break-glass account working if the user store is ever unreadable.
 
 function userSignature(name, secret, expires) {
-  return createHmac("sha256", secret).update(`oc_user:${name}:${expires}`).digest("hex");
+  return createHmac("sha256", secret).update(`atum_user:${name}:${expires}`).digest("hex");
 }
 
 /**

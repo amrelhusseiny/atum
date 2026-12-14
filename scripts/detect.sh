@@ -29,7 +29,7 @@ if [[ -f "${CONFIG_FILE}" ]]; then
 fi
 
 detect_namespace() {
-  echo "${NAMESPACE:-opencode-sandbox}"
+  echo "${NAMESPACE:-atum}"
 }
 
 # The SSH user shown in the tunnel command. Defaults to whoever runs this.
@@ -85,7 +85,7 @@ detect_base_domain() {
 }
 
 detect_console_user() {
-  echo "${CONSOLE_USER:-$(id -un 2>/dev/null || echo opencode)}"
+  echo "${CONSOLE_USER:-$(id -un 2>/dev/null || echo atum)}"
 }
 
 detect_node_image() {
@@ -122,7 +122,7 @@ NODE_PORT_MIN=${NODE_PORT_MIN:-31000}
 NODE_PORT_MAX=${NODE_PORT_MAX:-31099}
 
 # Name of the console deployment / service / ingress.
-CONSOLE_NAME=${CONSOLE_NAME:-console}
+CONSOLE_NAME=${CONSOLE_NAME:-atum-console}
 
 # The user the console's basic auth asks for. The password lives in the secret
 # <CONSOLE_NAME>-auth; rotate it with ./scripts/console-password.sh.
@@ -135,7 +135,7 @@ NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org}
 # Expose each instance through a remote tunnel for as long as it runs.
 # Off by default - turn it on per instance from the console, or here to make
 # every new instance exposed.
-OPENCODE_EXPOSE=${OPENCODE_EXPOSE:-false}
+ATUM_EXPOSE=${ATUM_EXPOSE:-false}
 EOF
 
 log "wrote ${CONFIG_FILE}"

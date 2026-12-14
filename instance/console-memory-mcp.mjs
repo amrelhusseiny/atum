@@ -12,23 +12,23 @@
 // side: this file's job is to be a client, not an authority.
 //
 // Stands alone on purpose: no import from console/, because the instance only
-// mounts what the opencode-tools ConfigMap carries, and a relative import that
+// mounts what the atum-tools ConfigMap carries, and a relative import that
 // is not mounted is a crash on the first tool call.
 //
-//   OC_CONSOLE=http://console.<ns>.svc.cluster.local OC_TOKEN=oc_... \
-//     node /opt/opencode-tools/console-memory-mcp.mjs
+//   ATUM_CONSOLE=http://console.<ns>.svc.cluster.local ATUM_TOKEN=atum_... \
+//     node /opt/atum-tools/console-memory-mcp.mjs
 import { createInterface } from "node:readline";
 
-const CONSOLE = (process.env.OC_CONSOLE || "").replace(/\/+$/, "");
-const TOKEN = process.env.OC_TOKEN || "";
+const CONSOLE = (process.env.ATUM_CONSOLE || "").replace(/\/+$/, "");
+const TOKEN = process.env.ATUM_TOKEN || "";
 const PROTOCOL = "2024-11-05";
 
 if (!CONSOLE) {
-  process.stderr.write("OC_CONSOLE is not set - point it at the console's url\n");
+  process.stderr.write("ATUM_CONSOLE is not set - point it at the console's url\n");
   process.exit(2);
 }
 if (!TOKEN) {
-  process.stderr.write("OC_TOKEN is not set - this sandbox was created without memory\n");
+  process.stderr.write("ATUM_TOKEN is not set - this sandbox was created without memory\n");
   process.exit(2);
 }
 
@@ -245,7 +245,7 @@ function handle(message) {
       result: {
         protocolVersion: PROTOCOL,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "opencode-console-memory", version: "1.0.0" },
+        serverInfo: { name: "atum-console-memory", version: "1.0.0" },
       },
     };
   }

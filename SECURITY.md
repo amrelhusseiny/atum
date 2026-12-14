@@ -60,7 +60,7 @@ the token endpoints are not a substitute for authentication.
 ## What is in scope
 
 - The console (`console/`), the broker (`broker/`), the instance entrypoints
-  (`opencode/`), the MCP servers, and the install/deploy scripts.
+  (`instance/`), the MCP servers, and the install/deploy scripts.
 - Authentication and authorization, tenant/instance isolation, secret
   handling, path traversal, command injection, SSRF, request smuggling,
   cross-site request forgery, and credential exposure in the repository.

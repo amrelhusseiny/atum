@@ -28,7 +28,7 @@ function httpError(status, code, message) {
 }
 
 export function tempPath(prefix, ext) {
-  return join(tmpdir(), `oc-${prefix}-${randomUUID()}.${ext}`);
+  return join(tmpdir(), `atum-${prefix}-${randomUUID()}.${ext}`);
 }
 
 export function unlinkQuiet(path) {

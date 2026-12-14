@@ -28,8 +28,8 @@ import { readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_SECRETS_DIR = "/etc/opencode-secrets";
-export const DEFAULT_POLICY_FILE = "/etc/opencode-policy/policy.json";
+export const DEFAULT_SECRETS_DIR = "/etc/atum-secrets";
+export const DEFAULT_POLICY_FILE = "/etc/atum-policy/policy.json";
 
 export function parseAllowed(raw) {
   if (raw === undefined) return null;
@@ -161,9 +161,9 @@ export function createBroker(options = {}) {
       process.env.TOKEN_FILE ??
       "/var/run/secrets/kubernetes.io/serviceaccount/token",
     namespace: options.namespace ?? process.env.NAMESPACE ?? "opencode",
-    secretName: options.secretName ?? process.env.SECRET_NAME ?? "opencode-secrets",
+    secretName: options.secretName ?? process.env.SECRET_NAME ?? "atum-secrets",
     policyName:
-      options.policyName ?? process.env.POLICY_NAME ?? "opencode-secrets-policy",
+      options.policyName ?? process.env.POLICY_NAME ?? "atum-secrets-policy",
     k8sApi:
       options.k8sApi ??
       process.env.K8S_API ??

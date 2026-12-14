@@ -4,14 +4,14 @@
 #
 #   ./scripts/rm.sh demo
 #
-# A wrapper around `oc destroy`: the console deletes the deployment, the
+# A wrapper around `atum destroy`: the console deletes the deployment, the
 # services, the ingresses, the hosts, the secrets, the volumes and the ssh key.
 # Deleting the deployment by hand, as this script used to, left the rest behind.
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-OC="${SCRIPT_DIR}/../oc"
+OC="${SCRIPT_DIR}/../atum"
 
 NAME=""
 while [[ $# -gt 0 ]]; do

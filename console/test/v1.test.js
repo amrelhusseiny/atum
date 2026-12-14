@@ -434,7 +434,7 @@ test("tokens are minted, read without their value, and revoked with the password
   );
   assert.equal(created.statusCode, 201);
   const minted = bodyOf(created);
-  assert.match(minted.token, /^oc_[0-9a-f]+$/);
+  assert.match(minted.token, /^atum_[0-9a-f]+$/);
   assert.equal(state.tokens["ci-token"].hash, hashToken(minted.token));
   assert.equal(created.headers.location, "/api/v1/tokens/ci-token");
 

@@ -249,8 +249,8 @@ for (const role of Object.keys(ROLES)) {
   }
 }
 
-// Every `oc <verb>` named in the documentation must exist in the script.
-const ocText = readFileSync(join(root, "oc"), "utf8");
+// Every `atum <verb>` named in the documentation must exist in the script.
+const ocText = readFileSync(join(root, "atum"), "utf8");
 const ocVerbs = new Set();
 for (const m of ocText.matchAll(/^\s{2}([a-z|_-]+)\)/gm)) {
   for (const verb of m[1].split("|")) {
@@ -265,7 +265,7 @@ for (const file of checked) {
       const verb = m[1];
       if (["is", "and", "or", "the", "to", "a", "an"].includes(verb)) continue;
       if (!ocVerbs.has(verb)) {
-        fail(rel(file), i + 1, `documents "oc ${verb}", which the oc script does not implement`);
+        fail(rel(file), i + 1, `documents "atum ${verb}", which the atum script does not implement`);
       }
     }
   });

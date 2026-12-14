@@ -65,8 +65,8 @@ FAILED=0
 
 say "Mutation checks"
 mutate console/lib/instances.js \
-  'OPENCODE_SSH: ssh === false ? "false" : "true",' \
-  'OPENCODE_SSH: "true",' \
+  'ATUM_SSH: ssh === false ? "false" : "true",' \
+  'ATUM_SSH: "true",' \
   'test/instances.test.js' \
   "the ssh flag is ignored"
 

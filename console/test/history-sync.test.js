@@ -352,7 +352,7 @@ test("a genuinely absent deployment is an opt-out, not an error", async () => {
   // KUBERNETES_SERVICE_HOST) must never decide what this test does.
   const { archiveEnabled } = await import("../lib/history-sync.js");
   const absent = async () => {
-    throw Object.assign(new Error("deployments.apps \"opencode-demo\" not found"), { status: 404 });
+    throw Object.assign(new Error("deployments.apps \"atum-demo\" not found"), { status: 404 });
   };
   assert.equal(await archiveEnabled("demo", { k8s: absent }), false);
   const noCluster = async () => {
@@ -360,7 +360,7 @@ test("a genuinely absent deployment is an opt-out, not an error", async () => {
   };
   await assert.rejects(() => archiveEnabled("demo", { k8s: noCluster }), /no kubernetes api available/);
   const withAnnotation = (value) => async () => ({
-    metadata: { annotations: value === null ? {} : { "opencode.dev/archive": value } },
+    metadata: { annotations: value === null ? {} : { "atum.dev/archive": value } },
   });
   assert.equal(await archiveEnabled("demo", { k8s: withAnnotation("true") }), true);
   assert.equal(await archiveEnabled("demo", { k8s: withAnnotation("false") }), false);

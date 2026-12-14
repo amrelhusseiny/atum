@@ -11,9 +11,9 @@ can read it — `env`, `cat /proc/self/environ`, a shell script, a stray
 So the values live somewhere else.
 
 ```
-opencode-<name> pod
+atum-<name> pod
 ├── container: opencode    sees only the NAMES
-│     /etc/opencode/available-secrets.txt
+│     /etc/atum/available-secrets.txt
 │     talks to http://127.0.0.1:8081
 └── container: broker      holds the VALUES
       reads the Secret through the Kubernetes API
@@ -44,7 +44,7 @@ component that holds a value, and the value never crosses back to the agent.*
 **How an agent uses a secret:**
 
 ```bash
-cat /etc/opencode/available-secrets.txt
+cat /etc/atum/available-secrets.txt
 # GITHUB_TOKEN
 # GITLAB_TOKEN
 

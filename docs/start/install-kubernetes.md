@@ -57,7 +57,7 @@ Useful flags:
 | `--backend k8s\|docker` | where the instances run (default: detected) |
 | `--domain <domain>` | the base domain for hostnames |
 | `--redetect-domain` | ignore `config.env` and derive the domain again |
-| `--namespace <name>` | the k8s namespace (default `opencode-sandbox`) |
+| `--namespace <name>` | the k8s namespace (default `atum`) |
 | `--console-user` / `--console-password` | the console's login |
 | `--no-build` | use the committed UI instead of building it |
 
@@ -71,20 +71,20 @@ The installer ends with a summary like this (the password is generated unless
 you passed one):
 
 ```
-  OpenCode Sandbox is up
+  Atum is up
   --------------------------------------------
   Console   http://console.example.com
   Login     alex / <generated>
 
   Next:
-    cat > ~/.ocrc <<'RC'
-    OC_CONSOLE=http://console.example.com
-    OC_USER=alex
-    OC_PASSWORD=<generated>
+    cat > ~/.atumrc <<'RC'
+    ATUM_CONSOLE=http://console.example.com
+    ATUM_USER=alex
+    ATUM_PASSWORD=<generated>
     RC
 
-    ./oc list
-    ./oc create demo --model opencode/big-pickle
+    ./atum list
+    ./atum create demo --model opencode/big-pickle
 ```
 
 `./scripts/console-password.sh` prints the same login later; it reads the
@@ -100,8 +100,8 @@ curl -s -u "$CONSOLE_USER:$CONSOLE_PASSWORD" \
   http://console.example.com/api/version
 # {"version":"2.0.0"}
 
-kubectl -n opencode-sandbox get deploy,po,ingress
-kubectl -n opencode-sandbox rollout status deploy/console --timeout=120s
+kubectl -n atum get deploy,po,ingress
+kubectl -n atum rollout status deploy/console --timeout=120s
 ```
 
 `/healthz` answers as soon as the process can serve, and returns `503` while a
@@ -131,7 +131,7 @@ Every check says what it found and, when something is missing, what to do:
 
 ```
 ==> Checking the cluster
-  ok   namespace opencode-sandbox exists
+  ok   namespace atum exists
   ok   ingress class: traefik
   ok   metrics-server: present
   ok   node ports: 84 of 100 free in the range

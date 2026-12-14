@@ -94,7 +94,7 @@ export function upgradePatch(dep, version) {
     // a mount is resolved when the pod starts. `add` on annotations merges.
     {
       op: "add",
-      path: "/spec/template/metadata/annotations/opencode.dev~1version-hash",
+      path: "/spec/template/metadata/annotations/atum.dev~1version-hash",
       value: version,
     },
   ];

@@ -8,8 +8,8 @@
 import { k8s, NAMESPACE } from "./core.js";
 import { hashPassword, newUser, publicUser, verifyPassword } from "./users.js";
 
-export const USERS_SECRET = "opencode-users";
-export const TOKENS_SECRET = "opencode-api-tokens";
+export const USERS_SECRET = "atum-users";
+export const TOKENS_SECRET = "atum-api-tokens";
 
 // --- users ------------------------------------------------------------------
 

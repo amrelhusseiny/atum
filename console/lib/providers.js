@@ -727,13 +727,13 @@ export async function saveProvider(id, body) {
 }
 
 export async function writePolicy(policy) {
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-secrets-policy`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/atum-secrets-policy`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       apiVersion: "v1",
       kind: "ConfigMap",
-      metadata: { name: "opencode-secrets-policy", namespace: NAMESPACE },
+      metadata: { name: "atum-secrets-policy", namespace: NAMESPACE },
       data: { "policy.json": JSON.stringify(policy) },
     }),
   });
@@ -834,7 +834,7 @@ export async function providersBlock(providerIds, model) {
 
 export async function readSecretValues() {
   try {
-    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-secrets`);
+    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-secrets`);
     return secret.data || {};
   } catch {
     return {};
@@ -842,13 +842,13 @@ export async function readSecretValues() {
 }
 
 export async function writeSecretValues(data) {
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-secrets`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-secrets`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       apiVersion: "v1",
       kind: "Secret",
-      metadata: { name: "opencode-secrets", namespace: NAMESPACE },
+      metadata: { name: "atum-secrets", namespace: NAMESPACE },
       type: "Opaque",
       data,
     }),
@@ -856,13 +856,13 @@ export async function writeSecretValues(data) {
 }
 
 export async function publishAvailableSecrets(data) {
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-secrets-available`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/atum-secrets-available`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       apiVersion: "v1",
       kind: "ConfigMap",
-      metadata: { name: "opencode-secrets-available", namespace: NAMESPACE },
+      metadata: { name: "atum-secrets-available", namespace: NAMESPACE },
       data: { "available-secrets.txt": Object.keys(data).sort().join("\n") },
     }),
   });
@@ -896,7 +896,7 @@ export async function listSecrets(policyInput, valuesInput) {
 
 export async function readPolicy() {
   try {
-    const cm = await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-secrets-policy`);
+    const cm = await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/atum-secrets-policy`);
     return JSON.parse(cm.data?.["policy.json"] || "{}");
   } catch {
     return { secrets: {}, providers: {} };
@@ -935,13 +935,13 @@ export async function setSecret(name, body) {
 
   await writeSecretValues(existing);
 
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-secrets-policy`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/configmaps/atum-secrets-policy`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       apiVersion: "v1",
       kind: "ConfigMap",
-      metadata: { name: "opencode-secrets-policy", namespace: NAMESPACE },
+      metadata: { name: "atum-secrets-policy", namespace: NAMESPACE },
       data: { "policy.json": JSON.stringify(policy) },
     }),
   });

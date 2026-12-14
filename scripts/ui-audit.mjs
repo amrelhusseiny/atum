@@ -25,7 +25,7 @@ try {
 const { chromium, devices } = playwright;
 
 const BASE = process.env.BASE || "http://127.0.0.1:18080";
-const USER = process.env.USER_NAME || "opencode";
+const USER = process.env.USER_NAME || "atum";
 const PASS = process.env.CONSOLE_PASSWORD || "";
 if (!PASS) {
   console.error("set CONSOLE_PASSWORD (./scripts/console-password.sh prints it)");
@@ -152,7 +152,7 @@ async function collect(page, label) {
   const stillLogin = await page.getByPlaceholder("password").isVisible();
   if (!stillLogin) note("error", "login:form", "submitted with empty fields");
 
-  await page.getByPlaceholder("opencode").fill(USER);
+  await page.getByPlaceholder("atum").fill(USER);
   await page.getByPlaceholder("password").fill(PASS);
   await page.getByRole("button", { name: /Sign in/ }).click();
   await page.getByRole("main").locator(".sheet").first().waitFor({ timeout: 15000 });
@@ -277,12 +277,12 @@ async function collect(page, label) {
     await page.waitForTimeout(300);
     const after = await page.evaluate(() => document.documentElement.classList.contains("dark"));
     if (before === after) note("error", "shell:theme", `a press did not change the theme (${label})`);
-    const kept = await page.evaluate(() => localStorage.getItem("oc-sandbox-theme"));
+    const kept = await page.evaluate(() => localStorage.getItem("atum-theme"));
     if (!kept) note("error", "shell:theme", "a pinned theme was not remembered");
     await collect(page, after ? "dark-instances" : "light-instances");
     await themeBtn.click();
     await page.waitForTimeout(250);
-    const back = await page.evaluate(() => localStorage.getItem("oc-sandbox-theme"));
+    const back = await page.evaluate(() => localStorage.getItem("atum-theme"));
     if (back !== null) note("error", "shell:theme", `a second press did not return to the system (${back})`);
   }
 
@@ -296,7 +296,7 @@ async function collect(page, label) {
   });
   const fresh = await clean.newPage();
   await fresh.goto(BASE, { waitUntil: "networkidle" });
-  const freshStored = await fresh.evaluate(() => localStorage.getItem("oc-sandbox-theme"));
+  const freshStored = await fresh.evaluate(() => localStorage.getItem("atum-theme"));
   const freshDark = await fresh.evaluate(() => document.documentElement.classList.contains("dark"));
   if (freshStored !== null) {
     note("error", "shell:theme", `a fresh console stored a choice (${freshStored}) instead of following the system`);

@@ -12,7 +12,7 @@ sequenceDiagram
 
   B->>C: POST /api/instances/NAME/terminal {cols, rows}
   Note over C: session, capability instances:shell,<br/>and the instance must be awake
-  C->>K: GET Secret opencode-NAME-auth
+  C->>K: GET Secret atum-NAME-auth
   K-->>C: instance password
   C->>AG: POST /api/pty {directory: "/workspace"}<br/>Authorization: Basic
   AG-->>C: pty id

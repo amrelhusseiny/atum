@@ -13,8 +13,8 @@ deleted when ssh exits. Nothing long-lived is written down, and the instance
 trusts the CA rather than a key:
 
 ```bash
-./oc ssh demo                    # certificate, connect, clean up
-./oc ssh demo ls -la /workspace  # a command, and out
+./atum ssh demo                    # certificate, connect, clean up
+./atum ssh demo ls -la /workspace  # a command, and out
 ```
 
 **The static key**, for `~/.ssh/config`, scp and editors. The card's
@@ -22,7 +22,7 @@ trusts the CA rather than a key:
 credential for one disposable container and it lands in your Downloads folder:
 
 ```bash
-ssh -i opencode-demo.key -p <sshPort> root@<your-domain>
+ssh -i atum-demo.key -p <sshPort> root@<your-domain>
 ```
 
 The **Connect** script is the convenient form of the static key: it writes the
@@ -54,8 +54,8 @@ what ssh is for.
 Or run a task inside the container:
 
 ```bash
-kubectl -n opencode-sandbox exec deploy/opencode-<name> -- opencode run "your prompt"
-kubectl -n opencode-sandbox exec deploy/opencode-<name> -- opencode models
+kubectl -n atum exec deploy/atum-<name> -- opencode run "your prompt"
+kubectl -n atum exec deploy/atum-<name> -- opencode models
 ```
 
 The web UI has a real terminal built in (the server advertises

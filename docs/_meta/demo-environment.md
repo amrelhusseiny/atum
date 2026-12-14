@@ -14,11 +14,11 @@ deployment.
 | Host | a machine with Docker Engine and Compose v2, 4 CPU / 8 GB / 20 GB free |
 | Cluster | k3d, one server, no agents, published on **80** and **443** by the installer's k3d path; the capture host must have both free |
 | Install | `./install.sh --backend docker --domain localhost --console-password <fixture> --yes` |
-| Namespace | `opencode-sandbox` |
-| Teardown | `k3d cluster delete opencode` |
+| Namespace | `atum` |
+| Teardown | `k3d cluster delete atum` |
 
 The capture script refuses to run against any kube-context other than
-`k3d-opencode`, and refuses if a namespace other than the fixture namespace
+`k3d-atum`, and refuses if a namespace other than the fixture namespace
 would be touched.
 
 ## Synthetic data
@@ -38,7 +38,7 @@ would be touched.
 
 The capture script fails the run if:
 
-- the DOM contains `oc_`, `sk-`, `ghp_`, `xoxb-`, or an email address;
+- the DOM contains `atum_`, `sk-`, `ghp_`, `xoxb-`, or an email address;
 - a screenshot is larger than the budget or missing alt text;
 - a page logs a console error;
 - a requested view is not present (a missing feature is reported, never staged);

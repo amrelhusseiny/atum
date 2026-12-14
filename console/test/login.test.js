@@ -23,7 +23,7 @@ test("a correct login sets a signed session cookie and audits", () => {
   const { result, audit } = attempt({ body: { username: USER, password: PASSWORD } });
   assert.equal(result.status, 200);
   assert.deepEqual(result.body, { ok: true });
-  assert.match(result.cookie, /oc_session=/);
+  assert.match(result.cookie, /atum_session=/);
   assert.match(result.cookie, /HttpOnly/);
   assert.deepEqual(audit, ["auth.login"]);
   const value = decodeURIComponent(result.cookie.split(";")[0].split("=")[1]);

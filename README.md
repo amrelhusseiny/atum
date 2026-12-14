@@ -188,7 +188,7 @@ and `make eval` (against a deployment you can reach). Read
 MIT licensed — see [LICENSE](LICENSE). Third-party notices are in
 [THIRD-PARTY.md](THIRD-PARTY.md).
 
-**Affiliation.** OpenCode Sandbox is an independent project. It is not
+**Affiliation.** Atum is an independent project. It is not
 affiliated with, endorsed by, or sponsored by the OpenCode project or its
 maintainers. “OpenCode” refers to the upstream software this sandbox runs; all
 trademarks remain with their owners.

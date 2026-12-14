@@ -454,7 +454,7 @@ code{background:#f3f3f3;padding:.1rem .3rem}a{color:#00704a}</style></head><body
           .filter((s) => SCOPES.includes(s));
         if (!scopes.length) return json(res, 400, { error: `scopes must be ${SCOPES.join(" or ")}` });
         const ttl = Math.min(Math.max(Number(body.ttlSeconds) || 0, 0), 30 * 24 * 60 * 60);
-        const token = `oc_${randomBytes(24).toString("hex")}`;
+        const token = `atum_${randomBytes(24).toString("hex")}`;
         tokens[name] = {
           hash: hashToken(token),
           scopes,

@@ -10,9 +10,9 @@ guessing at the last:
 | Layer | Check | A healthy answer |
 |---|---|---|
 | DNS and ingress | `curl -sS -o /dev/null -w '%{http_code}\n' http://console.<domain>/healthz` | `200` |
-| Console | `kubectl -n opencode-sandbox get deploy,po` | console `1/1`, pod `Running` |
-| Instance | `oc list` and the Instances page | `ready`, or a visible reason |
-| App in the instance | `oc ports <name>` and the app URL | the app answers |
+| Console | `kubectl -n atum get deploy,po` | console `1/1`, pod `Running` |
+| Instance | `atum list` and the Instances page | `ready`, or a visible reason |
+| App in the instance | `atum ports <name>` and the app URL | the app answers |
 
 `/healthz` is public and answers `200` as soon as the process can serve;
 `/livez` is liveness only. A `503` with `{"ok":false,"draining":true}` is a
@@ -21,8 +21,8 @@ console that is shutting down for a rollout, not a crash: wait for the new pod.
 The console's own log is the first place to look for anything it did:
 
 ```bash
-kubectl -n opencode-sandbox logs deploy/console -c console --tail=100
-kubectl -n opencode-sandbox get events --sort-by=.lastTimestamp | tail -20
+kubectl -n atum logs deploy/console -c console --tail=100
+kubectl -n atum get events --sort-by=.lastTimestamp | tail -20
 ```
 
 The commands here use the default `CONSOLE_NAME=console` and namespace. Take
@@ -34,8 +34,8 @@ both from `config.env`; `deploy/<name>` and `<name>-auth` change with it.
 |---|---|---|
 | `Could not resolve host` | the hostname is not the one in `config.env` | `grep '^BASE_DOMAIN=' config.env`; the Ingress host |
 | connection refused | nothing is publishing port 80/443 | the ingress controller, or the k3d load balancer on the Docker path |
-| `404` from the ingress | the Host header matches no Ingress rule | `kubectl -n opencode-sandbox get ingress console -o yaml` |
-| `502` or `503` with a running pod | the Service has no ready endpoint | `kubectl -n opencode-sandbox get endpoints console`; `rollout status` |
+| `404` from the ingress | the Host header matches no Ingress rule | `kubectl -n atum get ingress console -o yaml` |
+| `502` or `503` with a running pod | the Service has no ready endpoint | `kubectl -n atum get endpoints console`; `rollout status` |
 | a TLS warning | the console is on plain HTTP, or uses a private CA | `CONSOLE_TLS_SECRET`; `CURL_CA_BUNDLE` in the CLI |
 | the pod is `CrashLoopBackOff` | a startup failure | `kubectl describe pod`; `kubectl logs ... --previous` |
 
@@ -44,10 +44,10 @@ both from `config.env`; `deploy/<name>` and `<name>-auth` change with it.
 is usually the `ReadWriteOnce` memory PVC: the replacement pod is scheduled to
 another node and waits for a volume that is still attached to the old one.
 
-For a private CA, `oc` has no CA flag of its own; point curl at the certificate:
+For a private CA, `atum` has no CA flag of its own; point curl at the certificate:
 
 ```bash
-CURL_CA_BUNDLE=$HOME/.opencode-sandbox-ca.crt ./oc list
+CURL_CA_BUNDLE=$HOME/.atum-ca.crt ./atum list
 ```
 
 ## You cannot sign in
@@ -78,11 +78,11 @@ cannot be removed. If the user store is damaged, sign in with it and repair
 ## An instance never becomes ready
 
 The Instances page reports a state and a reason, not only a row of numbers:
-`starting`, `down`, `crashloop`, `degraded`, `asleep` or `ok`. `oc list` is
+`starting`, `down`, `crashloop`, `degraded`, `asleep` or `ok`. `atum list` is
 coarser — `ready`, `starting` or `asleep` — so ask for the diagnosis directly:
 
 ```bash
-./oc state | jq '.instances[] | select(.name == "demo") |
+./atum state | jq '.instances[] | select(.name == "demo") |
   {health, phase, readyReplicas, restarts, lastCrash, memoryUsed, memoryLimit}'
 ```
 
@@ -92,16 +92,16 @@ coarser — `ready`, `starting` or `asleep` — so ask for the diagnosis directl
 | `down` | no ready replica | `kubectl describe pod` and the events |
 | `crashloop` | the container restarts repeatedly | `kubectl logs ... --previous`; `lastCrash.reason` |
 | `degraded` | ready, but it crashed or restarted at least once | `lastCrash`; memory limit |
-| `asleep` | hibernated on purpose | `oc wake demo` |
+| `asleep` | hibernated on purpose | `atum wake demo` |
 
-`oc logs demo` returns the container's stdout/stderr — startup, crashes and
+`atum logs demo` returns the container's stdout/stderr — startup, crashes and
 server lines, not the prompt transcript.
 
 ### Pending
 
 ```bash
-kubectl -n opencode-sandbox describe pod -l app.kubernetes.io/instance=demo
-kubectl -n opencode-sandbox get pvc
+kubectl -n atum describe pod -l app.kubernetes.io/instance=demo
+kubectl -n atum get pvc
 ```
 
 - **A persistent instance with no default StorageClass** stays `Pending`. The
@@ -122,8 +122,8 @@ dies with it. There is no resize route: create a replacement with a larger
 `--memory`, and use `--persistent` if the workspace must survive.
 
 ```bash
-kubectl -n opencode-sandbox logs deploy/opencode-demo -c opencode --previous --tail=100
-kubectl -n opencode-sandbox logs deploy/opencode-demo -c broker --tail=100
+kubectl -n atum logs deploy/atum-demo -c opencode --previous --tail=100
+kubectl -n atum logs deploy/atum-demo -c broker --tail=100
 ```
 
 The `broker` container's log is where a refused provider request or a secret
@@ -149,7 +149,7 @@ it reports a timeout.
 |---|---|---|
 | `400 provider and model are required` | the call omitted one of them | `GET /api/v1/models`; for the quickstart free model use `opencode`/`big-pickle` |
 | `409 ... has no provider ...; it carries ...` | the instance does not carry that provider | use a carried provider, or create a new instance with it |
-| `401 a bearer token is required` | a session cookie or Basic auth was sent to `/api/v1` | send `Authorization: Bearer oc_...` |
+| `401 a bearer token is required` | a session cookie or Basic auth was sent to `/api/v1` | send `Authorization: Bearer atum_...` |
 | `403` with a capability | the token's role may not prompt | mint a token with role `agent` or `operator` |
 | `status: "timeout"` | the wait expired; the work may still be running | raise `timeoutSeconds` (max 3600) and read the transcript |
 | `status: "error"` with `finish` | the agent stopped with an error | read `error`, then the session's messages |
@@ -185,8 +185,8 @@ Nothing answering means the app is not listening on an address an Ingress can
 reach. Look inside the instance:
 
 ```bash
-oc logs demo | tail -20
-kubectl -n opencode-sandbox exec deploy/opencode-demo -c opencode -- netstat -tlnp
+atum logs demo | tail -20
+kubectl -n atum exec deploy/atum-demo -c opencode -- netstat -tlnp
 ```
 
 A fresh instance listens on **22** (sshd, when enabled), **4096** (the agent
@@ -199,8 +199,8 @@ usually means, and the fix is to listen on `0.0.0.0`:
 
 ```bash
 python3 -m http.server 4321 --bind 0.0.0.0
-./oc expose demo 4321 --name blog
-./oc ports demo
+./atum expose demo 4321 --name blog
+./atum ports demo
 ```
 
 A `404` instead of a `502` is a routing problem: the host is not the one the
@@ -209,7 +209,7 @@ the app's own routing (a base path or a dev server's host check), not the
 Ingress.
 
 The published ports live in a ClusterIP Service per instance
-(`opencode-demo-web`). ClusterIP is on purpose: a NodePort Service would put the
+(`atum-demo-web`). ClusterIP is on purpose: a NodePort Service would put the
 app on the node's address, outside the console's password. The platform's own
 ports — 22, 4096 and 8081 — cannot be published at all; the broker has no
 inbound authentication and can substitute secret values, so it must never be
@@ -219,15 +219,15 @@ reachable this way.
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| `oc ssh` says the instance is not running | it is hibernated or still starting | `oc list`; `oc wake` a persistent instance |
-| `Permission denied (publickey)` | the certificate endpoint is unavailable and the static key is not configured | `oc key demo`, then `ssh -i`; or use **Shell** |
+| `atum ssh` says the instance is not running | it is hibernated or still starting | `atum list`; `atum wake` a persistent instance |
+| `Permission denied (publickey)` | the certificate endpoint is unavailable and the static key is not configured | `atum key demo`, then `ssh -i`; or use **Shell** |
 | `Connection refused` on the SSH port | the instance was created with `ssh: false`, or sshd did not start | use **Shell**; SSH cannot be enabled after creation |
 | host key changed | the instance was re-created under the same name, or its SSH key Secret was replaced | `ssh-keygen -R '[code.demo.example.com]:31002'`, then reconnect |
 | the browser Shell stays blank | a blocked websocket/SSE path, or a role without `instances:shell` | sign in as operator; check the browser network panel and the console log |
 
-`oc ssh` asks the console for a ten-minute certificate; the private key lives in
+`atum ssh` asks the console for a ten-minute certificate; the private key lives in
 a temporary directory and is removed when ssh exits. The fallback is the static
-key from `oc key`, which is a long-lived credential for one disposable
+key from `atum key`, which is a long-lived credential for one disposable
 container. The console's **Shell** button does not need either: it relays the
 instance's own PTY over the console session.
 
@@ -279,7 +279,7 @@ seconds. Without metrics-server the console shows `0`, and nothing else breaks.
 Check:
 
 ```bash
-kubectl top pods -n opencode-sandbox
+kubectl top pods -n atum
 kubectl -n kube-system get deploy metrics-server
 ```
 
@@ -292,10 +292,10 @@ Both stores are files on the `<console>-memory` PVC (2Gi by default). An import
 also needs room in the console pod's `/tmp` for one decompressed copy.
 
 ```bash
-CONSOLE_NAME="${CONSOLE_NAME:-console}"
-kubectl -n opencode-sandbox get pvc "${CONSOLE_NAME}-memory"
-kubectl -n opencode-sandbox exec deploy/"${CONSOLE_NAME}" -c console -- \
-  df -h /var/lib/opencode-console /tmp
+CONSOLE_NAME="${CONSOLE_NAME:-atum-console}"
+kubectl -n atum get pvc "${CONSOLE_NAME}-memory"
+kubectl -n atum exec deploy/"${CONSOLE_NAME}" -c console -- \
+  df -h /var/lib/atum-console /tmp
 ```
 
 Export the store, then enlarge the PVC if the StorageClass allows expansion, or
@@ -307,16 +307,16 @@ reclaim space; export, restore what you need, and keep the snapshot.
 An instance upgrade that does not become ready within 60 seconds (the default;
 the API accepts up to 300) is put back on the previous version and the request
 fails with `502 upgrade_failed`. Check
-`oc versions`, then read the pod log for why the new version could not start:
+`atum versions`, then read the pod log for why the new version could not start:
 
 ```bash
-./oc versions
-./oc logs demo | tail -100
-kubectl -n opencode-sandbox rollout status deploy/opencode-demo --timeout=60s
+./atum versions
+./atum logs demo | tail -100
+kubectl -n atum rollout status deploy/atum-demo --timeout=60s
 ```
 
 If the automatic restore also failed, the command says so. Put it back
-explicitly with `./oc upgrade demo <previous-version>`; a downgrade is allowed
+explicitly with `./atum upgrade demo <previous-version>`; a downgrade is allowed
 and is the rollback path. A hibernated instance is refused with `409`; wake it
 first. A disposable instance's workspace is in its pod, so an upgrade that
 replaces the pod is not a way to preserve files.
@@ -332,18 +332,18 @@ snapshot.
 
 ```bash
 # console
-kubectl -n opencode-sandbox get deploy,po,svc,ingress,pvc
-kubectl -n opencode-sandbox logs deploy/console -c console --tail=200
-kubectl -n opencode-sandbox describe deploy/console
+kubectl -n atum get deploy,po,svc,ingress,pvc
+kubectl -n atum logs deploy/console -c console --tail=200
+kubectl -n atum describe deploy/console
 
 # one instance
-kubectl -n opencode-sandbox describe pod -l app.kubernetes.io/instance=demo
-kubectl -n opencode-sandbox logs deploy/opencode-demo -c opencode --tail=200
-kubectl -n opencode-sandbox logs deploy/opencode-demo -c broker --tail=200
+kubectl -n atum describe pod -l app.kubernetes.io/instance=demo
+kubectl -n atum logs deploy/atum-demo -c opencode --tail=200
+kubectl -n atum logs deploy/atum-demo -c broker --tail=200
 
 # the console's answer
-./oc state
-./oc versions
+./atum state
+./atum versions
 curl -s http://console.<domain>/healthz
 ```
 

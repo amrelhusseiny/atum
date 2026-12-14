@@ -27,7 +27,7 @@ Sign in and receive a session cookie
 
 ```json
 {
-  "username": "opencode",
+  "username": "atum",
   "password": "correct horse battery staple"
 }
 ```

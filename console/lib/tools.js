@@ -1,6 +1,6 @@
 // tools.js - the console's operations, as MCP tools.
 //
-// One definition, two transports: mcp/console-mcp.mjs speaks JSON-RPC over
+// One definition, two transports: mcp/atum-mcp.mjs speaks JSON-RPC over
 // stdio for a local client, and lib/mcp.js serves POST /mcp to a remote one.
 // Both read this list, so a tool cannot mean one thing on one transport and
 // another on the other.

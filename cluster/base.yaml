@@ -4,10 +4,10 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: opencode-bin-cache
+  name: atum-bin-cache
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 spec:
   accessModes:
     - ReadWriteOnce
@@ -20,10 +20,10 @@ spec:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: opencode-installer
+  name: atum-installer
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 data:
   install.mjs: |
 {{INSTALL_MJS}}
@@ -32,15 +32,15 @@ data:
 ---
 # The secret broker code, mounted into every new instance pod. The name is
 # versioned so a running pod keeps the code it started with; the old
-# opencode-broker ConfigMap is left in place for the instances that predate
+# atum-broker ConfigMap is left in place for the instances that predate
 # loopback binding and the provider proxy.
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: opencode-broker-v2
+  name: atum-broker-v2
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 data:
   broker.js: |
 {{BROKER_JS}}
@@ -49,10 +49,10 @@ data:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: opencode-tools
+  name: atum-tools
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 data:
   expose.mjs: |
 {{EXPOSE_MJS}}
@@ -67,42 +67,42 @@ data:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: opencode-broker
+  name: atum-broker
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: opencode-broker
+  name: atum-broker
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
-    resourceNames: ["opencode-secrets"]
+    resourceNames: ["atum-secrets"]
     verbs: ["get"]
   - apiGroups: [""]
     resources: ["configmaps"]
-    resourceNames: ["opencode-secrets-policy"]
+    resourceNames: ["atum-secrets-policy"]
     verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: opencode-broker
+  name: atum-broker
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: opencode-broker
+  name: atum-broker
 subjects:
   - kind: ServiceAccount
-    name: opencode-broker
+    name: atum-broker
     namespace: {{NAMESPACE}}
 ---
 # The sshd configuration for the instances. Key only: the password is never
@@ -110,10 +110,10 @@ subjects:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: opencode-sshd
+  name: atum-sshd
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 data:
   sshd_config: |
     Port 22
@@ -124,7 +124,7 @@ data:
     PubkeyAuthentication yes
     AuthorizedKeysFile /root/.ssh/authorized_keys
     # A certificate signed by the console's CA is enough on its own.
-    TrustedUserCAKeys /etc/opencode-ssh-ca/ca.pub
+    TrustedUserCAKeys /etc/atum-ssh-ca/ca.pub
     AllowUsers root
     PrintMotd no
     LogLevel INFO
@@ -140,14 +140,14 @@ data:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: opencode-egress
+  name: atum-egress
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: opencode
+      app.kubernetes.io/name: atum-sandbox
   policyTypes:
     - Egress
   egress:
@@ -179,7 +179,7 @@ spec:
             matchLabels:
               # The literal label on the console's pod template (see
               # cluster/console.yaml). It is not templated, so neither is this.
-              app.kubernetes.io/name: opencode-console
+              app.kubernetes.io/name: atum-console
       ports:
         - protocol: TCP
           port: 8080
@@ -205,10 +205,10 @@ spec:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: opencode-template
+  name: atum-template
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
+    app.kubernetes.io/part-of: atum
 data:
   manifests.yaml: |
 {{INSTANCE_TEMPLATE}}
@@ -218,7 +218,7 @@ data:
 # apiVersion: v1
 # kind: Secret
 # metadata:
-#   name: opencode-secrets
+#   name: atum-secrets
 #   namespace: {{NAMESPACE}}
 # type: Opaque
 # stringData: {}
@@ -229,7 +229,7 @@ data:
 # apiVersion: v1
 # kind: ConfigMap
 # metadata:
-#   name: opencode-secrets-policy
+#   name: atum-secrets-policy
 #   namespace: {{NAMESPACE}}
 # data:
 #   policy.json: |
@@ -240,7 +240,7 @@ data:
 # apiVersion: v1
 # kind: ConfigMap
 # metadata:
-#   name: opencode-secrets-available
+#   name: atum-secrets-available
 #   namespace: {{NAMESPACE}}
 # data:
 #   available-secrets.txt: ""

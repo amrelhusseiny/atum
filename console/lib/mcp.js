@@ -264,7 +264,7 @@ export function createMcp(ctx) {
           null,
           INVALID_REQUEST,
           "a bearer token is required",
-          { "www-authenticate": 'Bearer realm="opencode-sandbox"' },
+          { "www-authenticate": 'Bearer realm="atum"' },
         );
       }
 

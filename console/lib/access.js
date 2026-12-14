@@ -320,7 +320,7 @@ export function instanceOf(path) {
  * The name a path addresses, when that name is not a valid DNS label.
  *
  * Every per-instance route uses the name in a Kubernetes path and in a cluster
- * URL. A percent-encoded `/`, `@` or `#` can otherwise turn `opencode-<name>`
+ * URL. A percent-encoded `/`, `@` or `#` can otherwise turn `atum-<name>`
  * into a different path or host. The router refuses the request before any of
  * those calls are made; a `null` answer means the name is safe (or absent).
  */

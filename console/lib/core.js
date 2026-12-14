@@ -12,7 +12,7 @@ export const PORT = parseInt(process.env.PORT || "8080", 10);
 // changed, and a control plane's log should be quiet unless asked. Set
 // ACCESS_LOG=1 when an operator needs to see traffic.
 export const ACCESS_LOG = process.env.ACCESS_LOG === "1";
-export const NAMESPACE = process.env.NAMESPACE || "opencode";
+export const NAMESPACE = process.env.NAMESPACE || "atum";
 export const BASE_DOMAIN = process.env.BASE_DOMAIN || "";
 export const INGRESS_CLASS = process.env.INGRESS_CLASS || "";
 // What the instances run. The stock node image installs sshd and tmux at
@@ -20,15 +20,15 @@ export const INGRESS_CLASS = process.env.INGRESS_CLASS || "";
 export const INSTANCE_IMAGE = process.env.INSTANCE_IMAGE || "";
 export const NODE_IMAGE = process.env.NODE_IMAGE || "node:26.13.0-alpine";
 export const NPM_REGISTRY = process.env.NPM_REGISTRY || "https://registry.npmjs.org";
-export const CACHE_PVC = process.env.CACHE_PVC || "opencode-bin-cache";
+export const CACHE_PVC = process.env.CACHE_PVC || "atum-bin-cache";
 export const STORAGE_CLASS = process.env.STORAGE_CLASS || "";
-export const CONSOLE_SERVICE = process.env.OC_CONSOLE_SERVICE || "console";
-export const EXPOSE = process.env.OPENCODE_EXPOSE || "false";
+export const CONSOLE_SERVICE = process.env.ATUM_CONSOLE_SERVICE || "atum-console";
+export const EXPOSE = process.env.ATUM_EXPOSE || "false";
 export const CONSOLE_PASSWORD = process.env.CONSOLE_PASSWORD || "";
-export const CONSOLE_USER = process.env.CONSOLE_USER || "opencode";
+export const CONSOLE_USER = process.env.CONSOLE_USER || "atum";
 export const CONSOLE_VERSION = process.env.CONSOLE_VERSION || "";
 export const TOKEN_FILE = process.env.TOKEN_FILE || "/var/run/secrets/kubernetes.io/serviceaccount/token";
-export const TEMPLATE_FILE = process.env.TEMPLATE_FILE || "/etc/opencode-template/manifests.yaml";
+export const TEMPLATE_FILE = process.env.TEMPLATE_FILE || "/etc/atum-template/manifests.yaml";
 export const PUBLIC_DIR = process.env.PUBLIC_DIR || "/app/public";
 
 export const K8S_HOST = process.env.KUBERNETES_SERVICE_HOST || "";
@@ -38,10 +38,10 @@ export const SSH_USER = process.env.SSH_USER || "";
 // The pages of the apps are served on a host of their own, so a page in the
 // browser panel has a real origin and cannot reach the console's own api.
 // The console's host is the only one that may frame them.
-export const CONSOLE_HOST = process.env.OC_CONSOLE_HOST || "";
+export const CONSOLE_HOST = process.env.ATUM_CONSOLE_HOST || "";
 // What the ingress actually serves. Kept separate from the host so the api
 // reference and the links it hands out say https when there is a certificate.
-export const CONSOLE_SCHEME = process.env.OC_CONSOLE_SCHEME === "https" ? "https" : "http";
+export const CONSOLE_SCHEME = process.env.ATUM_CONSOLE_SCHEME === "https" ? "https" : "http";
 
 // --- the instance runtime --------------------------------------------------
 // Every instance is an OpenCode server. There is no terminal-harness branch.
@@ -126,11 +126,11 @@ export async function chooseNodePort(taken = []) {
 }
 
 export async function getDeployment(name) {
-  return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`);
+  return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`);
 }
 
 export function webServiceName(name) {
-  return `opencode-${name}-web`;
+  return `atum-${name}-web`;
 }
 
 // The largest body the console will accept. Nothing it accepts is close to
@@ -193,7 +193,7 @@ export function send(res, status, body, headers = {}) {
 // A record is an object, not a line, because the page has to filter and group
 // it. The line in the pod log stays flat and greppable.
 export const AUDIT_LIMIT = 500;
-export const AUDIT_SECRET = "opencode-audit";
+export const AUDIT_SECRET = "atum-audit";
 
 export const auditLog = [];
 
@@ -313,13 +313,13 @@ export async function latestVersion() {
 // Every version seeded on the node, oldest first.
 //
 // The Job's TARGET_VERSION is the record, not its name: a Job is named
-// `opencode-cache-2-1-2b` for a version 2.1.2, because Kubernetes appends a
+// `atum-cache-2-1-2b` for a version 2.1.2, because Kubernetes appends a
 // suffix and older seeders truncated differently. Parsing the name lost most
 // versions - it reported two of six - so the env var is read instead, with the
 // name kept only as a fallback for a Job that predates it.
 export async function cachedVersions() {
   const jobs = await k8s(
-    `/apis/batch/v1/namespaces/${NAMESPACE}/jobs?labelSelector=app.kubernetes.io/part-of%3Dopencode`,
+    `/apis/batch/v1/namespaces/${NAMESPACE}/jobs?labelSelector=app.kubernetes.io/part-of%3Datum`,
   ).catch(() => null);
 
   const versions = [];
@@ -344,10 +344,10 @@ export async function cachedVersions() {
   return versions;
 }
 
-// `opencode-cache-2-1-2b` -> "2.1.2". Only a fallback: the last segment may
+// `atum-cache-2-1-2b` -> "2.1.2". Only a fallback: the last segment may
 // carry a suffix that is not part of the version, so this guesses.
 function versionFromJobName(name) {
-  const raw = String(name || "").replace(/^opencode-cache-/, "");
+  const raw = String(name || "").replace(/^atum-cache-/, "");
   if (!raw) return "";
   const parts = raw.split("-");
   if (parts.length < 2) return "";
@@ -369,20 +369,20 @@ export async function newestCachedVersion() {
 // installer refuses to prune those, or an old instance cannot start again.
 export function cacheSeedJob(version, protect = []) {
   const protectedVersions = [...new Set([version, ...protect].filter(Boolean))];
-  const jobName = `opencode-cache-${version.replace(/\./g, "-")}`;
+  const jobName = `atum-cache-${version.replace(/\./g, "-")}`;
   const jobManifest = {
     apiVersion: "batch/v1",
     kind: "Job",
     metadata: {
       name: jobName,
       namespace: NAMESPACE,
-      labels: { "app.kubernetes.io/part-of": "opencode" },
+      labels: { "app.kubernetes.io/part-of": "atum" },
     },
     spec: {
       backoffLimit: 3,
       ttlSecondsAfterFinished: 604800,
       template: {
-        metadata: { labels: { "app.kubernetes.io/part-of": "opencode" } },
+        metadata: { labels: { "app.kubernetes.io/part-of": "atum" } },
         spec: {
           restartPolicy: "OnFailure",
           securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 },
@@ -408,7 +408,7 @@ export function cacheSeedJob(version, protect = []) {
           ],
           volumes: [
             { name: "cache", persistentVolumeClaim: { claimName: CACHE_PVC } },
-            { name: "code", configMap: { name: "opencode-installer", defaultMode: 0o444 } },
+            { name: "code", configMap: { name: "atum-installer", defaultMode: 0o444 } },
           ],
         },
       },

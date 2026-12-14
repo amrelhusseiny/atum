@@ -6,7 +6,7 @@ flowchart TB
   subgraph CLIENTS["Clients"]
     direction LR
     B["Browser<br/>console UI"]:::ext
-    CLI["oc CLI and scripts"]:::ext
+    CLI["atum CLI and scripts"]:::ext
     MCPC["MCP client"]:::ext
   end
 
@@ -21,12 +21,12 @@ flowchart TB
       LIFE["Provisioner<br/>create, upgrade, sleep, destroy"]:::mgmt
       SEC["Secret and policy store<br/>values never returned"]:::sec
       MEM["Memory and archive<br/>SQLite on PVC (unreleased)"]:::unreleased
-      AUD["Audit ring<br/>Secret opencode-audit"]:::sec
+      AUD["Audit ring<br/>Secret atum-audit"]:::sec
     end
 
     API["Kubernetes API"]:::infra
     SEED["Cache seeder Job"]:::mgmt
-    CACHE[("opencode-bin-cache PVC")]:::store
+    CACHE[("atum-bin-cache PVC")]:::store
 
     subgraph EP["Execution plane - one sandbox pod"]
       direction LR

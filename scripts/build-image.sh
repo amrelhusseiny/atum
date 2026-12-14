@@ -2,7 +2,7 @@
 #
 # build-image.sh - build and push the optional instance image.
 #
-#   ./scripts/build-image.sh ghcr.io/you/opencode-instance:1
+#   ./scripts/build-image.sh ghcr.io/you/atum-instance:1
 #
 # The image is node + sshd + tmux + socat, so an instance starts without
 # `apk add`. It is optional: set INSTANCE_IMAGE in config.env to use it, and
@@ -32,7 +32,7 @@ case "$(uname -m)" in
   *)              PLATFORM="" ;;
 esac
 
-ARGS=(build --pull --build-arg "NODE_IMAGE=${NODE_IMAGE}" -f opencode/Dockerfile.instance -t "${TAG}")
+ARGS=(build --pull --build-arg "NODE_IMAGE=${NODE_IMAGE}" -f instance/Dockerfile.instance -t "${TAG}")
 [[ -n "${PLATFORM}" ]] && ARGS+=(--platform "${PLATFORM}")
 
 echo "==> building ${TAG}${PLATFORM:+ (${PLATFORM})} from ${NODE_IMAGE}"

@@ -11,10 +11,10 @@ flowchart LR
 
   subgraph NODE["Node-local volumes - default StorageClass"]
     direction TB
-    CACHE[("PVC opencode-bin-cache<br/>2Gi RWO<br/>version/bin/opencode")]:::store
+    CACHE[("PVC atum-bin-cache<br/>2Gi RWO<br/>version/bin/opencode")]:::store
     MEM[("PVC console-memory<br/>2Gi RWO<br/>rag.db, sessions.db")]:::store
-    DATA[("PVC opencode-name-data<br/>2Gi RWO<br/>/home/node/.local/share")]:::store
-    WS[("PVC opencode-name-workspace<br/>8Gi RWO<br/>/workspace")]:::store
+    DATA[("PVC atum-name-data<br/>2Gi RWO<br/>/home/node/.local/share")]:::store
+    WS[("PVC atum-name-workspace<br/>8Gi RWO<br/>/workspace")]:::store
     EMPTY[("emptyDir<br/>workspace 2Gi, data,<br/>config, cache, state, tmp")]:::store
   end
 

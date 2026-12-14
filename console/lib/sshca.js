@@ -61,7 +61,7 @@ export function newCa() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   return {
     privateKey: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
-    publicKey: publicLine(publicKey, "opencode-sandbox-ca"),
+    publicKey: publicLine(publicKey, "atum-ca"),
   };
 }
 

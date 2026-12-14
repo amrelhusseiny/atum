@@ -109,7 +109,7 @@ sessions  disposable / persistent`}
           </Pre>
           <p>
             It is live in a few seconds. The password is shown on the card and stored nowhere
-            else — copy it, or read it again with <Code>oc password demo</Code>.
+            else — copy it, or read it again with <Code>atum password demo</Code>.
           </p>
         </Section>
 
@@ -176,9 +176,9 @@ api.demo.${d}       another app, port 8080`}
             the same name re-points that host. One container, as many apps as you want.
           </p>
           <p className="text-ink pt-1">From the console or the CLI:</p>
-          <Pre>{`oc expose demo 4321 --name blog
-oc ports demo
-oc unexpose demo 4321`}</Pre>
+          <Pre>{`atum expose demo 4321 --name blog
+atum ports demo
+atum unexpose demo 4321`}</Pre>
           <p className="text-ink pt-1">From inside the container, by the agent itself:</p>
           <Pre>{`curl -s -X POST -H "authorization: Bearer $PUBLISH_TOKEN" \\
      -H 'content-type: application/json' \\
@@ -447,7 +447,7 @@ oc unexpose demo 4321`}</Pre>
             shells close — but if the new version will not start, the old one is put back and the
             page says so, rather than leaving a working instance down. Work survives on a persistent
             instance; on a disposable one it does not, because it never did. The CLI is{" "}
-            <Code>oc upgrade demo</Code>.
+            <Code>atum upgrade demo</Code>.
           </p>
           <p>
             Each instance shows a <span className="text-ink">health</span> state rather than just
@@ -475,29 +475,29 @@ oc unexpose demo 4321`}</Pre>
 
         <Section n="10" title="The command line" wide>
           <p>
-            The same API, from a terminal. <Code>oc</Code> reads the console's address and
+            The same API, from a terminal. <Code>atum</Code> reads the console's address and
             password from the repository's <Code>config.env</Code>.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1.5">
-            <Pre>{`oc list                 the instances
-oc state                everything, as json
-oc create demo --model opencode/big-pickle \\
+            <Pre>{`atum list                 the instances
+atum state                everything, as json
+atum create demo --model opencode/big-pickle \\
             --memory 4Gi
-oc open demo            open, signed in
-oc password demo
-oc ssh demo            the ssh command
-oc key demo            the private key`}</Pre>
-            <Pre>{`oc logs demo
-oc restart demo
-oc hibernate demo       stop the pod, keep the volumes
-oc wake demo
-oc versions             the OpenCode builds on the node
-oc upgrade demo         move to the newest build
-oc destroy demo
-oc ports demo
-oc expose demo 4321 --name blog
-oc unexpose demo 4321
-oc secrets              the names and their policy`}</Pre>
+atum open demo            open, signed in
+atum password demo
+atum ssh demo            the ssh command
+atum key demo            the private key`}</Pre>
+            <Pre>{`atum logs demo
+atum restart demo
+atum hibernate demo       stop the pod, keep the volumes
+atum wake demo
+atum versions             the OpenCode builds on the node
+atum upgrade demo         move to the newest build
+atum destroy demo
+atum ports demo
+atum expose demo 4321 --name blog
+atum unexpose demo 4321
+atum secrets              the names and their policy`}</Pre>
           </div>
         </Section>
 
@@ -514,7 +514,7 @@ oc secrets              the names and their policy`}</Pre>
             </Row>
             <Row term="ssh">
               <Code>Connect</Code> issues a certificate valid for ten minutes —{" "}
-              <Code>oc ssh &lt;name&gt;</Code> uses it and cleans up. The static key is offered
+              <Code>atum ssh &lt;name&gt;</Code> uses it and cleans up. The static key is offered
               too, for <Code>~/.ssh/config</Code> and scp, with a warning: it is long-lived and
               lands in your Downloads
             </Row>
@@ -550,7 +550,7 @@ oc secrets              the names and their policy`}</Pre>
               <Code>/api/v1/openapi.json</Code>
             </Row>
             <Row term="namespace">
-              <span className="font-mono text-[12px] text-ink">{namespace || "opencode-sandbox"}</span>
+              <span className="font-mono text-[12px] text-ink">{namespace || "atum"}</span>
               <span className="text-muted"> — where the console and its instances run</span>
             </Row>
             <Row term="engine">

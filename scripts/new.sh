@@ -5,14 +5,14 @@
 #   ./scripts/new.sh demo
 #   ./scripts/new.sh demo --model deepseek/deepseek-v4-flash --provider commandcode
 #
-# A wrapper around `oc create`: the console owns creation now, so there is one
+# A wrapper around `atum create`: the console owns creation now, so there is one
 # code path, the same one the UI uses. Nothing is rendered to disk and no
 # password is written anywhere but the instance's Secret.
 #
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-OC="${SCRIPT_DIR}/../oc"
+OC="${SCRIPT_DIR}/../atum"
 
 usage() {
   cat <<EOF

@@ -13,7 +13,7 @@ implemented on `main` and not in a tagged release.*
 
 ## Back up the memory store
 
-The store is one file: `/var/lib/opencode-console/rag.db` on the
+The store is one file: `/var/lib/atum-console/rag.db` on the
 `<console>-memory` PVC. The Memory tab's **Backup** block (admin only) exports a
 consistent snapshot — `VACUUM INTO`, not a copy of a live WAL file — as
 `rag-<stamp>.db.gz`, and imports one back. `merge` adds ids the store does not
@@ -52,7 +52,7 @@ the pod's `/tmp` is enough for an import.
 ## Move a console to another cluster
 
 Both stores are files on the `<console>-memory` PVC:
-`/var/lib/opencode-console/rag.db` and `sessions.db`. Move them with the
+`/var/lib/atum-console/rag.db` and `sessions.db`. Move them with the
 **Backup** block — **Export** on the old console, **Import** on the new one —
 or stop the console and copy the files (`VACUUM INTO` if it must stay up).
 Copying into the new PVC before its first start also works.
@@ -70,37 +70,37 @@ rebuilt from the same tag, plus these namespace objects, is:
 | Object | Holds | If lost |
 |---|---|---|
 | `<console>-auth` Secret | the break-glass username and password | `console-password.sh` can set a new one; break-glass sessions end, while stored users' sessions are signed separately and survive |
-| `opencode-users` Secret | every user, role, password hash and disabled flag | recreate people; the break-glass account still works |
-| `opencode-api-tokens` Secret | token hashes, roles, allowlists, expiry, last use | every token stops working; mint new ones |
-| `opencode-secrets` Secret | provider keys and named secret values | providers answer `404 has no usable secret`; re-enter every key |
-| `opencode-secrets-policy` ConfigMap | which hosts each secret may be sent to | the policy is lost; rewrite the allowlists |
-| `opencode-secrets-available` ConfigMap | the secret **names** an instance may see | regenerated from the store on the next write |
-| `opencode-audit` Secret | the recent audit trail | history before the backup is gone |
-| `opencode-ssh-ca` Secret | the CA that signs short-lived SSH certificates | a new CA; existing `known_hosts` entries and certificates stop matching |
-| `opencode-ssh-config` ConfigMap | the generated `ssh-config` aliases | regenerated on the next instance create or destroy |
+| `atum-users` Secret | every user, role, password hash and disabled flag | recreate people; the break-glass account still works |
+| `atum-api-tokens` Secret | token hashes, roles, allowlists, expiry, last use | every token stops working; mint new ones |
+| `atum-secrets` Secret | provider keys and named secret values | providers answer `404 has no usable secret`; re-enter every key |
+| `atum-secrets-policy` ConfigMap | which hosts each secret may be sent to | the policy is lost; rewrite the allowlists |
+| `atum-secrets-available` ConfigMap | the secret **names** an instance may see | regenerated from the store on the next write |
+| `atum-audit` Secret | the recent audit trail | history before the backup is gone |
+| `atum-ssh-ca` Secret | the CA that signs short-lived SSH certificates | a new CA; existing `known_hosts` entries and certificates stop matching |
+| `atum-ssh-config` ConfigMap | the generated `ssh-config` aliases | regenerated on the next instance create or destroy |
 | the Secret named by `CONSOLE_TLS_SECRET` | the console's TLS certificate, when one is configured | reissue or reinstall it |
 | `rag.db`, `sessions.db` on `<console>-memory` PVC | memory and the session archive | use the export/import above |
-| `opencode-<name>-{auth,ssh,token}` Secrets, `-config` ConfigMap | one instance's password, SSH key pair, publish token and model config | recreate the instance |
-| `opencode-<name>-data`, `opencode-<name>-workspace` PVCs | a persistent instance's sessions and files | the work is gone |
+| `atum-<name>-{auth,ssh,token}` Secrets, `-config` ConfigMap | one instance's password, SSH key pair, publish token and model config | recreate the instance |
+| `atum-<name>-data`, `atum-<name>-workspace` PVCs | a persistent instance's sessions and files | the work is gone |
 
 Generated Deployments, Services, Ingresses and node ports are not worth backing
 up: they are produced by a create call, and recreating an instance regenerates
-them with fresh node ports. A backup file of `opencode-secrets`,
-`opencode-api-tokens` or `<console>-auth` is itself a credential; encrypt it and
+them with fresh node ports. A backup file of `atum-secrets`,
+`atum-api-tokens` or `<console>-auth` is itself a credential; encrypt it and
 store it like the cluster's Secret store.
 
 Take the control-plane objects with kubectl:
 
 ```bash
 # CONSOLE_NAME comes from config.env; the default is "console".
-CONSOLE_NAME="${CONSOLE_NAME:-console}"
+CONSOLE_NAME="${CONSOLE_NAME:-atum-console}"
 mkdir -p backup
-kubectl -n opencode-sandbox get secret \
-  "${CONSOLE_NAME}-auth" opencode-users opencode-api-tokens opencode-secrets \
-  opencode-audit opencode-ssh-ca \
+kubectl -n atum get secret \
+  "${CONSOLE_NAME}-auth" atum-users atum-api-tokens atum-secrets \
+  atum-audit atum-ssh-ca \
   -o yaml > backup/secrets.yaml
-kubectl -n opencode-sandbox get configmap \
-  opencode-secrets-policy opencode-secrets-available opencode-ssh-config \
+kubectl -n atum get configmap \
+  atum-secrets-policy atum-secrets-available atum-ssh-config \
   -o yaml > backup/configmaps.yaml
 chmod 600 backup/*.yaml
 ```
@@ -137,7 +137,7 @@ checked before the next depends on it:
    its PVCs have the names your snapshot expects; create it with `--persistent`
    and the same model, then restore the workspace/data snapshot into the running
    pod. A disposable instance has no volume to restore.
-5. **Verify** a login, `oc list`, one prompt, one memory search, one history
+5. **Verify** a login, `atum list`, one prompt, one memory search, one history
    search and one published port before handing it back.
 
 After a restore, decide which restored credentials should still be valid. Old

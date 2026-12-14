@@ -17,7 +17,7 @@ role, are in the [MCP tool reference](../reference/mcp-tools.md).
 
 ```json
 { "mcpServers": {
-    "sandbox": { "command": "/path/to/opencode-sandbox/scripts/mcp.sh" }
+    "sandbox": { "command": "/path/to/atum/scripts/mcp.sh" }
 } }
 ```
 
@@ -46,7 +46,7 @@ or destroy), then point the client at the URL:
       "type": "remote",
       "url": "https://console.example.com/mcp",
       "oauth": false,
-      "headers": { "Authorization": "Bearer oc_…" },
+      "headers": { "Authorization": "Bearer atum_…" },
       "timeout": 900000
     }
 } }
@@ -64,7 +64,7 @@ the client** —
 OpenCode, Node and Bun read it at startup, not per connection:
 
 ```bash
-export NODE_EXTRA_CA_CERTS=$HOME/.opencode-sandbox-ca.crt
+export NODE_EXTRA_CA_CERTS=$HOME/.atum-ca.crt
 ```
 
 A client whose process was already running when the certificate appeared keeps

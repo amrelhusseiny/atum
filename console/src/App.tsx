@@ -99,7 +99,7 @@ export default function App() {
   }, []);
   const [view, setView] = useState<"cards" | "compact">(() => {
     try {
-      return (localStorage.getItem("oc-sandbox-view") as any) || "cards";
+      return (localStorage.getItem("atum-view") as any) || "cards";
     } catch {
       return "cards";
     }
@@ -186,8 +186,8 @@ export default function App() {
 
   useEffect(() => {
     const auth = () => setAuthRequired(true);
-    window.addEventListener("oc-auth-required", auth);
-    return () => window.removeEventListener("oc-auth-required", auth);
+    window.addEventListener("atum-auth-required", auth);
+    return () => window.removeEventListener("atum-auth-required", auth);
   }, []);
 
   useEffect(() => {
@@ -201,8 +201,8 @@ export default function App() {
 
   useEffect(() => {
     const updated = () => setUpdateReady(true);
-    window.addEventListener("oc-console-update", updated);
-    return () => window.removeEventListener("oc-console-update", updated);
+    window.addEventListener("atum-console-update", updated);
+    return () => window.removeEventListener("atum-console-update", updated);
   }, []);
 
   // Load xterm only when a shell is actually requested.
@@ -590,7 +590,7 @@ export default function App() {
   const switchView = (next: "cards" | "compact") => {
     setView(next);
     try {
-      localStorage.setItem("oc-sandbox-view", next);
+      localStorage.setItem("atum-view", next);
     } catch {
       // private mode, never mind
     }

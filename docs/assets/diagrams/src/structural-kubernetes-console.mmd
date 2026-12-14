@@ -19,12 +19,12 @@ flowchart TB
 
     subgraph SHARED["Shared namespace objects"]
       direction TB
-      JOB["Job opencode-cache-version"]:::mgmt
-      CACHE[("PVC opencode-bin-cache<br/>2Gi RWO")]:::store
-      GLOBALCM["ConfigMap opencode-template"]:::infra
-      INSTCM["ConfigMaps opencode-broker-v2<br/>opencode-tools, opencode-sshd<br/>used by instance pods"]:::infra
-      GLOBALSEC["Secret opencode-secrets<br/>ConfigMaps opencode-secrets-policy<br/>opencode-secrets-available"]:::sec
-      IDSEC["Secrets opencode-users<br/>opencode-api-tokens, opencode-audit<br/>opencode-ssh-ca, opencode-ssh-config"]:::sec
+      JOB["Job atum-cache-version"]:::mgmt
+      CACHE[("PVC atum-bin-cache<br/>2Gi RWO")]:::store
+      GLOBALCM["ConfigMap atum-template"]:::infra
+      INSTCM["ConfigMaps atum-broker-v2<br/>atum-tools, atum-sshd<br/>used by instance pods"]:::infra
+      GLOBALSEC["Secret atum-secrets<br/>ConfigMaps atum-secrets-policy<br/>atum-secrets-available"]:::sec
+      IDSEC["Secrets atum-users<br/>atum-api-tokens, atum-audit<br/>atum-ssh-ca, atum-ssh-config"]:::sec
     end
   end
 

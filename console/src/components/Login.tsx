@@ -46,7 +46,7 @@ export function Login({
               id={fieldId}
               value={username}
               onChange={setUsername}
-              placeholder="opencode"
+              placeholder="atum"
               mono
               autoFocus
             />

@@ -4,8 +4,8 @@
 // Four pages are derived, never typed:
 //   reference/mcp-tools.md              console/lib/tools.js
 //   reference/roles-and-capabilities.md console/lib/users.js + tools.js
-//   reference/cli-oc.md                 the header of the `oc` script
-//   reference/cli-sandbox.md            the header of the `sandbox` script
+//   reference/cli-atum.md                 the header of the `atum` script
+//   reference/cli-atum-sandbox.md            the header of the `sandbox` script
 //   reference/configuration.md          config.env.example + process.env usage
 //
 //   node scripts/docs/generate.mjs           write them
@@ -57,7 +57,7 @@ write(
   "docs/reference/mcp-tools.md",
   header(
     "MCP tools",
-    "Every tool the console exposes to an MCP client, over stdio\n(`mcp/console-mcp.mjs`) or HTTP (`POST /mcp`). Both transports read the same\ndefinition in `console/lib/tools.js`, so a tool cannot mean one thing on one\ntransport and another on the other. `tools/list` is filtered by the caller's\nrole: the last column is the capability the tool requires.\n\nThe memory and archive tools belong to features implemented on `main` and\n**not in a tagged release**; see [feature status](feature-status.md).",
+    "Every tool the console exposes to an MCP client, over stdio\n(`mcp/atum-mcp.mjs`) or HTTP (`POST /mcp`). Both transports read the same\ndefinition in `console/lib/tools.js`, so a tool cannot mean one thing on one\ntransport and another on the other. `tools/list` is filtered by the caller's\nrole: the last column is the capability the tool requires.\n\nThe memory and archive tools belong to features implemented on `main` and\n**not in a tagged release**; see [feature status](feature-status.md).",
   ) +
     "\n" +
     table(
@@ -141,28 +141,28 @@ function cliFromHeader(file, prefix) {
   return rows;
 }
 
-const ocRows = cliFromHeader("oc", "oc ");
+const ocRows = cliFromHeader("atum", "atum ");
 write(
-  "docs/reference/cli-oc.md",
+  "docs/reference/cli-atum.md",
   header(
-    "`oc` command reference",
-    "`oc` talks to the console's HTTP API. It needs no kubectl and no kubeconfig —\nonly the console's URL and a password, from the environment or `~/.ocrc`:\n`OC_CONSOLE`, `OC_USER`, `OC_PASSWORD` (and optionally `OC_CA` for a private\nCA). `oc --help` prints this same list.",
+    "`atum` command reference",
+    "`atum` talks to the console's HTTP API. It needs no kubectl and no kubeconfig —\nonly the console's URL and a password, from the environment or `~/.atumrc`:\n`ATUM_CONSOLE`, `ATUM_USER`, `ATUM_PASSWORD` (and optionally `ATUM_CA` for a private\nCA). `atum --help` prints this same list.",
   ) +
     "\n" +
     table(["Command", "What it does"], ocRows) +
-    "\n\nAliases: `oc url` is `oc open`, `oc rm` is `oc destroy`, `oc sleep` is\n`oc hibernate`. `oc help` prints the list.\n\nEach command is one call to a route in the\n[HTTP API reference](api/index.md); the command set is parsed from the header of\nthe `oc` script, so it cannot drift.\n",
+    "\n\nAliases: `atum url` is `atum open`, `atum rm` is `atum destroy`, `atum sleep` is\n`atum hibernate`. `atum help` prints the list.\n\nEach command is one call to a route in the\n[HTTP API reference](api/index.md); the command set is parsed from the header of\nthe `atum` script, so it cannot drift.\n",
 );
 
-const sandboxRows = cliFromHeader("sandbox", "./sandbox ");
+const sandboxRows = cliFromHeader("atum-sandbox", "./atum-sandbox ");
 write(
-  "docs/reference/cli-sandbox.md",
+  "docs/reference/cli-atum-sandbox.md",
   header(
-    "`sandbox` command reference",
-    "`sandbox` is the kubectl-side helper: it reads the instance's Ingress and\nSecrets directly, so it needs a kubeconfig and is meant for the machine that\nruns the cluster (or an SSH session on it). Use\n[`oc`](cli-oc.md) when you only have the console's URL.",
+    "`atum-sandbox` command reference",
+    "`atum-sandbox` is the kubectl-side helper: it reads the instance's Ingress and\nSecrets directly, so it needs a kubeconfig and is meant for the machine that\nruns the cluster (or an SSH session on it). Use\n[`atum`](cli-atum.md) when you only have the console's URL.",
   ) +
     "\n" +
     table(["Command", "What it does"], sandboxRows) +
-    "\n\n`./sandbox list` is the default when no command is given.\n",
+    "\n\n`./atum-sandbox list` is the default when no command is given.\n",
 );
 
 // --- configuration ---------------------------------------------------------
@@ -213,7 +213,7 @@ write(
     "`./scripts/detect.sh --redetect-domain` ignores a hand-set domain and derives\n" +
     "it again; `./scripts/console-password.sh` shows or rotates the console's\n" +
     "login. `./scripts/new.sh`, `list.sh` and `rm.sh` are thin wrappers around\n" +
-    "[`oc`](cli-oc.md), which is the console's API for the terminal — see\n" +
+    "[`atum`](cli-atum.md), which is the console's API for the terminal — see\n" +
     "[connect to a sandbox](../guides/connect-to-a-sandbox.md#the-command-line).\n",
 );
 
@@ -605,7 +605,7 @@ write(
     "HTTP API reference",
     "The console serves two HTTP surfaces from one implementation:\n\n" +
       "- **Public v1** (`/api/v1`) authenticates with a bearer token and is the\n  stable contract. Its machine-readable form is [`v1.json`](../openapi/v1.json).\n" +
-      "- **Console** (`/api`) authenticates with a session cookie or Basic auth and\n  serves the console's own pages and `oc`. Its machine-readable form is\n  [`console.json`](../openapi/console.json).\n\n" +
+      "- **Console** (`/api`) authenticates with a session cookie or Basic auth and\n  serves the console's own pages and `atum`. Its machine-readable form is\n  [`console.json`](../openapi/console.json).\n\n" +
       "The pages below are generated from `console/lib/openapi.js`, the same module\nthat produces the served document. A shared route (memory, archive, backups)\nis defined once and lists both mounts, so the two surfaces cannot drift apart\nin prose.\n\n" +
       "Each operation states its authority in `x-auth`: `capability` (the named\ncapability), `public` (answered before the gate, by method and path), or\n`console` (the console password or an admin session, then the capability).\n\n" +
       "Authentication, the error envelopes, pagination and the streaming protocols\nthat OpenAPI cannot express are described in\n[API conventions](conventions.md) and\n[protocols](protocols.md).",

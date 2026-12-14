@@ -13,6 +13,14 @@ Notable changes, newest first. The format follows
   `scripts/docs/brand-assets.mjs` from `docs/assets/brand/`. OpenCode remains
   the integrated agent harness; identifiers are migrated in a follow-up
   change.
+- **Product identifiers migrate to Atum.** Fresh installations use the
+  `atum` namespace, `atum-` Kubernetes resource names, `atum.dev`
+  annotations, `ATUM_*` environment variables, the `atum` and
+  `atum-sandbox` CLIs, `atum_`-prefixed API tokens and the `atum_session`
+  cookie. Identifiers belonging to the integrated OpenCode harness
+  (executable, container, `opencode.json`, provider/model ids,
+  `OPENCODE_VERSION`) are unchanged. This is a greenfield rename: existing
+  OpenCode Sandbox deployments are not migrated by it.
 - **Memory can now find what you actually typed.** `POST /api/v1/rag/search`
   takes `mode: semantic | literal | hybrid`, and defaults to `hybrid`. `literal`
   is a substring scan with no embedding request; `hybrid` fuses exact id/title

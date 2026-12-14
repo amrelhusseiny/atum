@@ -46,14 +46,14 @@ say()  { printf '\n==> %s\n' "$*"; }
 # shellcheck disable=SC1091
 source config.env
 
-NAMESPACE="${NAMESPACE:-opencode-sandbox}"
-CONSOLE_NAME="${CONSOLE_NAME:-console}"
+NAMESPACE="${NAMESPACE:-atum}"
+CONSOLE_NAME="${CONSOLE_NAME:-atum-console}"
 BASE="${BASE_DOMAIN:-}"
 
 # The console's login: the same place ./scripts/console-password.sh reads it.
 CONSOLE_USER="${CONSOLE_USER:-$(kubectl -n "${NAMESPACE}" get secret "${CONSOLE_NAME}-auth" -o jsonpath='{.data.username}' 2>/dev/null | base64 -d)}"
 CONSOLE_USER="${CONSOLE_USER:-opencode}"
-PASSWORD="${OC_PASSWORD:-$(kubectl -n "${NAMESPACE}" get secret "${CONSOLE_NAME}-auth" -o jsonpath='{.data.password}' 2>/dev/null | base64 -d)}"
+PASSWORD="${ATUM_PASSWORD:-$(kubectl -n "${NAMESPACE}" get secret "${CONSOLE_NAME}-auth" -o jsonpath='{.data.password}' 2>/dev/null | base64 -d)}"
 
 # The scheme follows the certificate, when one is configured. Its CA is what
 # curl and Node trust, so put it where every curl below inherits it.
@@ -62,7 +62,7 @@ CURL_CA=()
 CA_FILE=""
 if [[ -n "${CONSOLE_TLS_SECRET:-}" ]]; then
   SCHEME="https"
-  CA_FILE="${OC_CA:-${CONSOLE_CA_FILE:-${HOME}/.opencode-sandbox-ca.crt}}"
+  CA_FILE="${ATUM_CA:-${CONSOLE_CA_FILE:-${HOME}/.atum-ca.crt}}"
   if [[ -f "${CA_FILE}" ]]; then
     CURL_CA=(--cacert "${CA_FILE}")
     export CURL_CA_BUNDLE="${CA_FILE}"
@@ -70,12 +70,12 @@ if [[ -n "${CONSOLE_TLS_SECRET:-}" ]]; then
   fi
 fi
 
-if [[ -n "${OC_CONSOLE:-}" ]]; then
-  URL="${OC_CONSOLE}"
+if [[ -n "${ATUM_CONSOLE:-}" ]]; then
+  URL="${ATUM_CONSOLE}"
 elif [[ -n "${BASE}" ]]; then
   URL="${SCHEME}://${CONSOLE_NAME}.${BASE}"
 else
-  echo "no console url: set OC_CONSOLE" >&2; exit 2
+  echo "no console url: set ATUM_CONSOLE" >&2; exit 2
 fi
 
 AUTH=(-u "${CONSOLE_USER}:${PASSWORD}")
@@ -89,7 +89,7 @@ code() { curl -s -m 60 -o /dev/null -w '%{http_code}' "${AUTH[@]}" "$@"; }
 # the opencode container, which is exactly the boundary these checks cover.
 broker_json() {
   local path="$1"
-  kubectl -n "${NAMESPACE}" exec "deploy/opencode-${NAME}" -c opencode -- \
+  kubectl -n "${NAMESPACE}" exec "deploy/atum-${NAME}" -c opencode -- \
     node -e '
       fetch("http://127.0.0.1:8081" + process.argv[1])
         .then(async (r) => process.stdout.write(JSON.stringify({
@@ -105,7 +105,7 @@ broker_json() {
 
 broker_post() {
   local path="$1" body="$2"
-  kubectl -n "${NAMESPACE}" exec "deploy/opencode-${NAME}" -c opencode -- \
+  kubectl -n "${NAMESPACE}" exec "deploy/atum-${NAME}" -c opencode -- \
     node -e '
       fetch("http://127.0.0.1:8081" + process.argv[1], {
         method: "POST",
@@ -149,7 +149,7 @@ MANIFEST_TYPE="$(curl -sSI -m 10 "${URL}/manifest.webmanifest" | tr -d '\r' | gr
 # build stamps the cache name with the UI hash; an unstamped sw.js is the bug
 # that froze every visitor on the day they first arrived.
 SW_CACHE="$(curl -s -m 10 "${URL}/sw.js" | grep -o 'const CACHE = "[^"]*"' | head -1)"
-if echo "${SW_CACHE}" | grep -Eq '^const CACHE = "opencode-console-[0-9a-f]{32}"$'; then
+if echo "${SW_CACHE}" | grep -Eq '^const CACHE = "atum-console-[0-9a-f]{32}"$'; then
   ok "the served service worker is stamped with the UI hash"
 else
   bad "sw.js is not stamped (${SW_CACHE:-no CACHE line}) - browsers will keep the old shell"
@@ -167,14 +167,14 @@ LOGIN_BODY="$(python3 -c 'import json,sys; print(json.dumps({"username":sys.argv
 LOGIN_CODE="$(curl -s -m 10 -c "${COOKIE_JAR}" -D "${TMP}/login-headers" -o /dev/null -w '%{http_code}' \
   -H 'content-type: application/json' -d "${LOGIN_BODY}" "${URL}/api/login")"
 [[ "${LOGIN_CODE}" == "200" ]] && ok "the browser login succeeds" || bad "the browser login answered ${LOGIN_CODE}"
-if grep -i '^set-cookie:' "${TMP}/login-headers" | tr -d '\r' | grep -q 'oc_session='; then
+if grep -i '^set-cookie:' "${TMP}/login-headers" | tr -d '\r' | grep -q 'atum_session='; then
   COOKIE_LINE="$(grep -i '^set-cookie:' "${TMP}/login-headers" | tr -d '\r')"
   echo "${COOKIE_LINE}" | grep -q 'HttpOnly' \
     && echo "${COOKIE_LINE}" | grep -q 'SameSite=Strict' \
     && ok "the session cookie is HttpOnly and SameSite=Strict" \
     || bad "the session cookie is missing HttpOnly or SameSite=Strict"
 else
-  bad "the login response did not set oc_session"
+  bad "the login response did not set atum_session"
 fi
 [[ "$(curl -s -m 10 -b "${COOKIE_JAR}" -o /dev/null -w '%{http_code}' "${URL}/api/state")" == "200" ]] \
   && ok "the cookie opens the api" || bad "the cookie does not open the api"
@@ -254,10 +254,10 @@ rows = json.load(sys.stdin).get("instances") or []
 print("\n".join(sorted({i["opencodeVersion"] for i in rows if i.get("opencodeVersion")})))
 ' 2>/dev/null)"
 if [[ -n "${PINNED}" ]]; then
-  CACHE_POD="opencode-cache-check-${RANDOM}"
+  CACHE_POD="atum-cache-check-${RANDOM}"
   CACHE_LIST="$(kubectl -n "${NAMESPACE}" run "${CACHE_POD}" --rm -i --restart=Never \
     --image="${NODE_IMAGE:-node:26.13.0-alpine}" \
-    --overrides='{"spec":{"volumes":[{"name":"c","persistentVolumeClaim":{"claimName":"opencode-bin-cache"}}],"containers":[{"name":"c","image":"'"${NODE_IMAGE:-node:26.13.0-alpine}"'","command":["sh","-c","ls /c"],"volumeMounts":[{"name":"c","mountPath":"/c"}]}]}}' \
+    --overrides='{"spec":{"volumes":[{"name":"c","persistentVolumeClaim":{"claimName":"atum-bin-cache"}}],"containers":[{"name":"c","image":"'"${NODE_IMAGE:-node:26.13.0-alpine}"'","command":["sh","-c","ls /c"],"volumeMounts":[{"name":"c","mountPath":"/c"}]}]}}' \
     2>/dev/null | tr -d '\r')"
   MISSING=""
   while IFS= read -r v; do
@@ -351,7 +351,7 @@ d = json.load(open(sys.argv[1]))
 names = {i["name"] for i in d.get("instances") or []}
 raw = subprocess.run(
     ["kubectl", "-n", sys.argv[2], "get", "deployments",
-     "-l", "app.kubernetes.io/name=opencode", "-o", "json"],
+     "-l", "app.kubernetes.io/name=atum-sandbox", "-o", "json"],
     capture_output=True, text=True,
 ).stdout
 items = json.loads(raw or "{}").get("items") or []
@@ -542,7 +542,7 @@ if echo "${CREATED}" | grep -q "\"name\":\"${NAME}\""; then
 else
   bad "could not create: $(echo "${CREATED}" | head -c 120)"
 fi
-echo "${CREATED}" | grep -q "Secret/opencode-${NAME}-token" \
+echo "${CREATED}" | grep -q "Secret/atum-${NAME}-token" \
   && ok "create documents include the token Secret" \
   || bad "create documents omit the token Secret"
 EXPECTED_IMAGE="${INSTANCE_IMAGE:-${NODE_IMAGE:-node:26.13.0-alpine}}"
@@ -573,20 +573,20 @@ done
 [[ "${READY}" -eq 1 ]] && ok "the pod is ready" || bad "the pod never became ready"
 
 if [[ "${READY}" -eq 1 ]]; then
-  NODE_RUNTIME="$(kubectl -n "${NAMESPACE}" exec "deploy/opencode-${NAME}" -c opencode -- node --version 2>/dev/null || true)"
+  NODE_RUNTIME="$(kubectl -n "${NAMESPACE}" exec "deploy/atum-${NAME}" -c opencode -- node --version 2>/dev/null || true)"
   if [[ "${NODE_RUNTIME}" == v26.* ]]; then
     ok "the instance runs Node 26 (${NODE_RUNTIME})"
   else
     bad "the instance is not running Node 26 (${NODE_RUNTIME:-no version})"
   fi
-  if kubectl -n "${NAMESPACE}" exec "deploy/opencode-${NAME}" -c opencode -- \
+  if kubectl -n "${NAMESPACE}" exec "deploy/atum-${NAME}" -c opencode -- \
       node -e 'const s=require("node:net").connect(22,"127.0.0.1",()=>{s.end();process.exit(0)});s.on("error",()=>process.exit(1))' \
       >/dev/null 2>&1; then
     ok "sshd listens inside the instance"
   else
     bad "sshd is not listening inside the instance"
   fi
-  CONFIG_JSON="$(kubectl -n "${NAMESPACE}" get configmap "opencode-${NAME}-config" \
+  CONFIG_JSON="$(kubectl -n "${NAMESPACE}" get configmap "atum-${NAME}-config" \
     -o jsonpath='{.data.opencode\.json}' 2>/dev/null || true)"
   # A here-string, not `echo | grep -q`. grep -q exits at the first match and
   # closes the pipe; under `set -o pipefail` the writer's SIGPIPE (141) then
@@ -598,7 +598,7 @@ if [[ "${READY}" -eq 1 ]]; then
   else
     bad "provider config is not using the broker proxy"
   fi
-  BROKER_LOG="$(kubectl -n "${NAMESPACE}" logs "deploy/opencode-${NAME}" -c broker --tail=5 2>/dev/null || true)"
+  BROKER_LOG="$(kubectl -n "${NAMESPACE}" logs "deploy/atum-${NAME}" -c broker --tail=5 2>/dev/null || true)"
   if echo "${BROKER_LOG}" | grep -q 'broker listening on 127.0.0.1:8081'; then
     ok "the broker listens on loopback only"
   else
@@ -689,7 +689,7 @@ sys.exit(0 if answer.get("status") == 403 else 1)
   fi
 
   LEFT="$(kubectl -n "${NAMESPACE}" exec deploy/"${CONSOLE_NAME}" -- \
-    sh -c 'ls -d /tmp/opencode-ssh-* /tmp/ssh-*-key* 2>/dev/null | wc -l' 2>/dev/null | tr -d '[:space:]')"
+    sh -c 'ls -d /tmp/atum-ssh-* /tmp/ssh-*-key* 2>/dev/null | wc -l' 2>/dev/null | tr -d '[:space:]')"
   [[ "${LEFT:-0}" == "0" ]] \
     && ok "no ssh key material left in /tmp" \
     || bad "ssh key material left in /tmp (${LEFT})"
@@ -827,7 +827,7 @@ sys.exit(0 if (row or {}).get("ready") else 1)
   # not its siblings and not a private address. This is a live check of the
   # NetworkPolicy, which a manifest test can only read.
   net_probe() {
-    kubectl -n "${NAMESPACE}" exec "deploy/opencode-${NAME}" -c opencode -- \
+    kubectl -n "${NAMESPACE}" exec "deploy/atum-${NAME}" -c opencode -- \
       node -e "fetch(process.argv[1],{signal:AbortSignal.timeout(5000)}).then(r=>console.log('REACHED '+r.status)).catch(e=>console.log('BLOCKED '+(e.cause&&e.cause.code||e.name)))" "$1" 2>/dev/null | tail -1
   }
   CONSOLE_NET="$(net_probe "http://${CONSOLE_NAME}.${NAMESPACE}.svc.cluster.local/healthz")"
@@ -840,7 +840,7 @@ sys.exit(0 if (row or {}).get("ready") else 1)
     || bad "an instance has no internet: ${NET_EXT}"
 
   # A sibling is any other instance in this namespace. Pick one that is not us.
-  SIBLING_IP="$(kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=opencode \
+  SIBLING_IP="$(kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=atum-sandbox \
     -o jsonpath='{range .items[*]}{.metadata.labels.app\.kubernetes\.io/instance}{" "}{.status.podIP}{"\n"}{end}' \
     2>/dev/null | awk -v me="${NAME}" '$1!=me && $2!="" {print $2; exit}')"
   if [[ -n "${SIBLING_IP}" ]]; then
@@ -969,13 +969,13 @@ PY
     bad "a record is missing the fields the panel searches on"
   fi
 
-  if kubectl -n "${NAMESPACE}" get secret opencode-audit >/dev/null 2>&1; then
+  if kubectl -n "${NAMESPACE}" get secret atum-audit >/dev/null 2>&1; then
     ok "the trail is kept in the cluster"
   else
     bad "the trail is not persisted: a rollout would erase it"
   fi
   # What is persisted has to be the same trail the api serves, not a stale copy.
-  if kubectl -n "${NAMESPACE}" get secret opencode-audit -o jsonpath='{.data.events\.json}' \
+  if kubectl -n "${NAMESPACE}" get secret atum-audit -o jsonpath='{.data.events\.json}' \
       | base64 -d 2>/dev/null | grep -q '"action"'; then
     ok "the persisted trail carries the records"
   else
@@ -1134,7 +1134,7 @@ sys.exit(0 if d.get("name") and isinstance(w.get("seconds"), int) and isinstance
     else
       bad "v1 create wait failed: $(echo "${V1CREATED}" | head -c 160)"
     fi
-    V1DEP="$(kubectl -n "${NAMESPACE}" get deployment "opencode-${V1NAME}" -o json 2>/dev/null || true)"
+    V1DEP="$(kubectl -n "${NAMESPACE}" get deployment "atum-${V1NAME}" -o json 2>/dev/null || true)"
     if V1DEP="${V1DEP}" python3 -c '
 import json, os, sys
 d = json.loads(os.environ["V1DEP"])
@@ -1150,7 +1150,7 @@ sys.exit(0 if mem == "3Gi" and {"data", "workspace"} <= set(volumes) and len(cla
       bad "v1 create did not apply memory or persistent volumes"
     fi
     for suffix in data workspace; do
-      if kubectl -n "${NAMESPACE}" get pvc "opencode-${V1NAME}-${suffix}" >/dev/null 2>&1; then
+      if kubectl -n "${NAMESPACE}" get pvc "atum-${V1NAME}-${suffix}" >/dev/null 2>&1; then
         ok "the ${suffix} volume claim exists"
       else
         bad "the ${suffix} volume claim is missing"
@@ -1161,21 +1161,21 @@ sys.exit(0 if mem == "3Gi" and {"data", "workspace"} <= set(volumes) and len(cla
     # The two switches, both on by default. Memory is not a claim about the
     # config: it is proven by using the credential the sandbox was given, which
     # is the only way to know the token the console minted actually works.
-    SW="$(kubectl -n "${NAMESPACE}" get deployment "opencode-${V1NAME}" \
+    SW="$(kubectl -n "${NAMESPACE}" get deployment "atum-${V1NAME}" \
       -o jsonpath='{.metadata.annotations.opencode\.dev/memory}{" "}{.metadata.annotations.opencode\.dev/archive}' 2>/dev/null)"
     [[ "${SW}" == "true true" ]] \
       && ok "a new instance records both switches, on" \
       || bad "the instance's switches are '${SW}', expected 'true true'"
 
-    V1CFG="$(kubectl -n "${NAMESPACE}" get configmap "opencode-${V1NAME}-config" \
+    V1CFG="$(kubectl -n "${NAMESPACE}" get configmap "atum-${V1NAME}-config" \
       -o jsonpath='{.data.opencode\.json}' 2>/dev/null)"
     if echo "${V1CFG}" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 server = (d.get("mcp") or {}).get("console") or {}
 sys.exit(0 if server.get("command", [])[-1].endswith("console-memory-mcp.mjs")
-         and server.get("environment", {}).get("OC_CONSOLE")
-         and server.get("environment", {}).get("OC_TOKEN") else 1)
+         and server.get("environment", {}).get("ATUM_CONSOLE")
+         and server.get("environment", {}).get("ATUM_TOKEN") else 1)
 ' 2>/dev/null; then
       ok "an instance created with memory carries the mcp block"
     else
@@ -1185,7 +1185,7 @@ sys.exit(0 if server.get("command", [])[-1].endswith("console-memory-mcp.mjs")
     SBX_TOKEN="$(echo "${V1CFG}" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-print(((d.get("mcp") or {}).get("console") or {}).get("environment", {}).get("OC_TOKEN") or "")
+print(((d.get("mcp") or {}).get("console") or {}).get("environment", {}).get("ATUM_TOKEN") or "")
 ' 2>/dev/null)"
     if [[ -n "${SBX_TOKEN}" ]]; then
       MEMID="eval-sbx-${RANDOM}"
@@ -1250,7 +1250,7 @@ print(((d.get("mcp") or {}).get("console") or {}).get("environment", {}).get("OC
       "${URL}/api/v1/history/sync"
     OFFROW="$(curl -s "${APIC[@]}" "${URL}/api/v1/history/instances/${OFFNAME}/sessions")"
     OFFCOUNT="$(echo "${OFFROW}" | python3 -c 'import json,sys; print(len(json.load(sys.stdin).get("sessions") or []))' 2>/dev/null)"
-    OFFANNO="$(kubectl -n "${NAMESPACE}" get deployment "opencode-${OFFNAME}" \
+    OFFANNO="$(kubectl -n "${NAMESPACE}" get deployment "atum-${OFFNAME}" \
       -o jsonpath='{.metadata.annotations.opencode\.dev/archive}' 2>/dev/null)"
     if [[ "${OFFANNO}" == "false" && "${OFFCOUNT}" == "0" ]]; then
       ok "an instance created with the archive off is not synced"
@@ -1258,7 +1258,7 @@ print(((d.get("mcp") or {}).get("console") or {}).get("environment", {}).get("OC
       bad "an unarchived instance was synced (annotation '${OFFANNO}', ${OFFCOUNT:-?} sessions)"
     fi
     # And it carries no mcp block at all, so no credential was minted for it.
-    OFFCONF="$(kubectl -n "${NAMESPACE}" get configmap "opencode-${OFFNAME}-config" \
+    OFFCONF="$(kubectl -n "${NAMESPACE}" get configmap "atum-${OFFNAME}-config" \
       -o jsonpath='{.data.opencode\.json}' 2>/dev/null)"
     if echo "${OFFCONF}" | python3 -c '
 import json, sys
@@ -1547,7 +1547,7 @@ sys.exit(0 if d.get("published") is True
     # Renaming the app must move the host, not leave the old Ingress behind.
     curl -s -o /dev/null "${APIC[@]}" -X POST -H 'content-type: application/json' \
       -d '{"port":8080,"name":"second"}' "${URL}/api/v1/instances/${NAME}/expose"
-    if kubectl -n "${NAMESPACE}" get ingress "opencode-${NAME}-first" >/dev/null 2>&1; then
+    if kubectl -n "${NAMESPACE}" get ingress "atum-${NAME}-first" >/dev/null 2>&1; then
       bad "renaming a port left the old ingress"
     else
       ok "renaming a port removes the old host"
@@ -1714,7 +1714,7 @@ print(len(tools))
       "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"console_get_instance\",\"arguments\":{\"instance\":\"${NAME}\"}}}" \
       '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"console_get_instance","arguments":{}}}' \
       "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"console_messages\",\"arguments\":{\"instance\":\"${NAME}\",\"limit\":1}}}" \
-      | OC_CONSOLE="${URL}" OC_TOKEN="${TOKEN}" node "${REPO_ROOT}/mcp/console-mcp.mjs" 2>/dev/null)"
+      | ATUM_CONSOLE="${URL}" ATUM_TOKEN="${TOKEN}" node "${REPO_ROOT}/mcp/atum-mcp.mjs" 2>/dev/null)"
     echo "${MCP}" | grep -q '"serverInfo"' \
       && ok "mcp: initialize" || bad "mcp: no initialize"
     echo "${MCP}" | grep -q 'console_run_prompt' \
@@ -1799,7 +1799,7 @@ sys.exit(0 if d.get("name") == os.environ["DUP_NAME"] and d.get("source") == os.
     # One file that opens a shell, beside the certificate.
     SCRIPT_STATUS="$(curl -s -o "${TMP}/connect.sh" -w '%{http_code}' "${AUTH[@]}" \
       "${URL}/api/instances/${NAME}/connect")"
-    if [[ "${SCRIPT_STATUS}" == "200" ]] && grep -q OPENCODE_KEY "${TMP}/connect.sh"; then
+    if [[ "${SCRIPT_STATUS}" == "200" ]] && grep -q ATUM_KEY "${TMP}/connect.sh"; then
       ok "the one-file connect script downloads"
     else
       bad "the connect script did not download (${SCRIPT_STATUS})"
@@ -2006,14 +2006,14 @@ sys.exit(0 if row and row.get("destroyed") and row.get("sessions", 0) >= 1 else 
   else
     bad "terminal close could not be tested because the terminal did not open"
   fi
-  if kubectl -n "${NAMESPACE}" get ingress "opencode-${NAME}-third" >/dev/null 2>&1; then
+  if kubectl -n "${NAMESPACE}" get ingress "atum-${NAME}-third" >/dev/null 2>&1; then
     bad "destroy left an app ingress"
   else
     ok "destroy removes app ingresses by label"
   fi
   GONE=1
   for _ in $(seq 1 20); do
-    kubectl -n "${NAMESPACE}" get deployment "opencode-${NAME}" >/dev/null 2>&1 || { GONE=0; break; }
+    kubectl -n "${NAMESPACE}" get deployment "atum-${NAME}" >/dev/null 2>&1 || { GONE=0; break; }
     sleep 2
   done
   [[ "${GONE}" -eq 0 ]] && ok "destroyed, and nothing was left behind" || bad "destroy left the deployment behind"
@@ -2033,13 +2033,13 @@ if [[ -z "${PERSIST_NAME:-}" ]]; then
     "${URL}/api/instances")"
   PREADY=0
   for _ in $(seq 1 40); do
-    R="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${PERSIST_NAME}" \
+    R="$(kubectl -n "${NAMESPACE}" get deploy "atum-${PERSIST_NAME}" \
       -o jsonpath='{.status.readyReplicas}' 2>/dev/null)"
     [[ "${R}" == "1" ]] && { PREADY=1; break; }
     sleep 2
   done
   if [[ "${PREADY}" -eq 1 ]]; then
-    kubectl -n "${NAMESPACE}" exec "deploy/opencode-${PERSIST_NAME}" -c opencode -- \
+    kubectl -n "${NAMESPACE}" exec "deploy/atum-${PERSIST_NAME}" -c opencode -- \
       sh -c 'echo keep-me > /workspace/eval-persist-marker' >/dev/null 2>&1 || true
     ok "a persistent instance was created for the sleep test"
   else
@@ -2068,7 +2068,7 @@ if [[ -n "${PERSIST_NAME:-}" ]]; then
 
   SLEPT=0
   for _ in $(seq 1 30); do
-    REPS="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${PERSIST_NAME}" \
+    REPS="$(kubectl -n "${NAMESPACE}" get deploy "atum-${PERSIST_NAME}" \
       -o jsonpath='{.spec.replicas}' 2>/dev/null)"
     PODS="$(kubectl -n "${NAMESPACE}" get pods -l "app.kubernetes.io/instance=${PERSIST_NAME}" \
       --no-headers 2>/dev/null | grep -c . || true)"
@@ -2096,8 +2096,8 @@ sys.exit(0 if row and row.get("hibernated") is True else 1)
     bad "a second sleep woke it"
   fi
 
-  if kubectl -n "${NAMESPACE}" get pvc "opencode-${PERSIST_NAME}-workspace" >/dev/null 2>&1 \
-    && kubectl -n "${NAMESPACE}" get pvc "opencode-${PERSIST_NAME}-data" >/dev/null 2>&1; then
+  if kubectl -n "${NAMESPACE}" get pvc "atum-${PERSIST_NAME}-workspace" >/dev/null 2>&1 \
+    && kubectl -n "${NAMESPACE}" get pvc "atum-${PERSIST_NAME}-data" >/dev/null 2>&1; then
     ok "hibernated: the workspace and data claims are kept"
   else
     bad "hibernated: a claim was removed"
@@ -2137,7 +2137,7 @@ sys.exit(0 if row and row.get("hibernated") is True else 1)
     || bad "wake answered ${WAKE_CODE}"
   AWAKE=0
   for _ in $(seq 1 40); do
-    R="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${PERSIST_NAME}" \
+    R="$(kubectl -n "${NAMESPACE}" get deploy "atum-${PERSIST_NAME}" \
       -o jsonpath='{.status.readyReplicas}' 2>/dev/null)"
     [[ "${R}" == "1" ]] && { AWAKE=1; break; }
     sleep 2
@@ -2150,7 +2150,7 @@ sys.exit(0 if row and row.get("hibernated") is True else 1)
     bad "a second wake failed"
   fi
 
-  if kubectl -n "${NAMESPACE}" exec "deploy/opencode-${PERSIST_NAME}" -c opencode -- \
+  if kubectl -n "${NAMESPACE}" exec "deploy/atum-${PERSIST_NAME}" -c opencode -- \
       sh -c 'test -f /workspace/eval-persist-marker' >/dev/null 2>&1; then
     ok "the workspace survived the sleep"
   else

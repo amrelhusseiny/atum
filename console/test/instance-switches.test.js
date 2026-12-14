@@ -13,17 +13,17 @@ import {
 } from "../lib/instances.js";
 
 test("the MCP block names the memory server, its command and its console", () => {
-  const block = mcpBlockTextFor({ url: "http://console.ns.svc.cluster.local", token: "oc_abc" });
+  const block = mcpBlockTextFor({ url: "http://console.ns.svc.cluster.local", token: "atum_abc" });
   // It is spliced into a JSON object, so it must begin with a comma and parse
   // once wrapped in braces.
   assert.ok(block.startsWith(",\n"));
   const parsed = JSON.parse(`{ "a": 1${block} }`);
   const server = parsed.mcp.console;
   assert.equal(server.type, "local");
-  assert.deepEqual(server.command, ["node", "/opt/opencode-tools/console-memory-mcp.mjs"]);
+  assert.deepEqual(server.command, ["node", "/opt/atum-tools/console-memory-mcp.mjs"]);
   assert.equal(server.enabled, true);
-  assert.equal(server.environment.OC_CONSOLE, "http://console.ns.svc.cluster.local");
-  assert.equal(server.environment.OC_TOKEN, "oc_abc");
+  assert.equal(server.environment.ATUM_CONSOLE, "http://console.ns.svc.cluster.local");
+  assert.equal(server.environment.ATUM_TOKEN, "atum_abc");
 });
 
 test("no memory means no block at all, not an empty one", () => {
@@ -31,7 +31,7 @@ test("no memory means no block at all, not an empty one", () => {
   // object would still launch nothing but would claim otherwise.
   assert.equal(mcpBlockTextFor(), "");
   assert.equal(mcpBlockTextFor({ url: "http://c", token: "" }), "");
-  assert.equal(mcpBlockTextFor({ url: "", token: "oc_x" }), "");
+  assert.equal(mcpBlockTextFor({ url: "", token: "atum_x" }), "");
 });
 
 test("the block is indented to sit inside the template's json scalar", () => {
@@ -52,12 +52,12 @@ test("a sandbox token is named for its instance, and only it", () => {
 
 test("a deployment's annotations say what the instance was created with", () => {
   const on = instanceSwitches({
-    metadata: { annotations: { "opencode.dev/memory": "true", "opencode.dev/archive": "true" } },
+    metadata: { annotations: { "atum.dev/memory": "true", "atum.dev/archive": "true" } },
   });
   assert.deepEqual(on, { memory: true, archive: true });
 
   const off = instanceSwitches({
-    metadata: { annotations: { "opencode.dev/memory": "false", "opencode.dev/archive": "false" } },
+    metadata: { annotations: { "atum.dev/memory": "false", "atum.dev/archive": "false" } },
   });
   assert.deepEqual(off, { memory: false, archive: false });
 
@@ -101,7 +101,7 @@ test("consoleServiceUrl names one address, whatever reads it", async () => {
   const url = consoleServiceUrl();
   // The property, not the literal: a service name in this namespace, reached
   // over the cluster's own DNS.
-  assert.match(url, /^http:\/\/[a-z0-9-]+\.opencode[a-z0-9-]*\.svc\.cluster\.local$/);
+  assert.match(url, /^http:\/\/[a-z0-9-]+\.atum[a-z0-9-]*\.svc\.cluster\.local$/);
   // And it is one function, so a caller cannot get a second answer.
   assert.equal(consoleServiceUrl(), url);
 });
@@ -119,17 +119,17 @@ test("the mcp block survives every shape a caller can hand it", () => {
   // it from the field before - parse it as an object property.
   const odd = mcpBlockTextFor({ url: "http://c", token: 'a"b\\c' });
   const parsed = JSON.parse(`{"k":0${odd}}`);
-  assert.equal(parsed.mcp.console.environment.OC_TOKEN, 'a"b\\c');
+  assert.equal(parsed.mcp.console.environment.ATUM_TOKEN, 'a"b\\c');
 });
 
 test("the switches read as booleans, whatever the annotation says", () => {
   // Only the literal "true" is on. A typo, a case change or a half-written
   // annotation must fail closed rather than turn the archive on.
   const cases = [
-    [{ "opencode.dev/memory": "true", "opencode.dev/archive": "true" }, { memory: true, archive: true }],
-    [{ "opencode.dev/memory": "TRUE" }, { memory: false, archive: false }],
-    [{ "opencode.dev/memory": "yes" }, { memory: false, archive: false }],
-    [{ "opencode.dev/memory": "" }, { memory: false, archive: false }],
+    [{ "atum.dev/memory": "true", "atum.dev/archive": "true" }, { memory: true, archive: true }],
+    [{ "atum.dev/memory": "TRUE" }, { memory: false, archive: false }],
+    [{ "atum.dev/memory": "yes" }, { memory: false, archive: false }],
+    [{ "atum.dev/memory": "" }, { memory: false, archive: false }],
     [{}, { memory: false, archive: false }],
   ];
   for (const [annotations, expected] of cases) {
@@ -153,7 +153,7 @@ test("a duplicate inherits the switches, and fails closed when it cannot read th
         },
       },
     },
-    metadata: { annotations: { "opencode.dev/memory": "false", "opencode.dev/archive": "false" } },
+    metadata: { annotations: { "atum.dev/memory": "false", "atum.dev/archive": "false" } },
   });
   assert.equal(withSwitches.memory, "4Gi");
   assert.equal(withSwitches.persistent, true);
@@ -163,7 +163,7 @@ test("a duplicate inherits the switches, and fails closed when it cannot read th
   // An ON instance carries them through as on.
   const on = inheritedInstanceSettings({
     spec: { template: { spec: { containers: [], volumes: [] } } },
-    metadata: { annotations: { "opencode.dev/memory": "true", "opencode.dev/archive": "true" } },
+    metadata: { annotations: { "atum.dev/memory": "true", "atum.dev/archive": "true" } },
   });
   assert.equal(on.memoryTools, true);
   assert.equal(on.archive, true);

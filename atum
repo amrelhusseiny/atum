@@ -1,59 +1,59 @@
 #!/usr/bin/env bash
 #
-# oc - a command line client for the OpenCode Sandbox console.
+# atum - a command line client for the Atum console.
 #
 # It talks to the console's HTTP API, so it works from anywhere the console
 # is reachable, with no kubectl and no kubeconfig.
 #
-#   oc list                       the instances
-#   oc create <name> [options]    create an instance
-#   oc open <name>                print the web UI url
-#   oc ssh <name>                 open a shell over ssh, with a ten-minute certificate
-#   oc key <name>                 download the private ssh key
-#   oc password <name>            print the instance password
-#   oc logs <name>                tail the logs
-#   oc restart <name>             restart the pod
-#   oc hibernate <name>           stop the pod, keep the volumes (persistent only)
-#   oc wake <name>                start it again
-#   oc versions                   the OpenCode versions on the node
-#   oc upgrade <name> [version]   move to the newest (or given) version; rolled back if it fails
-#   oc destroy <name>             destroy the instance
-#   oc secrets                    the secret names
-#   oc ports <name>               the published ports
-#   oc expose <name> <port>       publish a port of an instance
-#   oc unexpose <name> <port>     stop publishing it
-#   oc state                      everything, as json
+#   atum list                       the instances
+#   atum create <name> [options]    create an instance
+#   atum open <name>                print the web UI url
+#   atum ssh <name>                 open a shell over ssh, with a ten-minute certificate
+#   atum key <name>                 download the private ssh key
+#   atum password <name>            print the instance password
+#   atum logs <name>                tail the logs
+#   atum restart <name>             restart the pod
+#   atum hibernate <name>           stop the pod, keep the volumes (persistent only)
+#   atum wake <name>                start it again
+#   atum versions                   the OpenCode versions on the node
+#   atum upgrade <name> [version]   move to the newest (or given) version; rolled back if it fails
+#   atum destroy <name>             destroy the instance
+#   atum secrets                    the secret names
+#   atum ports <name>               the published ports
+#   atum expose <name> <port>       publish a port of an instance
+#   atum unexpose <name> <port>     stop publishing it
+#   atum state                      everything, as json
 #
-# Configuration (environment or ~/.ocrc):
-#   OC_CONSOLE     the console's base url
-#   OC_USER        the console's basic auth user (default: opencode)
-#   OC_PASSWORD    the console's basic auth password
+# Configuration (environment or ~/.atumrc):
+#   ATUM_CONSOLE     the console's base url
+#   ATUM_USER        the console's basic auth user (default: atum)
+#   ATUM_PASSWORD    the console's basic auth password
 #
 set -euo pipefail
 
-CONFIG_FILE="${OC_CONFIG:-${HOME}/.ocrc}"
+CONFIG_FILE="${ATUM_CONFIG:-${HOME}/.atumrc}"
 if [[ -f "${CONFIG_FILE}" ]]; then
   # shellcheck disable=SC1090
   source "${CONFIG_FILE}"
 fi
-: "${OC_CONSOLE:=}"
-: "${OC_USER:=opencode}"
-: "${OC_PASSWORD:=}"
+: "${ATUM_CONSOLE:=}"
+: "${ATUM_USER:=atum}"
+: "${ATUM_PASSWORD:=}"
 
 AUTH=()
-[[ -n "${OC_PASSWORD}" ]] && AUTH=(-u "${OC_USER}:${OC_PASSWORD}")
+[[ -n "${ATUM_PASSWORD}" ]] && AUTH=(-u "${ATUM_USER}:${ATUM_PASSWORD}")
 
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*" >&2; }
 
 need_console() {
-  [[ -n "${OC_CONSOLE}" ]] || die "set OC_CONSOLE to the console's url (or write it to ${CONFIG_FILE}):
-  OC_CONSOLE=http://console.<your-domain>"
+  [[ -n "${ATUM_CONSOLE}" ]] || die "set ATUM_CONSOLE to the console's url (or write it to ${CONFIG_FILE}):
+  ATUM_CONSOLE=http://console.<your-domain>"
 }
 
 need_password() {
   need_console
-  [[ -n "${OC_PASSWORD}" ]] || die "set OC_PASSWORD (or write it to ${CONFIG_FILE})"
+  [[ -n "${ATUM_PASSWORD}" ]] || die "set ATUM_PASSWORD (or write it to ${CONFIG_FILE})"
 }
 
 call() {
@@ -61,7 +61,7 @@ call() {
   need_password
   local args=(-sS -m 60 "${AUTH[@]}" -H "content-type: application/json" -X "${method}")
   [[ -n "${body}" ]] && args+=(--data "${body}")
-  curl "${args[@]}" "${OC_CONSOLE}${path}"
+  curl "${args[@]}" "${ATUM_CONSOLE}${path}"
 }
 
 jqf() {
@@ -92,7 +92,7 @@ cmd_state() {
 
 cmd_create() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc create <name> [--model <model>] [--memory <limit>] [--provider <id>] [--password <pw>] [--persistent]"
+  [[ -n "${name}" ]] || die "usage: atum create <name> [--model <model>] [--memory <limit>] [--provider <id>] [--password <pw>] [--persistent]"
   shift || true
   local model="" memory="" harness="" provider="" persistent="" password=""
   while [[ $# -gt 0 ]]; do
@@ -141,25 +141,25 @@ for i in d["instances"]:
 
 cmd_open() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc open <name>"
+  [[ -n "${name}" ]] || die "usage: atum open <name>"
   field "${name}" url
 }
 
 cmd_password() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc password <name>"
+  [[ -n "${name}" ]] || die "usage: atum password <name>"
   field "${name}" password
 }
 
-# oc ssh <name> [command]
+# atum ssh <name> [command]
 #
 # Asks the console for a ten-minute certificate and connects with it. Nothing
 # long-lived is written down: the key and its certificate live in a temporary
-# directory that is removed when ssh exits. The static key (oc key) stays for
+# directory that is removed when ssh exits. The static key (atum key) stays for
 # ~/.ssh/config and scp.
 cmd_ssh() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc ssh <name> [command...]"
+  [[ -n "${name}" ]] || die "usage: atum ssh <name> [command...]"
   shift || true
 
   local host
@@ -194,23 +194,23 @@ print(d["port"])
   port="$(field "${name}" sshPort)"
   [[ -n "${port}" ]] || die "instance '${name}' is not running"
   die "this console has no certificate endpoint - download the key from the card and run:
-  ssh -i opencode-${name}.key -p ${port} root@${host}"
+  ssh -i atum-${name}.key -p ${port} root@${host}"
 }
 
 cmd_key() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc key <name>"
+  [[ -n "${name}" ]] || die "usage: atum key <name>"
   need_password
-  local out="opencode-${name}.key"
+  local out="atum-${name}.key"
   curl -sS -m 60 "${AUTH[@]}" -o "${out}" \
-    "${OC_CONSOLE}/api/instances/${name}/ssh-key"
+    "${ATUM_CONSOLE}/api/instances/${name}/ssh-key"
   chmod 600 "${out}"
   log "wrote ${out} (mode 600)"
 }
 
 cmd_logs() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc logs <name>"
+  [[ -n "${name}" ]] || die "usage: atum logs <name>"
   call "/api/instances/${name}/logs" | python3 -c "
 import json,sys
 print(json.load(sys.stdin).get('logs',''))
@@ -219,13 +219,13 @@ print(json.load(sys.stdin).get('logs',''))
 
 cmd_restart() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc restart <name>"
+  [[ -n "${name}" ]] || die "usage: atum restart <name>"
   call "/api/instances/${name}/restart" POST | python3 -m json.tool
 }
 
 cmd_hibernate() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc hibernate <name>"
+  [[ -n "${name}" ]] || die "usage: atum hibernate <name>"
   call "/api/instances/${name}/hibernate" POST "{}" | jqf '
 if "error" in d:
     print("error: " + str(d["error"])); raise SystemExit(1)
@@ -249,7 +249,7 @@ for v in d.get("versions") or []:
 
 cmd_upgrade() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc upgrade <name> [version]"
+  [[ -n "${name}" ]] || die "usage: atum upgrade <name> [version]"
   local version="${2:-}"
   local body
   if [[ -n "${version}" ]]; then
@@ -268,7 +268,7 @@ print("  %s is on %s (was %s, a %s change)" % (d["name"], d["to"], d["from"], d.
 
 cmd_wake() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc wake <name>"
+  [[ -n "${name}" ]] || die "usage: atum wake <name>"
   call "/api/instances/${name}/wake" POST "{}" | jqf '
 if "error" in d:
     print("error: " + str(d["error"])); raise SystemExit(1)
@@ -278,7 +278,7 @@ print("  %s is waking" % d["name"] if not d.get("hibernated") else "  still asle
 
 cmd_destroy() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc destroy <name>"
+  [[ -n "${name}" ]] || die "usage: atum destroy <name>"
   call "/api/instances/${name}" DELETE | python3 -m json.tool
 }
 
@@ -295,7 +295,7 @@ if not d["secrets"]:
 # the console only, so the page never needs a route of its own.
 cmd_ports() {
   local name="${1:-}"
-  [[ -n "${name}" ]] || die "usage: oc ports <name>"
+  [[ -n "${name}" ]] || die "usage: atum ports <name>"
   call "/api/instances/${name}/ports" | jqf '
 for p in d["ports"]:
     print("  %-6s %-14s %s" % (":" + str(p["port"]), p.get("label") or "", p.get("url") or ""))
@@ -306,14 +306,14 @@ if not d["ports"]:
 
 cmd_expose() {
   local name="${1:-}" port="${2:-}"
-  [[ -n "${name}" && -n "${port}" ]] || die "usage: oc expose <name> <port> [--name <app>]"
+  [[ -n "${name}" && -n "${port}" ]] || die "usage: atum expose <name> <port> [--name <app>]"
   [[ "${port}" =~ ^[0-9]+$ ]] || die "the port must be a number"
   shift 2
   local app=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --name) app="${2:-}"; shift 2 ;;
-      *) die "usage: oc expose <name> <port> [--name <app>]" ;;
+      *) die "usage: atum expose <name> <port> [--name <app>]" ;;
     esac
   done
   local body="{\"port\":${port}"
@@ -327,7 +327,7 @@ for p in d["ports"]:
 
 cmd_unexpose() {
   local name="${1:-}" port="${2:-}"
-  [[ -n "${name}" && -n "${port}" ]] || die "usage: oc unexpose <name> <port>"
+  [[ -n "${name}" && -n "${port}" ]] || die "usage: atum unexpose <name> <port>"
   call "/api/instances/${name}/ports/${port}" DELETE | jqf '
 for p in d["ports"]:
     print("  %-6s published" % (":" + str(p["port"])))
@@ -359,5 +359,5 @@ case "${1:-list}" in
   -h|--help|help)
     awk 'NR>2 && /^#/ {sub(/^# ?/,""); print; next} NR>2 {exit}' "${BASH_SOURCE[0]}"
     ;;
-  *) die "unknown command '$1' (try: oc --help)" ;;
+  *) die "unknown command '$1' (try: atum --help)" ;;
 esac

@@ -7,14 +7,14 @@
 # the OPENCODE_PASSWORD environment variable, and the URL is the same one the
 # web UI uses.
 #
-#   ./sandbox list                 the instances
-#   ./sandbox url <name>           the URL, the credentials and a curl example
-#   ./sandbox attach <name>        open the TUI against the instance
-#   ./sandbox attach <name> --host  use your own client over HTTP instead
-#   ./sandbox exec <name> "task"   run a one-shot task in the container
-#   ./sandbox ssh <name>           the ssh command for the host
-#   ./sandbox ssh-config           one ssh alias per instance, to paste
-#   ./sandbox zed                   the Zed settings to paste
+#   ./atum-sandbox list                 the instances
+#   ./atum-sandbox url <name>           the URL, the credentials and a curl example
+#   ./atum-sandbox attach <name>        open the TUI against the instance
+#   ./atum-sandbox attach <name> --host  use your own client over HTTP instead
+#   ./atum-sandbox exec <name> "task"   run a one-shot task in the container
+#   ./atum-sandbox ssh <name>           the ssh command for the host
+#   ./atum-sandbox ssh-config           one ssh alias per instance, to paste
+#   ./atum-sandbox zed                   the Zed settings to paste
 #
 # It works the same from the host, from an SSH session and from Zed's remote
 # terminal.
@@ -29,7 +29,7 @@ if [[ -f "${CONFIG_FILE}" ]]; then
   # shellcheck disable=SC1090
   set -a; source "${CONFIG_FILE}"; set +a
 fi
-: "${NAMESPACE:=opencode-sandbox}"
+: "${NAMESPACE:=atum}"
 : "${BASE_DOMAIN:=}"
 : "${SSH_USER:=$(id -un 2>/dev/null || echo "$USER")}"
 
@@ -40,16 +40,16 @@ command -v kubectl >/dev/null 2>&1 || die "kubectl not found in PATH"
 
 # --- helpers ----------------------------------------------------------------
 instance_password() {
-  kubectl -n "${NAMESPACE}" get secret "opencode-$1-auth" \
+  kubectl -n "${NAMESPACE}" get secret "atum-$1-auth" \
     -o jsonpath='{.data.password}' 2>/dev/null | base64 -d
 }
 
 instance_url() {
   local name="$1" host
-  host="$(kubectl -n "${NAMESPACE}" get ingress "opencode-$1" \
+  host="$(kubectl -n "${NAMESPACE}" get ingress "atum-$1" \
     -o jsonpath='{.spec.rules[0].host}' 2>/dev/null || true)"
   if [[ -z "${host}" ]]; then
-    host="$(kubectl -n "${NAMESPACE}" get svc "opencode-$1" \
+    host="$(kubectl -n "${NAMESPACE}" get svc "atum-$1" \
       -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || true)"
     [[ -n "${host}" ]] || return 1
     echo "http://127.0.0.1:${host}"
@@ -59,18 +59,18 @@ instance_url() {
 }
 
 instance_port() {
-  kubectl -n "${NAMESPACE}" get svc "opencode-$1" \
+  kubectl -n "${NAMESPACE}" get svc "atum-$1" \
     -o jsonpath='{.spec.ports[0].nodePort}' 2>/dev/null || true
 }
 
 instance_names() {
   kubectl -n "${NAMESPACE}" get deployments \
-    -l app.kubernetes.io/name=opencode -o jsonpath='{range .items[*]}{.metadata.labels.app\.kubernetes\.io/instance}{"\n"}{end}' 2>/dev/null | sort -u
+    -l app.kubernetes.io/name=atum-sandbox -o jsonpath='{range .items[*]}{.metadata.labels.app\.kubernetes\.io/instance}{"\n"}{end}' 2>/dev/null | sort -u
 }
 
 require_instance() {
-  kubectl -n "${NAMESPACE}" get deployment "opencode-$1" >/dev/null 2>&1 \
-    || die "no instance named '$1' (try: ./sandbox list)"
+  kubectl -n "${NAMESPACE}" get deployment "atum-$1" >/dev/null 2>&1 \
+    || die "no instance named '$1' (try: ./atum-sandbox list)"
 }
 
 # --- commands ---------------------------------------------------------------
@@ -82,11 +82,11 @@ cmd_list() {
     [[ -n "${name}" ]] || continue
     any=1
     local ready port url age
-    ready="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${name}" -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo 0)"
+    ready="$(kubectl -n "${NAMESPACE}" get deploy "atum-${name}" -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo 0)"
     [[ "${ready}" == "1" ]] && ready="ready" || ready="starting"
     port="$(instance_port "${name}")"
     url="$(instance_url "${name}")"
-    age="$(kubectl -n "${NAMESPACE}" get deploy "opencode-${name}" -o jsonpath='{.metadata.creationTimestamp}' 2>/dev/null | cut -c12-19)"
+    age="$(kubectl -n "${NAMESPACE}" get deploy "atum-${name}" -o jsonpath='{.metadata.creationTimestamp}' 2>/dev/null | cut -c12-19)"
     printf '%-18s %-9s %-8s %-9s %s\n' "${name}" "${ready}" "${port:-${port:--}}" "${age}" "${url}"
   done < <(instance_names)
   [[ "${any}" -eq 0 ]] && echo "(no instances - create one with ./scripts/new.sh <name>)"
@@ -133,10 +133,10 @@ cmd_attach() {
   # version, the connection is local, and nothing has to be exposed.
   log "attaching to ${name} inside the container"
   if [[ -t 0 && -t 1 ]]; then
-    kubectl -n "${NAMESPACE}" exec -it "deploy/opencode-${name}" -c opencode -- \
+    kubectl -n "${NAMESPACE}" exec -it "deploy/atum-${name}" -c opencode -- \
       env OPENCODE_PASSWORD="${pw}" opencode --server http://127.0.0.1:4096
   else
-    kubectl -n "${NAMESPACE}" exec "deploy/opencode-${name}" -c opencode -- \
+    kubectl -n "${NAMESPACE}" exec "deploy/atum-${name}" -c opencode -- \
       env OPENCODE_PASSWORD="${pw}" opencode --server http://127.0.0.1:4096
   fi
 }
@@ -145,7 +145,7 @@ cmd_exec() {
   local name="$1"; shift
   [[ $# -gt 0 ]] || die "usage: sandbox exec <name> \"<prompt>\""
   require_instance "${name}"
-  kubectl -n "${NAMESPACE}" exec "deploy/opencode-${name}" -c opencode -- \
+  kubectl -n "${NAMESPACE}" exec "deploy/atum-${name}" -c opencode -- \
     opencode run "$@"
 }
 
@@ -159,7 +159,7 @@ cmd_ssh() {
 
   # a terminal on the host, then attach to the instance
   ssh ${SSH_USER}@${host}
-  OPENCODE_PASSWORD="\$(kubectl -n ${NAMESPACE} get secret opencode-${name}-auth -o jsonpath='{.data.password}' | base64 -d)" \\
+  OPENCODE_PASSWORD="\$(kubectl -n ${NAMESPACE} get secret atum-${name}-auth -o jsonpath='{.data.password}' | base64 -d)" \\
     opencode --server http://127.0.0.1:${port}
 
   # or straight to the instance's HTTP API over a tunnel, if you need one
@@ -183,7 +183,7 @@ cmd_zed() {
 
   2. Open a terminal in Zed and run:
 
-       ./sandbox attach <instance>
+       ./atum-sandbox attach <instance>
 
      That starts the OpenCode TUI against the instance, with no tunnel and no
      port forwarding. It works from this host or from your laptop.
@@ -191,7 +191,7 @@ cmd_zed() {
   3. If you would rather drive the instance's HTTP API from Zed's own agent
      panel, point it at the instance and give it the credentials:
 
-       ./sandbox url <instance>
+       ./atum-sandbox url <instance>
 
   Optional, if you want a Zed connection per instance - paste this into
   ~/.config/zed/settings.json (or ~/.zed/settings.json on macOS):
@@ -212,7 +212,7 @@ EOF
 cmd_ssh_config() {
   # The console keeps one alias per instance, in a ConfigMap. Print it so it
   # can be appended to ~/.ssh/config.
-  kubectl -n "${NAMESPACE}" get configmap opencode-ssh-config \
+  kubectl -n "${NAMESPACE}" get configmap atum-ssh-config \
     -o jsonpath='{.data.config}' 2>/dev/null || {
       echo "(no ssh config yet - create an instance first)" >&2
       return 1
@@ -228,5 +228,5 @@ case "${1:-}" in
   ssh-config)  cmd_ssh_config ;;
   zed)         cmd_zed ;;
   -h|--help)   sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
-  *)           die "unknown command '$1' (try: ./sandbox --help)" ;;
+  *)           die "unknown command '$1' (try: ./atum-sandbox --help)" ;;
 esac

@@ -17,7 +17,7 @@ flowchart TB
   subgraph CONSOLE["Console boundary - namespace authority"]
     direction TB
     CON["Console pod<br/>unprivileged, read-only root"]:::mgmt
-    CA["SSH CA private key<br/>Secret opencode-ssh-ca"]:::sec
+    CA["SSH CA private key<br/>Secret atum-ssh-ca"]:::sec
     USERS["Users, tokens, audit<br/>Secrets and ConfigMaps"]:::sec
     CSA["ServiceAccount console<br/>namespace-scoped RBAC"]:::sec
   end

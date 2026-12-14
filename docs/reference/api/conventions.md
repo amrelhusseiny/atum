@@ -10,8 +10,8 @@ the release labels mean. It does not repeat route tables; those are generated.
 
 | Surface | Prefix | Credential | Contract |
 |---|---|---|---|
-| Public v1 | `/api/v1` | `Authorization: Bearer oc_...` | the stable, machine-facing promise |
-| Console | `/api` | session cookie, or HTTP Basic | the console's own pages and `oc` |
+| Public v1 | `/api/v1` | `Authorization: Bearer atum_...` | the stable, machine-facing promise |
+| Console | `/api` | session cookie, or HTTP Basic | the console's own pages and `atum` |
 
 Both are served by the same handlers for memory, archive, backups and usage, so
 a permission cannot be enforced on one and forgotten on the other. The console's
@@ -37,7 +37,7 @@ password. It has a role, and may be narrowed to a list of instance names. Send
 it as:
 
 ```http
-Authorization: Bearer oc_...
+Authorization: Bearer atum_...
 ```
 
 `GET /api/v1/me` answers the token's name, role, allowlist and capabilities. A
@@ -50,10 +50,10 @@ management requires the console password or an admin session.
 ### Console: session cookie or Basic auth
 
 A browser posts its username and password to `POST /api/login` and receives an
-HttpOnly cookie named `oc_session`:
+HttpOnly cookie named `atum_session`:
 
 ```http
-Set-Cookie: oc_session=...; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict; Secure
+Set-Cookie: atum_session=...; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict; Secure
 ```
 
 The cookie lasts 30 days and stops working when the password changes.

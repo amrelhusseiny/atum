@@ -54,7 +54,7 @@ curl -u "$USER:$PASS" -X POST https://console.example.com/api/v1/instances \
 ```
 
 The memory tools arrive as a **local MCP server** shipped into the instance
-(`/opt/opencode-tools/console-memory-mcp.mjs`, launched from its `opencode.json`).
+(`/opt/atum-tools/console-memory-mcp.mjs`, launched from its `opencode.json`).
 The console's own remote `/mcp` speaks a newer protocol revision than OpenCode
 2.2.7's client, so a sandbox could not use it; the local server is the transport
 that client does speak.
@@ -81,7 +81,7 @@ back to do it again.
 
 So the limit is **4 GiB by default** and it is **yours to set when the
 instance is created** — on the *New instance* form, or with
-`oc create --memory 8Gi`. The card shows what the agent is using right now —
+`atum create --memory 8Gi`. The card shows what the agent is using right now —
 the last 15-second metrics sample, or 0 before the first — and says
 **OOMKilled** when the kernel took the container out. A number close to the
 limit is the next crash.

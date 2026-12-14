@@ -257,7 +257,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const err = new Error(body?.error || `HTTP ${res.status}`);
     (err as any).status = res.status;
-    if (res.status === 401) window.dispatchEvent(new Event("oc-auth-required"));
+    if (res.status === 401) window.dispatchEvent(new Event("atum-auth-required"));
     throw err;
   }
   return body as T;
@@ -490,7 +490,7 @@ export const api = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `opencode-${name}.key`;
+    a.download = `atum-${name}.key`;
     document.body.appendChild(a);
     a.click();
     a.remove();

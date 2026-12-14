@@ -100,7 +100,7 @@ export function ActivityPanel({ onToast }: { onToast: (tone: "ok" | "err", text:
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `opencode-activity-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `atum-activity-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

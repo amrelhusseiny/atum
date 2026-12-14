@@ -12,14 +12,14 @@ sequenceDiagram
 
   U->>C: POST /api/instances/NAME/ssh-cert
   Note over C: session, capability instances:shell,<br/>and the instance must be awake
-  C->>K: GET Secret opencode-ssh-ca
+  C->>K: GET Secret atum-ssh-ca
   alt CA absent
     C->>CA: generate an ed25519 CA key pair
-    C->>K: PUT Secret opencode-ssh-ca
+    C->>K: PUT Secret atum-ssh-ca
   end
   C->>CA: issue with a fresh ephemeral key<br/>principal root, serial 0, 600 s
   CA-->>C: private key and signed certificate
-  C->>K: GET Service opencode-NAME
+  C->>K: GET Service atum-NAME
   K-->>C: the ssh node port
   C-->>U: {host, port, privateKey, certificate, expires}
   C->>C: audit credential.ssh-cert
@@ -31,7 +31,7 @@ sequenceDiagram
 
   alt static key fallback
     U->>C: GET /api/instances/NAME/ssh-key
-    C->>K: GET Secret opencode-NAME-ssh
+    C->>K: GET Secret atum-NAME-ssh
     C-->>U: the private key file
     U->>SSHD: key authentication via authorized_keys
     Note over C: audit credential.ssh-key,<br/>because this key does not expire

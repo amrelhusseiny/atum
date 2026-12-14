@@ -17,7 +17,7 @@ if [[ -f config.env ]]; then
 fi
 NODE_IMAGE="${NODE_IMAGE:-node:26.13.0-alpine}"
 EXPECTED_NODE_MAJOR="${EXPECTED_NODE_MAJOR:-26}"
-TAG="${1:-opencode-instance:ci}"
+TAG="${1:-atum-instance:ci}"
 
 command -v docker >/dev/null 2>&1 || { echo "error: docker is not installed" >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "error: the docker daemon does not answer" >&2; exit 2; }
@@ -25,7 +25,7 @@ docker info >/dev/null 2>&1 || { echo "error: the docker daemon does not answer"
 echo "==> building ${TAG} from ${NODE_IMAGE}"
 docker build --pull \
   --build-arg NODE_IMAGE="${NODE_IMAGE}" \
-  -f opencode/Dockerfile.instance \
+  -f instance/Dockerfile.instance \
   -t "${TAG}" .
 
 echo "==> checking the runtime and instance tools"

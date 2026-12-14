@@ -34,7 +34,7 @@ files.
 ## Persistent
 
 The same two directories are `PersistentVolumeClaim`s of their own
-(`opencode-<name>-workspace` and `opencode-<name>-data`), so:
+(`atum-<name>-workspace` and `atum-<name>-data`), so:
 
 | Event | What happens |
 |---|---|

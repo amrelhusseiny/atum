@@ -26,7 +26,7 @@ The instance is exposed twice, because the host does not resolve cluster DNS.
 |---|---|
 | Ingress | `http://code.<name>.<BASE_DOMAIN>` |
 | NodePort | `http://<node-ip>:<nodePort>` |
-| In cluster | `kubectl -n opencode-sandbox port-forward svc/opencode-<name> 4096` |
+| In cluster | `kubectl -n atum port-forward svc/atum-<name> 4096` |
 
 The client authenticates with `OPENCODE_PASSWORD`, so you can drive an
 instance from anywhere the URL resolves:
@@ -42,10 +42,10 @@ OPENCODE_PASSWORD="$PASSWORD" opencode --server http://code.demo.example.com
 
 ## The command line
 
-`scripts/new.sh`, `list.sh` and `rm.sh` are thin wrappers around `oc`:
+`scripts/new.sh`, `list.sh` and `rm.sh` are thin wrappers around `atum`:
 creation, listing and destruction all go through the console, so there is one
 code path and nothing is rendered to disk. The console renders every instance
-from the same manifest template (`opencode/manifests.yaml`), so the CLI and the
+from the same manifest template (`instance/manifests.yaml`), so the CLI and the
 UI cannot drift apart.
 
 ```bash
@@ -54,39 +54,39 @@ UI cannot drift apart.
 ./scripts/rm.sh demo
 ```
 
-`oc` needs no kubectl and no kubeconfig, just the console's URL and password.
-Keep them in `~/.ocrc`:
+`atum` needs no kubectl and no kubeconfig, just the console's URL and password.
+Keep them in `~/.atumrc`:
 
 ```bash
-cat > ~/.ocrc <<'RC'
-OC_CONSOLE=http://console.example.com
-OC_USER=<the console user>
-OC_PASSWORD=<the console password>
+cat > ~/.atumrc <<'RC'
+ATUM_CONSOLE=http://console.example.com
+ATUM_USER=<the console user>
+ATUM_PASSWORD=<the console password>
 RC
 
 ./scripts/console-password.sh      # prints it
 ```
 
 ```bash
-oc list                                  # the instances
-oc create demo --provider commandcode --model deepseek/deepseek-v4-flash
-oc open demo                             # the web UI url
-oc ssh demo                              # a shell over ssh (ten-minute certificate)
-oc key demo                              # download the private key
-oc password demo                         # the instance password
-oc logs demo                             # the container logs
-oc restart demo
-oc destroy demo
-oc secrets
+atum list                                  # the instances
+atum create demo --provider commandcode --model deepseek/deepseek-v4-flash
+atum open demo                             # the web UI url
+atum ssh demo                              # a shell over ssh (ten-minute certificate)
+atum key demo                              # download the private key
+atum password demo                         # the instance password
+atum logs demo                             # the container logs
+atum restart demo
+atum destroy demo
+atum secrets
 ```
 
-Every verb is listed in the generated [`oc` reference](../reference/cli-oc.md).
+Every verb is listed in the generated [`atum` reference](../reference/cli-atum.md).
 
 
 ## From an editor
 
-There is nothing to forward. `oc open demo` prints the instance's URL,
-`oc password demo` its password, and `oc ssh demo` opens a shell over ssh — or
+There is nothing to forward. `atum open demo` prints the instance's URL,
+`atum password demo` its password, and `atum ssh demo` opens a shell over ssh — or
 run the card's **Connect** script, which needs no arguments and no key to
 chmod.
 

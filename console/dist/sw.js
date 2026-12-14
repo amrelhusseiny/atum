@@ -8,8 +8,8 @@
 // offer a reload. API calls never touch this cache.
 //
 // The value here is a placeholder for local development; what ships is
-// `opencode-console-<ui hash>`.
-const CACHE = "opencode-console-dev";
+// `atum-console-<ui hash>`.
+const CACHE = "atum-console-dev";
 const SHELL = [
   "/",
   "/app.js",

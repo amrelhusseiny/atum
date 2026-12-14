@@ -19,11 +19,11 @@ cd "${REPO_ROOT}" || exit 1
 [[ -f config.env ]] || { echo "no config.env" >&2; exit 2; }
 # shellcheck disable=SC1091
 source config.env
-NAMESPACE="${NAMESPACE:-opencode-sandbox}"
+NAMESPACE="${NAMESPACE:-atum}"
 
 # Deployment spec minus the fields the API server rewrites by itself.
 kubectl -n "${NAMESPACE}" get deployments \
-  -l app.kubernetes.io/name=opencode -o json 2>/dev/null \
+  -l app.kubernetes.io/name=atum-sandbox -o json 2>/dev/null \
 | python3 -c '
 import json, sys, hashlib
 items = json.load(sys.stdin).get("items") or []
@@ -60,7 +60,7 @@ print(json.dumps(out, indent=2, sort_keys=True))
 '
 
 echo "---"
-kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=opencode -o json 2>/dev/null \
+kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=atum-sandbox -o json 2>/dev/null \
 | python3 -c '
 import json, sys
 items = json.load(sys.stdin).get("items") or []

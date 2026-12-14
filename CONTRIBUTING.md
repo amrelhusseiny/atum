@@ -37,7 +37,7 @@ credential in the text. Participation in this project is covered by the
 | Path | What it is |
 |---|---|
 | `console/` | the API (`server.js`), the pure logic (`lib/units.js`), the UI (`src/`) |
-| `opencode/` | the instance template, its entrypoints, the file and shell apis |
+| `instance/` | the instance template, its entrypoints, the file and shell apis |
 | `cluster/` | the namespace, RBAC, network policy, the console's manifests |
 | `scripts/` | `check.sh`, `eval.sh`, `deploy.sh`, `detect.sh`, the rest |
 | `oc` | the command line client |

@@ -34,7 +34,7 @@ the node's address or on nip.io.
 The console's host is often private — a tailnet address, a LAN name — so no
 public ACME challenge can reach it. `./scripts/tls.sh` asks cert-manager for a
 small private CA and a leaf for the console's host, then writes the CA to
-`~/.opencode-sandbox-ca.crt`:
+`~/.atum-ca.crt`:
 
 ```bash
 ./scripts/tls.sh
@@ -47,9 +47,9 @@ redirected, so a client that still says `http://` keeps working; https is
 opt-in per client until every one has been moved:
 
 ```bash
-# ~/.ocrc for the oc CLI and mcp.sh
-OC_CONSOLE=https://console.example.com
-OC_CA=$HOME/.opencode-sandbox-ca.crt
+# ~/.atumrc for the atum CLI and mcp.sh
+ATUM_CONSOLE=https://console.example.com
+ATUM_CA=$HOME/.atum-ca.crt
 ```
 
 Trust the CA on each client — the certificate is real, the signer is just not
@@ -57,20 +57,20 @@ public:
 
 ```bash
 # Linux
-sudo cp ~/.opencode-sandbox-ca.crt /usr/local/share/ca-certificates/
+sudo cp ~/.atum-ca.crt /usr/local/share/ca-certificates/
 sudo update-ca-certificates
 
 # macOS
 sudo security add-trusted-cert -d -r trustRoot \
-  -k /Library/Keychains/System.keychain ~/.opencode-sandbox-ca.crt
+  -k /Library/Keychains/System.keychain ~/.atum-ca.crt
 
 # Node, OpenCode and anything else that does not read the system store
-export NODE_EXTRA_CA_CERTS=$HOME/.opencode-sandbox-ca.crt
+export NODE_EXTRA_CA_CERTS=$HOME/.atum-ca.crt
 
-curl --cacert ~/.opencode-sandbox-ca.crt https://console.example.com/healthz
+curl --cacert ~/.atum-ca.crt https://console.example.com/healthz
 ```
 
-`mcp.sh` and `eval.sh` read `CONSOLE_CA_FILE` (or `OC_CA`) and set
+`mcp.sh` and `eval.sh` read `CONSOLE_CA_FILE` (or `ATUM_CA`) and set
 `NODE_EXTRA_CA_CERTS` and `CURL_CA_BUNDLE` themselves. A browser needs the CA
 in its own store: Chromium on Linux uses `~/.pki/nssdb`
 (`certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Sandbox CA" -i <ca>`), and
@@ -83,7 +83,7 @@ controller. Until then **http is the rollback**:
 ```bash
 # drop the certificate, keep the console
 unset CONSOLE_TLS_SECRET          # and remove it from config.env
-kubectl -n opencode-sandbox patch ingress console --type merge \
+kubectl -n atum patch ingress console --type merge \
   -p '{"spec":{"tls":null}}'
 ```
 
@@ -92,7 +92,7 @@ falls back to the ingress controller's default certificate — which a client
 that verifies certificates will reject, so move those clients back to http.
 
 The CA and its key live in the `cert-manager` namespace as
-`opencode-sandbox-ca`; keep that secret — deleting it invalidates every leaf it
+`atum-ca`; keep that secret — deleting it invalidates every leaf it
 signed. The leaf renews itself, and the API reference advertises `https://` as
 soon as the certificate exists (`servers[0].url`).
 
@@ -116,9 +116,9 @@ carried over HTTP/3; the browser terminal uses SSE, and the console→instance
 terminal is an internal HTTP/1.1 WebSocket.
 
 ```bash
-curl --http3 --cacert ~/.opencode-sandbox-ca.crt \
+curl --http3 --cacert ~/.atum-ca.crt \
   -o /dev/null -w '%{http_version}\n' https://console.example.com/healthz   # 3
-curl --http2 --cacert ~/.opencode-sandbox-ca.crt -sSI \
+curl --http2 --cacert ~/.atum-ca.crt -sSI \
   https://console.example.com/healthz | grep -i alt-svc                     # h3=":443"
 ```
 

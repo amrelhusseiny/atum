@@ -6,8 +6,8 @@
 //
 // This file has no cluster, so the rules can be tested: what counts as
 // hibernated, and what storage must exist before it is safe to sleep.
-export const HIBERNATED = "opencode.dev/hibernated";
-export const HIBERNATED_AT = "opencode.dev/hibernated-at";
+export const HIBERNATED = "atum.dev/hibernated";
+export const HIBERNATED_AT = "atum.dev/hibernated-at";
 
 export function isHibernated(deployment) {
   const meta = deployment?.metadata || {};

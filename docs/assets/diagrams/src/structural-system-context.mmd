@@ -1,6 +1,6 @@
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif","fontSize":"14px","lineColor":"#475569","edgeLabelBackground":"#ffffff","primaryColor":"#dbeafe","primaryBorderColor":"#1d4ed8","primaryTextColor":"#172554","clusterBkg":"#ffffff","clusterBorder":"#94a3b8"},"flowchart":{"htmlLabels":false,"curve":"basis","nodeSpacing":38,"rankSpacing":55,"padding":12}}}%%
 flowchart TB
-  accTitle: System context for OpenCode Sandbox
+  accTitle: System context for Atum
   accDescr: People and API clients reach an ingress over HTTPS. Inside one Kubernetes namespace the console manages sandbox pods through the Kubernetes API, a seeder Job fills a shared binary cache, and each sandbox pod runs an agent plus a loopback broker. External dependencies are model provider APIs, an embedding API, the npm registry and the general internet.
 
   subgraph PEOPLE["People and clients"]
@@ -15,7 +15,7 @@ flowchart TB
     CON["Console pod<br/>management plane"]:::mgmt
     SEED["Cache seeder Job<br/>one per OpenCode version"]:::mgmt
     K8S["Kubernetes API and etcd"]:::infra
-    CACHE[("opencode-bin-cache<br/>versioned binaries")]:::store
+    CACHE[("atum-bin-cache<br/>versioned binaries")]:::store
     POD["Sandbox pod<br/>execution plane"]:::exec
   end
 

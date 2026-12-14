@@ -11,7 +11,7 @@
 #   --backend <k8s|docker>   where the instances run (default: detected)
 #   --domain <domain>        the base domain for hostnames
 #                            (k8s default: <node-ip>.nip.io, docker: localhost)
-#   --namespace <name>       k8s namespace (default: opencode-sandbox)
+#   --namespace <name>       k8s namespace (default: atum)
 #   --console-password <pw>  the console's basic auth password (default: random)
 #   --console-user <name>    the console's basic auth user (default: you)
 #   --no-build               use the committed UI instead of building it
@@ -205,23 +205,23 @@ bootstrap_k3d() {
     ok "k3d $(k3d --version 2>/dev/null | head -1)"
   fi
 
-  if k3d cluster list 2>/dev/null | awk '{print $1}' | grep -qx "opencode"; then
-    ok "cluster 'opencode' exists"
-    k3d cluster start opencode >/dev/null 2>&1 || true
+  if k3d cluster list 2>/dev/null | awk '{print $1}' | grep -qx "atum"; then
+    ok "cluster 'atum' exists"
+    k3d cluster start atum >/dev/null 2>&1 || true
   else
     step "Creating the cluster"
-    if k3d cluster create opencode --servers 1 --agents 0 \
+    if k3d cluster create atum --servers 1 --agents 0 \
          --port "80:80@loadbalancer" --port "443:443@loadbalancer" --wait; then
-      ok "cluster 'opencode' created"
+      ok "cluster 'atum' created"
     else
       die "the cluster could not be created - is port 80 free? (see: docker ps)"
     fi
   fi
 
-  if ! kubectl config use-context k3d-opencode >/dev/null 2>&1; then
+  if ! kubectl config use-context k3d-atum >/dev/null 2>&1; then
     die "k3d created a cluster but kubectl has no context for it"
   fi
-  ok "kubectl is pointed at k3d-opencode"
+  ok "kubectl is pointed at k3d-atum"
 
   # Inside k3d the ingress answers on 127.0.0.1, and *.localhost resolves to
   # loopback in a browser. Every other hostname would need /etc/hosts entries.
@@ -234,7 +234,7 @@ bootstrap_k3d() {
 check_k8s() {
   step "Checking the cluster"
 
-  NS="${NAMESPACE:-opencode-sandbox}"
+  NS="${NAMESPACE:-atum}"
 
   # Can we act in the namespace?
   if kubectl get namespace "${NS}" >/dev/null 2>&1; then
@@ -425,8 +425,8 @@ fi
 step "The plan"
 
 if [[ "${BACKEND}" == "k8s" ]]; then
-  NAMESPACE="${NAMESPACE:-opencode-sandbox}"
-  CONSOLE_USER="${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo opencode)}"
+  NAMESPACE="${NAMESPACE:-atum}"
+  CONSOLE_USER="${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo atum)}"
   say "  backend      kubernetes (namespace ${NAMESPACE})"
   say "  console      http://console.${DOMAIN}"
   say "  instances    http://code.<name>.${DOMAIN}  and  <app>.<name>.${DOMAIN}"
@@ -434,14 +434,14 @@ if [[ "${BACKEND}" == "k8s" ]]; then
   say "  ui           $([[ "${BUILD}" -eq 1 && "${STALE}" -eq 1 ]] && echo 'built here' || echo 'the committed build')"
 else
   say "  backend      docker, with a private single-node cluster inside it (k3d)"
-  say "  cluster      k3d-opencode · answers on 127.0.0.1:80"
+  say "  cluster      k3d-atum · answers on 127.0.0.1:80"
   say "  console      http://console.${DOMAIN}"
   say "  instances    http://code.<name>.${DOMAIN}  and  <app>.<name>.${DOMAIN}"
-  say "  login        ${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo opencode)} / ${CONSOLE_PASSWORD_ARG:-<generated>}"
+  say "  login        ${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo atum)} / ${CONSOLE_PASSWORD_ARG:-<generated>}"
   say ""
   say "  ${C_DIM}Everything is a pod in that cluster, so every feature works the"
   say "  same: ssh, pairing, files, shell, hosts. It is disposable:"
-  say "  k3d cluster delete opencode takes the whole thing away.${C_OFF}"
+  say "  k3d cluster delete atum takes the whole thing away.${C_OFF}"
 fi
 
 say ""
@@ -532,7 +532,7 @@ fi
 step "Verifying"
 CONSOLE_URL=""
 for _ in $(seq 1 60); do
-  if kubectl -n "${NAMESPACE}" get deployment "${CONSOLE_NAME:-console}" \
+  if kubectl -n "${NAMESPACE}" get deployment "${CONSOLE_NAME:-atum-console}" \
        -o jsonpath='{.status.readyReplicas}' 2>/dev/null | grep -q '[1-9]'; then
     break
   fi
@@ -546,18 +546,18 @@ else
   if [[ "${BACKEND}" == "k8s" ]]; then
     fail "the console does not answer at ${CONSOLE_URL}/healthz"
     hint "kubectl -n ${NAMESPACE} get pods"
-    hint "kubectl -n ${NAMESPACE} logs deploy/${CONSOLE_NAME:-console} --tail=30"
-    hint "kubectl -n ${NAMESPACE} describe ingress ${CONSOLE_NAME:-console}"
+    hint "kubectl -n ${NAMESPACE} logs deploy/${CONSOLE_NAME:-atum-console} --tail=30"
+    hint "kubectl -n ${NAMESPACE} describe ingress ${CONSOLE_NAME:-atum-console}"
   fi
 fi
 
 # --- 8. what now ------------------------------------------------------------
 PASSWORD="${CONSOLE_PASSWORD_ARG}"
 if [[ -z "${PASSWORD}" ]]; then
-  PASSWORD="$(kubectl -n "${NAMESPACE:-opencode-sandbox}" get secret "${CONSOLE_NAME:-console}-auth" \
+  PASSWORD="$(kubectl -n "${NAMESPACE:-atum}" get secret "${CONSOLE_NAME:-atum-console}-auth" \
     -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || true)"
 fi
-USER="${CONSOLE_USER_ARG:-${CONSOLE_USER:-$(id -un 2>/dev/null || echo opencode)}}"
+USER="${CONSOLE_USER_ARG:-${CONSOLE_USER:-$(id -un 2>/dev/null || echo atum)}}"
 
 say ""
 say "  ${C_B}Atum is up${C_OFF}"
@@ -567,14 +567,14 @@ say "  Login     ${USER} / ${PASSWORD:-<see the secret>}"
 say ""
 say "  Next:"
 if [[ -n "${CONSOLE_URL}" ]]; then
-  say "    cat > ~/.ocrc <<'RC'"
-  say "    OC_CONSOLE=${CONSOLE_URL}"
-  say "    OC_USER=${USER}"
-  say "    OC_PASSWORD=${PASSWORD}"
+  say "    cat > ~/.atumrc <<'RC'"
+  say "    ATUM_CONSOLE=${CONSOLE_URL}"
+  say "    ATUM_USER=${USER}"
+  say "    ATUM_PASSWORD=${PASSWORD}"
   say "    RC"
   say ""
   say "    ./oc list"
-  say "    ./oc create demo --model opencode/big-pickle"
+  say "    ./atum create demo --model opencode/big-pickle"
   say "    ./oc open demo"
   say ""
   say "  Add a provider on the Providers tab before you create an instance"
@@ -582,10 +582,10 @@ if [[ -n "${CONSOLE_URL}" ]]; then
 fi
 if [[ "${BACKEND}" == "docker" ]]; then
   say ""
-  say "  The cluster in docker is 'k3d-opencode':"
-  say "    k3d cluster stop opencode      pause it"
-  say "    k3d cluster start opencode     bring it back"
-  say "    k3d cluster delete opencode    remove it, and every instance with it"
+  say "  The cluster in docker is 'k3d-atum':"
+  say "    k3d cluster stop atum      pause it"
+  say "    k3d cluster start atum     bring it back"
+  say "    k3d cluster delete atum    remove it, and every instance with it"
 fi
 say ""
 

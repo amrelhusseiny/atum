@@ -165,14 +165,14 @@ export async function syncAll({ request = instanceRequest } = {}) {
 // from before the switch has no annotation, and is not archived.
 export async function archivedInstances() {
   const deps = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Dopencode`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Datum-sandbox`,
   ).catch(() => ({ items: [] }));
   const awake = (deps.items || []).filter((d) => (d.spec?.replicas || 0) > 0);
   const name = (d) => d.metadata?.labels?.["app.kubernetes.io/instance"];
   return {
     running: awake.map(name).filter(Boolean),
     archived: awake
-      .filter((d) => d.metadata?.annotations?.["opencode.dev/archive"] === "true")
+      .filter((d) => d.metadata?.annotations?.["atum.dev/archive"] === "true")
       .map(name)
       .filter(Boolean),
   };
@@ -299,12 +299,12 @@ export function startHistoryLoop() {
  */
 export async function archiveEnabled(name, { k8s: k8sCall = k8s } = {}) {
   const dep = await k8sCall(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`,
   ).catch((err) => {
     if (err?.status === 404) return null;
     throw err;
   });
-  return dep?.metadata?.annotations?.["opencode.dev/archive"] === "true";
+  return dep?.metadata?.annotations?.["atum.dev/archive"] === "true";
 }
 
 /**

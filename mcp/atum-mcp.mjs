@@ -1,28 +1,28 @@
 #!/usr/bin/env node
-// console-mcp.mjs - an MCP server for the Atum Console.
+// atum-mcp.mjs - an MCP server for the Atum Console.
 //
 // It speaks JSON-RPC over stdio (the MCP transport every local client has) and
 // turns the console's /api/v1 into tools. The tool list itself lives in
 // console/lib/tools.js, shared with the console's remote POST /mcp, so the two
 // transports cannot drift.
 //
-//   OC_CONSOLE=http://console.<domain> OC_TOKEN=oc_... node mcp/console-mcp.mjs
+//   ATUM_CONSOLE=http://console.<domain> ATUM_TOKEN=atum_... node mcp/atum-mcp.mjs
 //
 // No dependencies: node has fetch and readline.
 import { createInterface } from "node:readline";
 import { TOOLS, TOOL_BY_NAME, asStructured, toolError, validate } from "../console/lib/tools.js";
 import { roleCan } from "../console/lib/users.js";
 
-const CONSOLE = (process.env.OC_CONSOLE || "").replace(/\/+$/, "");
-const TOKEN = process.env.OC_TOKEN || "";
+const CONSOLE = (process.env.ATUM_CONSOLE || "").replace(/\/+$/, "");
+const TOKEN = process.env.ATUM_TOKEN || "";
 const PROTOCOL = "2024-11-05";
 
 if (!CONSOLE) {
-  process.stderr.write("OC_CONSOLE is not set - point it at the console's url\n");
+  process.stderr.write("ATUM_CONSOLE is not set - point it at the console's url\n");
   process.exit(2);
 }
 if (!TOKEN) {
-  process.stderr.write("OC_TOKEN is not set - mint one with the console password\n");
+  process.stderr.write("ATUM_TOKEN is not set - mint one with the console password\n");
   process.exit(2);
 }
 

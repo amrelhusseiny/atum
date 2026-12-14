@@ -35,7 +35,7 @@ Where the old monolith went. Every section of the previous `README.md` and
 | 942–1019 | history, its backup | [session history](../guides/session-history.md), [backup](../guides/back-up-and-restore.md) |
 | 1020–1047 | what a sandbox may do | [isolation](../explanation/isolation-and-network.md) |
 | 1048–1066 | light and dark | [design decisions](../explanation/design-decisions.md) |
-| 1067–1118 | scripts, editor, `oc` | [connect](../guides/connect-to-a-sandbox.md), [`oc`](../reference/cli-oc.md) |
+| 1067–1118 | scripts, editor, `atum` | [connect](../guides/connect-to-a-sandbox.md), [`atum`](../reference/cli-atum.md) |
 | 1119–1143 | from another agent | [use the HTTP API](../guides/use-the-api.md) |
 | 1144–1235 | architecture, binary cache | [architecture](../explanation/architecture.md) |
 | 1236–1294 | secrets | [the broker](../explanation/secrets-broker.md) |
@@ -66,7 +66,7 @@ being documented as if they worked.
 | Claim | Where it was | What changed |
 |---|---|---|
 | `CONSOLE_IP_ALLOWLIST` restricts the console | README config sample, README security posture, SECURITY.md | removed from configuration and environments; stated as a known limitation and roadmap item |
-| `--harness` / `harness: opencode\|pi\|commandcode` | README blurb, `oc` help, API endpoint table | removed from documentation and from `oc`'s help text and usage string; the parser still accepts the flag and ignores it (behaviour unchanged), recorded as a limitation |
+| `--harness` / `harness: opencode\|pi\|commandcode` | README blurb, `atum` help, API endpoint table | removed from documentation and from `atum`'s help text and usage string; the parser still accepts the flag and ignores it (behaviour unchanged), recorded as a limitation |
 | "fourteen MCP tools" | README intro and MCP section | count removed from prose; a generated table carries the real 24, and the per-role counts |
 | "a dashboard with four tabs" | README console section | nine destinations, with a table and a guide per tab |
 | four roles | README role table | five, with `sandbox` marked unreleased |

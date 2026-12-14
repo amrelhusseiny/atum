@@ -3,7 +3,7 @@
 **Status:** generated from the source; do not edit by hand.
 
 Every tool the console exposes to an MCP client, over stdio
-(`mcp/console-mcp.mjs`) or HTTP (`POST /mcp`). Both transports read the same
+(`mcp/atum-mcp.mjs`) or HTTP (`POST /mcp`). Both transports read the same
 definition in `console/lib/tools.js`, so a tool cannot mean one thing on one
 transport and another on the other. `tools/list` is filtered by the caller's
 role: the last column is the capability the tool requires.
