@@ -344,11 +344,27 @@ test("an unreadable switch is not an operator saying no", async () => {
 });
 
 test("a genuinely absent deployment is an opt-out, not an error", async () => {
-  // 404 is the one answer that really means "there is nothing here".
+  // 404 is the one answer that really means "there is nothing here": with the
+  // deployment gone there is nothing to archive, so the answer is an opt-out.
+  // Every other failure - including having no cluster at all, which the k8s
+  // client reports as a status-less throw - must propagate, never collapse
+  // into false. The k8s call is injected: the ambient environment (a stray
+  // KUBERNETES_SERVICE_HOST) must never decide what this test does.
   const { archiveEnabled } = await import("../lib/history-sync.js");
-  // No cluster in a unit test, so k8s throws without a status: that must NOT
-  // read as false, or the same silent skip comes back.
-  await assert.rejects(() => archiveEnabled("demo"), /no kubernetes api available/);
+  const absent = async () => {
+    throw Object.assign(new Error("deployments.apps \"opencode-demo\" not found"), { status: 404 });
+  };
+  assert.equal(await archiveEnabled("demo", { k8s: absent }), false);
+  const noCluster = async () => {
+    throw new Error("no kubernetes api available");
+  };
+  await assert.rejects(() => archiveEnabled("demo", { k8s: noCluster }), /no kubernetes api available/);
+  const withAnnotation = (value) => async () => ({
+    metadata: { annotations: value === null ? {} : { "opencode.dev/archive": value } },
+  });
+  assert.equal(await archiveEnabled("demo", { k8s: withAnnotation("true") }), true);
+  assert.equal(await archiveEnabled("demo", { k8s: withAnnotation("false") }), false);
+  assert.equal(await archiveEnabled("demo", { k8s: withAnnotation(null) }), false);
 });
 
 test("a long transcript is read a page at a time, not cut at the default page", async () => {

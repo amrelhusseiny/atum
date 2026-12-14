@@ -297,8 +297,8 @@ export function startHistoryLoop() {
  * a 404 - the deployment genuinely absent - answers false; every other failure
  * is thrown, and the caller reports it like a failed copy.
  */
-export async function archiveEnabled(name) {
-  const dep = await k8s(
+export async function archiveEnabled(name, { k8s: k8sCall = k8s } = {}) {
+  const dep = await k8sCall(
     `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
   ).catch((err) => {
     if (err?.status === 404) return null;
