@@ -150,6 +150,30 @@ test("a backup from a newer schema is refused, not half-read", () => {
   }
 });
 
+test("a corrupt backup is refused by the integrity check, not inspected as sound", () => {
+  const t = scratch();
+  try {
+    const file = t.file("corrupt.db");
+    const conn = new DatabaseSync(file);
+    conn.exec("PRAGMA page_size = 512");
+    conn.exec("CREATE TABLE documents (x TEXT)");
+    conn.prepare("INSERT INTO documents VALUES (?)").run("A".repeat(400));
+    conn.close();
+    // Zero the leaf page's cell-pointer header: the file still opens as
+    // SQLite, but PRAGMA integrity_check reports the corruption. That row,
+    // not a thrown SQLite error, is what inspectDb must refuse on.
+    const bytes = Buffer.from(readFileSync(file));
+    bytes.fill(0, 512 + 3, 512 + 14);
+    writeFileSync(file, bytes);
+    assert.throws(
+      () => inspectDb(file, { tables: ["documents"] }),
+      (err) => err.status === 400 && err.code === "corrupt",
+    );
+  } finally {
+    t.done();
+  }
+});
+
 test("an upload is read raw or gunzipped, and a body over the cap is refused", async () => {
   const raw = Buffer.from("SQLite format 3\u0000a tiny pretend database");
   const plain = Readable.from([raw]);

@@ -142,6 +142,66 @@ mutate installer/install.mjs \
   'test/installer.test.js' \
   "the cache prunes the version it just seeded"
 
+mutate console/lib/access.js \
+  'if (!roleCan(actor.role, capability)) {' \
+  'if (false) {' \
+  'test/access.test.js' \
+  "a token may exceed its owner's role"
+
+mutate console/lib/access.js \
+  'if (!actor.instances.includes(instance)) {' \
+  'if (false) {' \
+  'test/access.test.js' \
+  "a token may touch instances outside its allowlist"
+
+mutate console/lib/terminal-owner.js \
+  'return Boolean(key) && session.openedBy === key;' \
+  'return true;' \
+  'test/terminal-ownership.test.js' \
+  "another actor may use someone else's terminal"
+
+mutate broker/broker.js \
+  'return target === name || target.endsWith(`.${name}`);' \
+  'return true;' \
+  'test/broker.test.js' \
+  "a secret may be sent to any host"
+
+mutate console/lib/sshca.js \
+  'strList(principals),' \
+  'strList(["nobody"]),' \
+  'test/sshca.test.js' \
+  "certificates are issued for the wrong principal"
+
+mutate console/lib/backup.js \
+  'if (String(check?.integrity_check || "").toLowerCase() !== "ok") {' \
+  'if (false) {' \
+  'test/backup.test.js' \
+  "a corrupt backup is imported"
+
+mutate console/lib/rag.js \
+  'if (Buffer.byteLength(text, "utf8") > MAX_DOCUMENT_BYTES) {' \
+  'if (false) {' \
+  'test/rag.test.js' \
+  "an oversized document is stored"
+
+mutate console/lib/core.js \
+  'auditLog.unshift(record);' \
+  '' \
+  'test/core-helpers.test.js' \
+  "audit events are not recorded"
+
+mutate console/lib/v1.js \
+  'if (Number.isFinite(expires) && expires <= Date.now()) continue;' \
+  'if (false) continue;' \
+  'test/v1.test.js' \
+  "an expired token is accepted"
+
+mutate console/lib/history-sync.js \
+  'if (err?.status === 404) return null;' \
+  'if (err?.status === 999) return null;' \
+  'test/history-sync.test.js' \
+  "a genuinely absent deployment reads as an error"
+
 say "Result"
 if [[ "${FAILED}" -eq 0 ]]; then
   ok "every mutation was caught"

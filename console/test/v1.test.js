@@ -468,6 +468,31 @@ test("tokens are minted, read without their value, and revoked with the password
   assert.equal(used.statusCode, 401, "a revoked token must not authenticate");
 });
 
+test("an expired token no longer authenticates", async () => {
+  const { ctx, state } = makeCtx();
+  const handler = createV1(ctx);
+  const created = await call(
+    handler,
+    request("POST", "/api/v1/tokens", {
+      headers: { "x-console-password": "yes" },
+      body: { name: "exp-token", scopes: ["read"] },
+    }),
+  );
+  assert.equal(created.statusCode, 201);
+  const minted = bodyOf(created);
+  const alive = await call(
+    handler,
+    request("GET", "/api/v1/me", { headers: { authorization: `Bearer ${minted.token}` } }),
+  );
+  assert.equal(alive.statusCode, 200, "the fresh token authenticates");
+  state.tokens["exp-token"].expires = new Date(Date.now() - 1000).toISOString();
+  const expired = await call(
+    handler,
+    request("GET", "/api/v1/me", { headers: { authorization: `Bearer ${minted.token}` } }),
+  );
+  assert.equal(expired.statusCode, 401, "an expired token must not authenticate");
+});
+
 test("the error envelope names the status and gives a hint", () => {
   assert.deepEqual(errorEnvelope(404, "no such instance"), {
     code: "not_found",
