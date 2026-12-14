@@ -12,15 +12,15 @@ be upgraded; there are no long-lived backport branches before 2.0.
 
 ## Reporting a vulnerability
 
-Use the hosting forge's private vulnerability reporting. On GitHub that is the
-repository's **Security** tab, *Report a vulnerability*:
+Use the hosting forge's private vulnerability reporting. For this repository
+(GitHub) that is the **Security** tab, *Report a vulnerability*:
 
 ```
-https://github.com/OWNER/REPO/security/advisories/new
+https://github.com/amrelhusseiny/atum/security/advisories/new
 ```
 
-Replace `OWNER/REPO` with the repository this copy was published from, and turn
-private vulnerability reporting on in its settings before announcing it.
+Make sure private vulnerability reporting is turned on in the repository
+settings before announcing it elsewhere.
 
 Do **not** open a public issue for a suspected vulnerability, and do not paste
 a live key, token, password or transcript into an issue, a pull request or a

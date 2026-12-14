@@ -40,7 +40,7 @@ credential in the text. Participation in this project is covered by the
 | `instance/` | the instance template, its entrypoints, the file and shell apis |
 | `cluster/` | the namespace, RBAC, network policy, the console's manifests |
 | `scripts/` | `check.sh`, `eval.sh`, `deploy.sh`, `detect.sh`, the rest |
-| `oc` | the command line client |
+| `atum` | the command line client |
 | `install.sh` | the one command that installs everything |
 
 `ROADMAP.md` is what is wanted and not built. `MEMORY.md` and `SCRATCHPAD.md`
