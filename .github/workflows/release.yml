@@ -63,6 +63,11 @@ jobs:
           git archive --format=tar.gz --prefix="atum-${GITHUB_REF_NAME#v}/" \
             -o "atum-${GITHUB_REF_NAME#v}.tar.gz" HEAD
 
+      - name: bundle checksum
+        run: |
+          sha256sum "atum-${GITHUB_REF_NAME#v}.tar.gz" > "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"
+          cat "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"
+
       - name: notes from the changelog
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -83,4 +88,5 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             --title "Atum ${GITHUB_REF_NAME}" \
             --notes-file /tmp/notes.md \
-            "atum-${GITHUB_REF_NAME#v}.tar.gz"
+            "atum-${GITHUB_REF_NAME#v}.tar.gz" \
+            "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"
