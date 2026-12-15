@@ -178,10 +178,10 @@ bootstrap_k3d() {
   fi
   ok "docker is running"
 
-  local arch asset
+  local arch asset K3D_VERSION="v5.9.0" expected_sha256
   case "$(uname -m)" in
-    x86_64|amd64)   arch="amd64" ;;
-    aarch64|arm64)  arch="arm64" ;;
+    x86_64|amd64)   arch="amd64"; expected_sha256="06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0" ;;
+    aarch64|arm64)  arch="arm64"; expected_sha256="03cde5cf23e6e8e67de5a039ecf26e5b85aca82fba3e5d13dadf904cd218a250" ;;
     *) die "k3d has no build for $(uname -m)" ;;
   esac
   asset="k3d-linux-${arch}"
@@ -189,11 +189,29 @@ bootstrap_k3d() {
   if ! command -v k3d >/dev/null 2>&1; then
     local dir="${HOME}/.local/bin"
     mkdir -p "${dir}"
-    step "Installing k3d"
-    if curl -fsSL -o "${dir}/k3d" "https://github.com/k3d-io/k3d/releases/latest/download/${asset}"; then
+    step "Installing k3d ${K3D_VERSION}"
+    # Pinned version, verified against the release digest (published with
+    # the GitHub release assets). A substituted or corrupted download must
+    # never become the binary that creates the cluster.
+    local tmp_k3d="${dir}/.k3d-download"
+    if curl -fsSL -o "${tmp_k3d}" "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/${asset}"; then
+      local actual_sha256=""
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual_sha256="$(sha256sum "${tmp_k3d}" | awk '{print $1}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        actual_sha256="$(shasum -a 256 "${tmp_k3d}" | awk '{print $1}')"
+      else
+        rm -f "${tmp_k3d}"
+        die "no sha256sum/shasum available to verify the k3d download - install it yourself: https://k3d.io"
+      fi
+      if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
+        rm -f "${tmp_k3d}"
+        die "k3d checksum mismatch (got ${actual_sha256}, expected ${expected_sha256}) - refusing to install"
+      fi
+      mv "${tmp_k3d}" "${dir}/k3d"
       chmod +x "${dir}/k3d"
       export PATH="${dir}:${PATH}"
-      ok "k3d $(k3d --version 2>/dev/null | head -1)"
+      ok "k3d $(k3d --version 2>/dev/null | head -1) (checksum verified)"
       case ":${PATH}:" in
         *":${dir}:"*) : ;;
       esac

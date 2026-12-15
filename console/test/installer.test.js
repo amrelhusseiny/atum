@@ -6,10 +6,13 @@ import { mkdtempSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  fetchPackageIntegrity,
   pickPlatformPackage,
   pruneOldVersions,
   versionKey,
 } from "../../installer/install.mjs";
+import { verifyIntegrity } from "../../installer/fetch.mjs";
+import { createHash } from "node:crypto";
 
 test("pickPlatformPackage uses the arm64 musl package on arm64", () => {
   const target = pickPlatformPackage("2.2.5", "arm64", "");
@@ -70,4 +73,34 @@ test("pruning keeps a version an instance is pinned to", () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the seeded tarball must match the registry integrity metadata", async () => {
+  const payload = Buffer.from("tarball-bytes");
+  const sha512 = createHash("sha512").update(payload).digest("base64");
+  const sha1 = createHash("sha1").update(payload).digest("hex");
+  assert.equal(verifyIntegrity(payload, `sha512-${sha512}`), true);
+  assert.equal(verifyIntegrity(payload, `sha1-${sha1}`), true);
+  assert.throws(() => verifyIntegrity(payload, `sha512-${Buffer.from("other").toString("base64")}`), /integrity mismatch/);
+  assert.throws(() => verifyIntegrity(payload, "md5-deadbeef"), /unsupported integrity spec/);
+
+  const stub = (body) => async (url) => {
+    assert.match(url, /@opencode\/cli-linux-x64-musl\/2\.2\.5$/);
+    return { ok: true, json: async () => body };
+  };
+  assert.equal(
+    await fetchPackageIntegrity("cli-linux-x64-musl", "2.2.5", "https://registry.test", stub({ dist: { integrity: `sha512-${sha512}`, shasum: sha1 } })),
+    `sha512-${sha512}`,
+    "dist.integrity is preferred",
+  );
+  assert.equal(
+    await fetchPackageIntegrity("cli-linux-x64-musl", "2.2.5", "https://registry.test", stub({ dist: { shasum: sha1 } })),
+    `sha1-${sha1}`,
+    "dist.shasum is the fallback",
+  );
+  assert.equal(
+    await fetchPackageIntegrity("cli-linux-x64-musl", "2.2.5", "https://registry.test", stub({ dist: {} })),
+    "",
+    "no metadata means no integrity spec (the installer refuses to seed)",
+  );
 });

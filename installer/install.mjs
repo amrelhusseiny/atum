@@ -39,6 +39,19 @@ export async function resolveLatest() {
   return body.version;
 }
 
+// The integrity spec the registry publishes for one package version:
+// dist.integrity (ssri sha512) preferred, dist.shasum (sha1) as fallback.
+// Empty when the registry metadata carries neither.
+export async function fetchPackageIntegrity(pkg, version, registry = NPM_REGISTRY, fetchImpl = fetch) {
+  const res = await fetchImpl(`${registry}/@opencode/${pkg}/${version}`);
+  if (!res.ok) throw new Error(`registry returned HTTP ${res.status} for ${pkg}@${version}`);
+  const body = await res.json();
+  const dist = body?.dist || {};
+  if (typeof dist.integrity === "string" && dist.integrity) return dist.integrity;
+  if (typeof dist.shasum === "string" && dist.shasum) return `sha1-${dist.shasum}`;
+  return "";
+}
+
 function cpuInfo() {
   try {
     return readFileSync("/proc/cpuinfo", "utf8");
@@ -113,11 +126,17 @@ async function main() {
   } else {
     const { pkg, url } = pickPlatformPackage();
     console.log(`==> fetching ${pkg} ${TARGET_VERSION}`);
+    const integrity = await fetchPackageIntegrity(pkg, TARGET_VERSION);
+    if (!integrity) {
+      throw new Error(
+        `registry gave no integrity metadata for ${pkg}@${TARGET_VERSION}; refusing to seed an unverified binary`,
+      );
+    }
     const tmp = join(CACHE_DIR, `.tmp-${TARGET_VERSION}-${process.pid}`);
     rmSync(tmp, { recursive: true, force: true });
     mkdirSync(join(tmp, "bin"), { recursive: true });
 
-    execFileSync(process.execPath, [FETCH_MJS, url, join(tmp, "bin", "opencode"), "16"], {
+    execFileSync(process.execPath, [FETCH_MJS, url, join(tmp, "bin", "opencode"), "16", integrity], {
       stdio: "inherit",
     });
 
