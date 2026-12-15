@@ -67,15 +67,6 @@ export async function listUsers() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * The user a session belongs to, by name. This is the `lookup` that
- * `sessionUser` needs, and it is deliberately a fresh read: a user disabled
- * since the session was minted must stop working immediately.
- */
-export async function lookupUser(name) {
-  return getUser(name);
-}
-
 export async function createUser({ name, password, role }) {
   const users = await readUsers();
   if (users[name]) {

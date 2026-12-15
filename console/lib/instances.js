@@ -38,6 +38,7 @@ import {
   ensureCachedVersion,
   cachedVersions,
   latestVersion,
+  INSTANCE_PREFIX,
 } from "./core.js";
 import { allProviderIds, providersBlock, secretGrant } from "./providers.js";
 import { podMetrics } from "./metrics.js";
@@ -74,7 +75,7 @@ export async function generateSshKey(name) {
   try {
     execFileSync(
       process.execPath,
-      ["/app/sshkeygen.mjs", priv, pub, `atum-${name}`],
+      ["/app/sshkeygen.mjs", priv, pub, `${INSTANCE_PREFIX}${name}`],
       { stdio: "pipe" },
     );
     return {
@@ -89,7 +90,7 @@ export async function generateSshKey(name) {
 
 export async function readSshKey(name) {
   const secret = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-ssh`,
+    `/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-ssh`,
   );
   return {
     privateKey: Buffer.from(secret.data?.privateKey || "", "base64").toString("utf8"),
@@ -175,7 +176,7 @@ export async function writeAppIngress(name, app, port) {
     apiVersion: "networking.k8s.io/v1",
     kind: "Ingress",
     metadata: {
-      name: `atum-${name}-${app}`,
+      name: `${INSTANCE_PREFIX}${name}-${app}`,
       namespace: NAMESPACE,
       labels: {
         "app.kubernetes.io/part-of": "atum",
@@ -210,7 +211,7 @@ export async function writeAppIngress(name, app, port) {
     },
   };
   const headers = { "content-type": "application/json" };
-  const path = `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/atum-${name}-${app}`;
+  const path = `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}-${app}`;
   await k8s(path, { method: "PUT", headers, body: JSON.stringify(body) }).catch(
     async (err) => {
       if (err.status !== 404) throw err;
@@ -225,7 +226,7 @@ export async function writeAppIngress(name, app, port) {
 
 export async function deleteAppIngress(name, app) {
   await k8s(
-    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/atum-${name}-${app}`,
+    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}-${app}`,
     { method: "DELETE" },
   ).catch(() => {});
 }
@@ -330,7 +331,7 @@ export async function writeWebPorts(name, ports) {
 
 export async function exposePort(name, port, label) {
   const instance = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch(() => null);
   if (!instance) throw Object.assign(new Error("no such instance"), { status: 404 });
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -405,7 +406,7 @@ export async function unexposePort(name, port) {
 // publish a port of its own, and of no other instance.
 export async function publishToken(name) {
   const secret = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-token`,
+    `/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-token`,
   ).catch(() => null);
   return Buffer.from(secret?.data?.token || "", "base64").toString("utf8");
 }
@@ -443,7 +444,7 @@ export function sessionVolume(name, persistent) {
   if (!persistent) return "          emptyDir: {}";
   return [
     "          persistentVolumeClaim:",
-    `            claimName: atum-${name}-data`,
+    `            claimName: ${INSTANCE_PREFIX}${name}-data`,
   ].join("\n");
 }
 
@@ -457,7 +458,7 @@ export function workspaceVolume(name, persistent) {
   }
   return [
     "          persistentVolumeClaim:",
-    `            claimName: atum-${name}-workspace`,
+    `            claimName: ${INSTANCE_PREFIX}${name}-workspace`,
   ].join("\n");
 }
 
@@ -535,11 +536,11 @@ export function streamFromInstance(req, res, target, headers) {
 
 // The console reaches an instance over the cluster DNS.
 export function instanceOrigin(name) {
-  return `http://atum-${name}.${NAMESPACE}.svc.cluster.local:4096`;
+  return `http://${INSTANCE_PREFIX}${name}.${NAMESPACE}.svc.cluster.local:4096`;
 }
 export async function instancePassword(name) {
   try {
-    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-auth`);
+    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-auth`);
     return Buffer.from(secret.data?.password || "", "base64").toString("utf8");
   } catch {
     return "";
@@ -588,7 +589,7 @@ export async function instanceRequest(name, path, options = {}) {
 // moment someone opens it.
 export async function setLastSession(name, session) {  if (!session) return;
   await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
     {
       method: "PATCH",
       headers: { "content-type": "application/merge-patch+json" },
@@ -725,7 +726,7 @@ export async function listInstances() {
     }
 
     const password = Buffer.from(
-      secretByName.get(`atum-${instance}-auth`)?.data?.password || "",
+      secretByName.get(`${INSTANCE_PREFIX}${instance}-auth`)?.data?.password || "",
       "base64",
     ).toString("utf8");
 
@@ -741,7 +742,7 @@ export async function listInstances() {
     let configuredModel = "";
     try {
       configuredModel =
-        JSON.parse(configByName.get(`atum-${instance}-config`)?.data?.["opencode.json"] || "{}")
+        JSON.parse(configByName.get(`${INSTANCE_PREFIX}${instance}-config`)?.data?.["opencode.json"] || "{}")
           .model || "";
     } catch {}
     const slash = configuredModel.indexOf("/");
@@ -848,7 +849,7 @@ export async function listInstances() {
 // the config listed them all.
 export async function instanceProviders(name) {
   const cm = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/configmaps/atum-${name}-config`,
+    `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${name}-config`,
   ).catch(() => null);
   try {
     const config = JSON.parse(cm?.data?.["opencode.json"] || "{}");
@@ -861,7 +862,7 @@ export async function instanceProviders(name) {
 
 export async function instanceModel(name) {
   const cm = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/configmaps/atum-${name}-config`,
+    `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${name}-config`,
   ).catch(() => null);
   try {
     return JSON.parse(cm?.data?.["opencode.json"] || "{}").model || "";
@@ -1103,7 +1104,7 @@ export async function createInstance({
 }) {
   instanceName(name);
   const existing = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch(() => null);
   if (existing) {
     throw Object.assign(new Error(`instance '${name}' already exists`), { status: 409 });
@@ -1211,7 +1212,7 @@ export async function createInstance({
         ["data", "2Gi"],
         ["workspace", "8Gi"],
       ]) {
-        const claim = `atum-${name}-${suffix}`;
+        const claim = `${INSTANCE_PREFIX}${name}-${suffix}`;
         const spec = {
           apiVersion: "v1",
           kind: "PersistentVolumeClaim",
@@ -1239,13 +1240,13 @@ export async function createInstance({
 
     // The token the agent publishes ports with. It can do that and nothing
     // else, and only for its own instance.
-    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-token`, {
+    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-token`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         apiVersion: "v1",
         kind: "Secret",
-        metadata: { name: `atum-${name}-token`, namespace: NAMESPACE },
+        metadata: { name: `${INSTANCE_PREFIX}${name}-token`, namespace: NAMESPACE },
         type: "Opaque",
         data: { token: Buffer.from(randomBytes(18).toString("hex"), "utf8").toString("base64") },
       }),
@@ -1256,22 +1257,22 @@ export async function createInstance({
         body: JSON.stringify({
           apiVersion: "v1",
           kind: "Secret",
-          metadata: { name: `atum-${name}-token`, namespace: NAMESPACE },
+          metadata: { name: `${INSTANCE_PREFIX}${name}-token`, namespace: NAMESPACE },
           type: "Opaque",
           data: { token: Buffer.from(randomBytes(18).toString("hex"), "utf8").toString("base64") },
         }),
       });
     });
-    created.push(`Secret/atum-${name}-token`);
+    created.push(`Secret/${INSTANCE_PREFIX}${name}-token`);
 
     // The SSH key pair, as a Secret of its own.
-    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-ssh`, {
+    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-ssh`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         apiVersion: "v1",
         kind: "Secret",
-        metadata: { name: `atum-${name}-ssh`, namespace: NAMESPACE },
+        metadata: { name: `${INSTANCE_PREFIX}${name}-ssh`, namespace: NAMESPACE },
         type: "Opaque",
         data: {
           privateKey: Buffer.from(sshKeyPair.privateKey, "utf8").toString("base64"),
@@ -1286,7 +1287,7 @@ export async function createInstance({
         body: JSON.stringify({
           apiVersion: "v1",
           kind: "Secret",
-          metadata: { name: `atum-${name}-ssh`, namespace: NAMESPACE },
+          metadata: { name: `${INSTANCE_PREFIX}${name}-ssh`, namespace: NAMESPACE },
           type: "Opaque",
           data: {
             privateKey: Buffer.from(sshKeyPair.privateKey, "utf8").toString("base64"),
@@ -1295,7 +1296,7 @@ export async function createInstance({
         }),
       });
     });
-    created.push(`Secret/atum-${name}-ssh`);
+    created.push(`Secret/${INSTANCE_PREFIX}${name}-ssh`);
     for (const doc of documents) {
       // The node port is assigned by the cluster, so drop the explicit value.
       const cleaned = doc.replace(/^\s*nodePort:\s*$/m, "");
@@ -1391,7 +1392,7 @@ export async function duplicateInstance(source, name) {
   let provider = "";
   try {
     const cm = await k8s(
-      `/api/v1/namespaces/${NAMESPACE}/configmaps/atum-${source}-config`,
+      `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${source}-config`,
     );
     const config = JSON.parse(cm.data?.["opencode.json"] || "{}");
     model = config.model || "";
@@ -1470,7 +1471,7 @@ export async function hibernateInstance(name, { closeTerminals } = {}) {
   // the console owns first, so the page sees "the terminal closed" instead of
   // a stream that stops answering.
   if (closeTerminals) await closeTerminals(name).catch(() => {});
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PATCH",
     headers: { "content-type": "application/merge-patch+json" },
     body: JSON.stringify(hibernatePatch()),
@@ -1483,7 +1484,7 @@ export async function wakeInstance(name) {
   if (!isHibernated(dep)) {
     return { name, hibernated: false, changed: false };
   }
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PATCH",
     headers: { "content-type": "application/merge-patch+json" },
     body: JSON.stringify(wakePatch()),
@@ -1535,7 +1536,7 @@ export async function upgradeInstance(
   // replaces the entry and drops its image. See upgrade.js.
   const patch = async (v) => {
     const live = await getDeployment(name);
-    return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`, {
+    return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
       method: "PATCH",
       headers: { "content-type": "application/json-patch+json" },
       body: JSON.stringify(upgradePatch(live, v)),
@@ -1597,17 +1598,17 @@ export async function destroyInstance(name) {
     ).catch(() => {});
   }
   const targets = [
-    ["Deployment", `atum-${name}`],
-    ["Service", `atum-${name}`],
-    ["Service", `atum-${name}-web`],
-    ["Ingress", `atum-${name}`],
-    ["Secret", `atum-${name}-auth`],
-    ["Secret", `atum-${name}-ssh`],
-    ["Secret", `atum-${name}-token`],
-    ["ConfigMap", `atum-${name}-config`],
+    ["Deployment", `${INSTANCE_PREFIX}${name}`],
+    ["Service", `${INSTANCE_PREFIX}${name}`],
+    ["Service", `${INSTANCE_PREFIX}${name}-web`],
+    ["Ingress", `${INSTANCE_PREFIX}${name}`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-auth`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-ssh`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-token`],
+    ["ConfigMap", `${INSTANCE_PREFIX}${name}-config`],
     // The volumes of a persistent instance go with it.
-    ["PersistentVolumeClaim", `atum-${name}-data`],
-    ["PersistentVolumeClaim", `atum-${name}-workspace`],
+    ["PersistentVolumeClaim", `${INSTANCE_PREFIX}${name}-data`],
+    ["PersistentVolumeClaim", `${INSTANCE_PREFIX}${name}-workspace`],
   ];
   // Its sandbox token goes with it. A credential that outlives the sandbox it
   // was minted for is a credential nobody will ever notice.

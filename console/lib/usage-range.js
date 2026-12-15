@@ -12,12 +12,6 @@
 // exists: Date.parse accepts 2026-02-30 and answers a day in March.
 
 export const DAY_MS = 86_400_000;
-export const ALL_TIME = Object.freeze({
-  since: 0,
-  until: Number.MAX_SAFE_INTEGER,
-  all: true,
-});
-
 function bad(message) {
   return Object.assign(new Error(message), { status: 400 });
 }

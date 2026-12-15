@@ -13,7 +13,7 @@
 // The engine never throws at its callers: a sync that fails is recorded in
 // sync_state and retried on the next tick, because an archive that lags is
 // recoverable and one that crashes the console is not.
-import { k8s, NAMESPACE } from "./core.js";
+import { k8s, NAMESPACE, INSTANCE_PREFIX } from "./core.js";
 import { instanceRequest, instanceAuthHeader, instanceOrigin } from "./instances.js";
 import { SESSION_LIST_LIMIT, makeEventParser, normaliseSession, normaliseMessage } from "./history.js";
 import {
@@ -299,7 +299,7 @@ export function startHistoryLoop() {
  */
 export async function archiveEnabled(name, { k8s: k8sCall = k8s } = {}) {
   const dep = await k8sCall(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch((err) => {
     if (err?.status === 404) return null;
     throw err;

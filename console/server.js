@@ -118,6 +118,7 @@ import {
   audit,
   newestCachedVersion,
   cachedVersions,
+  INSTANCE_PREFIX,
 } from "./core.js";
 import {
   PROVIDER_PRESETS,
@@ -283,7 +284,7 @@ async function setPairing(name, enabled) {
   container.env = (container.env || []).filter((e) => e.name !== "ATUM_EXPOSE");
   container.env.push({ name: "ATUM_EXPOSE", value: enabled ? "true" : "false" });
 
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...dep, spec }),
@@ -373,7 +374,7 @@ function reapIdleTerminals() {
 
 
 function instanceBase(name) {
-  return `http://atum-${name}.${NAMESPACE}.svc.cluster.local:4096`;
+  return `http://${INSTANCE_PREFIX}${name}.${NAMESPACE}.svc.cluster.local:4096`;
 }
 
 // The instance's pty frames start with a nul when they carry a control
@@ -1527,10 +1528,10 @@ const server = createServer(async (req, res) => {
     const openMatch = path.match(/^\/i\/([^/]+)\/open$/);
     if (openMatch && req.method === "GET") {
       const name = decodeURIComponent(openMatch[1]);
-      const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-${name}-auth`);
+      const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-auth`);
       const password = Buffer.from(secret.data?.password || "", "base64").toString("utf8");
       const ingress = await k8s(
-        `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/atum-${name}`,
+        `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}`,
       );
       const host = ingress?.spec?.rules?.[0]?.host || `${name}.${BASE_DOMAIN}`;
 
@@ -1579,22 +1580,22 @@ const server = createServer(async (req, res) => {
       const name = decodeURIComponent(scriptMatch[1]);
       if (await instanceIsAsleep(name)) throw asleepError(name);
       const ssh = await readSshKey(name);
-      const service = await k8s(`/api/v1/namespaces/${NAMESPACE}/services/atum-${name}`).catch(() => null);
+      const service = await k8s(`/api/v1/namespaces/${NAMESPACE}/services/${INSTANCE_PREFIX}${name}`).catch(() => null);
       const sshPort = (service?.spec?.ports || []).find((p) => p.name === "ssh")?.nodePort;
       if (!sshPort) return send(res, 404, { error: "this instance has no ssh port" });
       const key = ssh.privateKey.trimEnd();
       const script = `#!/bin/sh
 # Connect to the Atum sandbox instance '${name}'.
 #
-#   sh atum-${name}.sh              a shell in the container
-#   sh atum-${name}.sh tmux attach  or one command, and out
+#   sh ${INSTANCE_PREFIX}${name}.sh              a shell in the container
+#   sh ${INSTANCE_PREFIX}${name}.sh tmux attach  or one command, and out
 #
 # The key is written to a private temporary file and removed on exit. It is a
 # long-lived credential for this one disposable container - delete this file
 # when you are done with it.
 set -eu
 
-KEY="$(mktemp "\${TMPDIR:-/tmp}/atum-${name}.XXXXXX")"
+KEY="$(mktemp "\${TMPDIR:-/tmp}/${INSTANCE_PREFIX}${name}.XXXXXX")"
 cleanup() { rm -f "$KEY"; }
 trap cleanup EXIT
 
@@ -1610,7 +1611,7 @@ ssh -i "$KEY" -p ${sshPort} \\
       audit("credential.ssh-config", "connect script downloaded", { target: name });
       res.writeHead(200, {
         "content-type": "application/x-sh; charset=utf-8",
-        "content-disposition": `attachment; filename="atum-${name}.sh"`,
+        "content-disposition": `attachment; filename="${INSTANCE_PREFIX}${name}.sh"`,
         "cache-control": "no-store",
       });
       return res.end(script);
@@ -1762,7 +1763,7 @@ ssh -i "$KEY" -p ${sshPort} \\
         seconds: 600,
       });
       const service = await k8s(
-        `/api/v1/namespaces/${NAMESPACE}/services/atum-${name}`,
+        `/api/v1/namespaces/${NAMESPACE}/services/${INSTANCE_PREFIX}${name}`,
       ).catch(() => null);
       const sshPort = (service?.spec?.ports || []).find((p) => p.name === "ssh")?.nodePort;
       if (!sshPort) return send(res, 404, { error: "this instance has no ssh port" });
@@ -1784,7 +1785,7 @@ ssh -i "$KEY" -p ${sshPort} \\
       audit("credential.ssh-key", "static key downloaded", { target: name });
       res.writeHead(200, {
         "content-type": "application/octet-stream",
-        "content-disposition": `attachment; filename="atum-${name}.key"`,
+        "content-disposition": `attachment; filename="${INSTANCE_PREFIX}${name}.key"`,
       });
       return res.end(ssh.privateKey);
     }

@@ -341,14 +341,3 @@ export function capabilitiesForPath(routes, path) {
   return routes.filter((rule) => rule.pattern.test(path)).map((rule) => rule.capability);
 }
 
-/**
- * Should a request with no matching rule be refused?
- *
- * True when the path is not in the table at all - that is a route somebody
- * added without a capability, and it must fail closed. False when the path is
- * known but this method is not: a 405 is the honest answer, and it is the
- * router's to give.
- */
-export function unknownPath(routes, path) {
-  return capabilitiesForPath(routes, path).length === 0;
-}

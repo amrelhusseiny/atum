@@ -587,8 +587,6 @@ const baseSchemas = {
   },
 };
 
-export const SHARED_SCHEMAS = baseSchemas;
-
 // Two error shapes, one per door. The public API wraps the message in an
 // envelope with a hint; the console's own pages get a flat string because that
 // is what they render.

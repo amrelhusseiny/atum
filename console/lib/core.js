@@ -13,6 +13,9 @@ export const PORT = parseInt(process.env.PORT || "8080", 10);
 // ACCESS_LOG=1 when an operator needs to see traffic.
 export const ACCESS_LOG = process.env.ACCESS_LOG === "1";
 export const NAMESPACE = process.env.NAMESPACE || "atum";
+// Every per-instance Kubernetes object is named with this prefix.
+// One constant, so producers and consumers cannot drift apart.
+export const INSTANCE_PREFIX = "atum-";
 export const BASE_DOMAIN = process.env.BASE_DOMAIN || "";
 export const INGRESS_CLASS = process.env.INGRESS_CLASS || "";
 // What the instances run. The stock node image installs sshd and tmux at
@@ -126,11 +129,11 @@ export async function chooseNodePort(taken = []) {
 }
 
 export async function getDeployment(name) {
-  return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/atum-${name}`);
+  return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`);
 }
 
 export function webServiceName(name) {
-  return `atum-${name}-web`;
+  return `${INSTANCE_PREFIX}${name}-web`;
 }
 
 // The largest body the console will accept. Nothing it accepts is close to

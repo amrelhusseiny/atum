@@ -846,11 +846,6 @@ export function writeRagMetaAt(path, entries) {
   }
 }
 
-export function ragMeta() {
-  const conn = openRag();
-  return Object.fromEntries(conn.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
-}
-
 /**
  * A consistent copy of the live store, while it is open and WAL is active.
  * `VACUUM INTO` is SQLite's own snapshot: it reads one transaction and writes
