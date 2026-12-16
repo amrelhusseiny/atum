@@ -31,27 +31,35 @@ const rel = (f) => relative(root, f).split("\\").join("/");
 const read = (f) => readFileSync(f, "utf8");
 
 // --- text variants ---------------------------------------------------------
-// Dark variant: the lapis silhouette shapes become parchment so the mark
-// survives a dark ground. The pupil keeps lapis (a dark dot on the
-// parchment face). Silhouette paths are the ones whose data starts M104
-// (head) or M36 (shoulders).
+// Dark variant: ink and paper swap places (the canonical sources style
+// their shapes with .i/.p classes over the two hexes), so the silhouette
+// becomes parchment and the negative-space details become lapis.
+const PAPER_HEX = "#F7F3E8";
 function darkVariant(svg) {
-  return svg.replace(/fill="#10182B" d="(M104|M36)/g, `fill="${PAPER}" d="$1`);
+  return svg
+    .replaceAll(INK, "\uE000INK\uE001")
+    .replaceAll(PAPER_HEX, INK)
+    .replaceAll("\uE000INK\uE001", PAPER_HEX);
 }
 
-// Monochrome: every brand colour becomes lapis, and a mask knocks the
-// White Crown, eye and ear out of the silhouette so the layered crown
-// and face features still read in a single colour.
+// Monochrome: every colour becomes lapis and the paper details (dome,
+// eye, collar, beard bands) are knocked out through a mask built from
+// the .p/.ps elements, so they read as transparent cut-outs.
 function monoVariant(svg) {
-  const crown = svg.match(/<path fill="#C9A227" d="(M107[^"]*)"\/>/)?.[1];
-  const eye = svg.match(/<path fill="#C9A227" d="(M91[^"]*)"\/>/)?.[1];
-  const body = inner(svg).replaceAll("#C9A227", INK).replaceAll("#0E7C6B", INK);
-  const cuts = [
-    crown ? `<path d="${crown}" fill="#000"/>` : "",
-    eye ? `<path d="${eye}" fill="#000"/>` : "",
-    `<ellipse cx="151" cy="134" rx="6" ry="10" fill="#000"/>`,
-  ].join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">\n<title id="t">Atum — monochrome mark</title>\n<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/>${cuts}</mask></defs>\n<g mask="url(#cut)">${body}</g>\n</svg>\n`;
+  const body = inner(svg).replaceAll(PAPER_HEX, INK).replaceAll("#C9A227", INK).replaceAll("#0E7C6B", INK);
+  const cuts = [];
+  for (const m of svg.matchAll(/<(?:path|rect|ellipse|circle)\b[^>]*class="(p|ps)"[^>]*\/>/g)) {
+    let tag = m[0].replace(/class="[^"]*"/, "");
+    if (m[1] === "ps") {
+      tag = /fill=/.test(tag) ? tag.replace(/fill="[^"]*"/, 'fill="none"') : tag.replace(/\/>$/, ' fill="none"/>');
+      if (!/stroke=/.test(tag)) tag = tag.replace(/\/>$/, ' stroke="#000"/>');
+    } else {
+      tag = /fill=/.test(tag) ? tag.replace(/fill="[^"]*"/, 'fill="#000"') : tag.replace(/\/>$/, ' fill="#000"/>');
+      tag = tag.replace(/stroke="[^"]*"/, 'stroke="none"');
+    }
+    cuts.push(tag);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">\n<title id="t">Atum — monochrome mark</title>\n<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/>${cuts.join("")}</mask></defs>\n<g mask="url(#cut)">${body}</g>\n</svg>\n`;
 }
 
 function inner(svg) {
@@ -102,13 +110,13 @@ function chromium() {
   return null;
 }
 
-function rasterize(svgText, size, out, chrome, scratch) {
-  const src = join(scratch, `in-${size}-${hash(svgText).slice(0, 8)}.svg`);
+function rasterize(svgText, w, h, out, chrome, scratch) {
+  const src = join(scratch, `in-${w}x${h}-${hash(svgText).slice(0, 8)}.svg`);
   writeFileSync(src, svgText);
   const r = spawnSync(chrome, [
     "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
     "--default-background-color=00000000",
-    `--window-size=${size},${size}`,
+    `--window-size=${w},${h}`,
     `--screenshot=${out}`,
     `file://${src}`,
   ], { encoding: "utf8", timeout: 120000 });
@@ -124,18 +132,27 @@ function grounded(svgText, bg = INK) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${bg}"/><g transform="translate(96,96) scale(1.25)">${body}</g></svg>\n`;
 }
 
+function socialPreview(markSvg) {
+  const letters = LETTERS.map(
+    (d) => `<path d="${d}" fill="none" stroke="${PAPER}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${INK}"/><g transform="translate(70,95) scale(1.71875)">${inner(darkVariant(markSvg))}</g><g transform="translate(210,120) scale(1.45)">${letters}</g></svg>\n`;
+}
+
 function pngJobs() {
   const mark = read(join(brandDir, "mark.svg"));
   const icon = read(join(brandDir, "icon.svg"));
   const icon16 = read(join(brandDir, "icon-16.svg"));
   return [
-    { svg: icon16, size: 16, out: join(publicDir, "favicon-16.png") },
-    { svg: icon, size: 32, out: join(publicDir, "favicon-32.png") },
-    { svg: icon, size: 192, out: join(publicDir, "icon-192.png") },
-    { svg: icon, size: 512, out: join(publicDir, "icon-512.png") },
-    { svg: grounded(icon), size: 512, out: join(publicDir, "icon-maskable-512.png") },
-    { svg: grounded(icon), size: 180, out: join(publicDir, "apple-touch-icon.png") },
-    { svg: mark, size: 512, out: join(brandDir, "mark-512.png") },
+    { svg: icon16, w: 16, h: 16, out: join(publicDir, "favicon-16.png") },
+    { svg: icon, w: 32, h: 32, out: join(publicDir, "favicon-32.png") },
+    { svg: icon, w: 192, h: 192, out: join(publicDir, "icon-192.png") },
+    { svg: icon, w: 512, h: 512, out: join(publicDir, "icon-512.png") },
+    { svg: grounded(icon), w: 512, h: 512, out: join(publicDir, "icon-maskable-512.png") },
+    { svg: grounded(icon), w: 180, h: 180, out: join(publicDir, "apple-touch-icon.png") },
+    { svg: mark, w: 512, h: 512, out: join(brandDir, "mark-512.png") },
+    { svg: grounded(icon), w: 512, h: 512, out: join(brandDir, "avatar-512.png") },
+    { svg: socialPreview(mark), w: 1200, h: 630, out: join(brandDir, "social-preview.png") },
   ];
 }
 
@@ -162,8 +179,8 @@ function render() {
     }
     const made = [...outputs.keys()];
     for (const job of pngJobs()) {
-      rasterize(job.svg, job.size, job.out, chrome, scratch);
-      console.log(`  ${rel(job.out)} (${job.size}px)`);
+      rasterize(job.svg, job.w, job.h, job.out, chrome, scratch);
+      console.log(`  ${rel(job.out)} (${job.w}x${job.h})`);
       made.push(job.out);
     }
     writeFileSync(manifestFile, `${JSON.stringify(buildManifest(made), null, 2)}\n`);

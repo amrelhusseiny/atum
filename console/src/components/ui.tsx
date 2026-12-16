@@ -383,8 +383,8 @@ export function Chip({
 
 // The mark: Atum in profile wearing the Double Crown, simplified from
 // docs/assets/brand/icon.svg for inline use. The silhouette follows the
-// theme ink so it stays legible on both backgrounds; crown colours are
-// the fixed brand palette.
+// theme ink and the negative-space details follow the theme paper, so it
+// stays legible on both backgrounds.
 export function Mark({ size = 18 }: { size?: number }) {
   return (
     <svg
@@ -394,17 +394,15 @@ export function Mark({ size = 18 }: { size?: number }) {
       role="img"
       aria-label="Atum"
     >
-      <g transform="translate(14,6) scale(0.92)">
-        <path fill="#0E7C6B" d="M94 100 C86 58 100 28 124 20 C146 12 168 24 174 48 C179 68 174 88 168 100 Z" />
-        <path fill="#C9A227" d="M107 94 C103 60 111 34 126 28 C141 22 153 32 154 52 C155 68 150 84 146 94 Z" />
-        <circle cx="94" cy="90" r="9" fill="#0E7C6B" />
-        <circle cx="94" cy="90" r="3.5" fill="#C9A227" />
-        <path fill="#C9A227" d="M92 82 L174 82 L169 102 L97 102 Z" />
-        <path fill="var(--ink)" d="M104 82 C96 92 90 104 87 116 L84 128 L68 146 Q66 151 71 154 L82 157 Q88 162 86 169 Q88 179 95 187 Q105 197 123 198 L146 194 L150 218 L178 218 C188 182 190 140 184 106 C180 90 169 80 154 76 C136 71 114 72 104 82 Z" />
-        <path fill="#C9A227" d="M89 123 Q104 110 121 123 Q105 136 89 123 Z" />
-        <circle cx="105" cy="123" r="3.8" fill="#10182B" />
-        <path d="M91 112 Q105 104 122 112" fill="none" stroke="#C9A227" strokeWidth="5" strokeLinecap="round" />
-      </g>
+      <path fill="var(--ink)" d="M98 104 C94 66 104 30 128 18 C150 7 174 16 182 44 C190 72 186 100 180 118 C190 150 192 185 188 214 L214 256 L46 256 L66 214 L84 214 L84 196 L96 188 Q88 182 90 174 L80 166 Q66 160 66 148 L82 128 Q88 112 98 104 Z" />
+      <path fill="var(--paper)" d="M112 98 C110 58 120 30 140 28 C160 26 170 52 168 98 Z" />
+      <path d="M104 114 C84 118 68 106 72 90 C75 79 88 78 92 88 C94 95 89 101 83 99" fill="none" stroke="var(--ink)" strokeWidth="9" strokeLinecap="round" />
+      <path d="M92 118 L148 118 Q166 118 166 136 L166 150" fill="none" stroke="var(--paper)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      <path fill="var(--paper)" d="M102 152 L118 139 L119 156 Z" />
+      <path fill="var(--paper)" d="M126 146 Q142 137 158 146 Q143 157 126 146 Z" />
+      <path d="M94 198 Q132 210 164 178" fill="none" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="88" y="208" width="20" height="7" fill="var(--paper)" />
+      <path d="M58 224 A86 86 0 0 0 202 224" fill="none" stroke="var(--paper)" strokeWidth="13" strokeLinecap="round" />
     </svg>
   );
 }
