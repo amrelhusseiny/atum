@@ -168,7 +168,7 @@ export function createBroker(options = {}) {
       options.tokenFile ??
       process.env.TOKEN_FILE ??
       "/var/run/secrets/kubernetes.io/serviceaccount/token",
-    namespace: options.namespace ?? process.env.NAMESPACE ?? "opencode",
+    namespace: options.namespace ?? process.env.NAMESPACE ?? "atum",
     secretName: options.secretName ?? process.env.SECRET_NAME ?? "atum-secrets",
     policyName:
       options.policyName ?? process.env.POLICY_NAME ?? "atum-secrets-policy",
