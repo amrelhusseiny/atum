@@ -90,7 +90,7 @@ token exists only when **Memory tools** is on.*
 ├── LICENSE                    MIT
 ├── THIRD-PARTY.md             the licences of what the bundle contains
 ├── sandbox                    the terminal helper
-├── opencode/
+├── instance/
 │   └── manifests.yaml         the instance template - the single source of truth
 ├── cluster/
 │   ├── base.yaml              namespace, PVC, the broker and installer code, RBAC
@@ -114,17 +114,16 @@ token exists only when **Memory tools** is on.*
 │   ├── src/                   React + Vite + Tailwind + Framer Motion + xterm
 │   ├── public/                the mark, the manifest and the service worker
 │   ├── dist/                  the built shell, styles and lazy terminal chunk
-│   ├── make-icons.mjs         renders the PNG icons for the manifest
 │   └── package.json
 ├── mcp/
-│   └── console-mcp.mjs        MCP over stdio, zero dependencies
+│   └── atum-mcp.mjs        MCP over stdio, zero dependencies
 ├── scripts/
 │   ├── detect.sh  deploy.sh  build-console.sh  build-image.sh
 │   ├── console-password.sh  tls.sh
 │   ├── check.sh  eval.sh      the two gates
 │   ├── mcp.sh                 mint a token, run the MCP server
 │   └── new.sh  list.sh  rm.sh
-├── oc                         the command line client
+├── atum                         the command line client
 └── install.sh                 one command to put it all on a cluster
 ```
 

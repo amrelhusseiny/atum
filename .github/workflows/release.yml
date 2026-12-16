@@ -9,12 +9,12 @@ on:
         description: "the version to publish (must match VERSION)"
         required: true
 
-permissions:
-  contents: write
-
 jobs:
   release:
     name: build and publish
+    # Least privilege: write access exists only on the job that publishes.
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
 
       - name: dependencies
         working-directory: console
@@ -38,6 +40,13 @@ jobs:
             exit 1
           fi
 
+      # check.sh parses manifests with PyYAML and lints with shellcheck;
+      # install both so the release gate is the same gate CI runs.
+      - name: install shellcheck and yaml tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck python3-yaml
+
       - name: check
         run: ./scripts/check.sh
 
@@ -51,8 +60,13 @@ jobs:
 
       - name: the bundle
         run: |
-          git archive --format=tar.gz --prefix="opencode-sandbox-${GITHUB_REF_NAME#v}/" \
-            -o "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz" HEAD
+          git archive --format=tar.gz --prefix="atum-${GITHUB_REF_NAME#v}/" \
+            -o "atum-${GITHUB_REF_NAME#v}.tar.gz" HEAD
+
+      - name: bundle checksum
+        run: |
+          sha256sum "atum-${GITHUB_REF_NAME#v}.tar.gz" > "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"
+          cat "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"
 
       - name: notes from the changelog
         run: |
@@ -72,6 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            --title "OpenCode Sandbox ${GITHUB_REF_NAME}" \
+            --title "Atum ${GITHUB_REF_NAME}" \
             --notes-file /tmp/notes.md \
-            "opencode-sandbox-${GITHUB_REF_NAME#v}.tar.gz"
+            "atum-${GITHUB_REF_NAME#v}.tar.gz" \
+            "atum-${GITHUB_REF_NAME#v}.tar.gz.sha256"

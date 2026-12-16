@@ -16,7 +16,7 @@ what, against which instance, and through which door:
   "target": "demo", "via": "console" }
 ```
 
-It is kept in the `opencode-audit` Secret rather than in the console's memory,
+It is kept in the `atum-audit` Secret rather than in the console's memory,
 so a rollout does not erase it — the console restores it on boot.
 
 The **Activity** tab is the readable view. It is **searchable** across who,

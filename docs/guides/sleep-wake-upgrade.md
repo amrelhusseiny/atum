@@ -26,7 +26,7 @@ marker in the workspace, sleeps, wakes, and requires it to still be there.
 An instance pins its OpenCode build at creation. **Upgrade** moves it: the
 version is seeded into the shared cache first, then the binary mount and
 `OPENCODE_VERSION` are patched and the pod is replaced. The page offers it when
-the node has a newer build than the instance runs; the CLI is `oc upgrade <name>
+the node has a newer build than the instance runs; the CLI is `atum upgrade <name>
 [version]`.
 
 ![Instance upgrade and rollback: the console refuses asleep, invalid or same versions, seeds the target into the cache, closes terminals, patches the binary mount and version, waits for the Recreate rollout, and patches the old version back on failure.](../assets/diagrams/runtime-upgrade.svg)
@@ -107,12 +107,12 @@ curl -s -u "$CONSOLE_USER:$CONSOLE_PASSWORD" \
   http://console.example.com/api/version
 # {"version":"<new version>"}
 
-./oc list
+./atum list
 ```
 
 Then sign in, open one instance, and check that a new prompt works. An instance
 that runs an older OpenCode binary is not upgraded by a console upgrade; use
-`oc upgrade` for that.
+`atum upgrade` for that.
 
 ## Rolling back the console
 

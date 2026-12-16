@@ -59,7 +59,7 @@ test("the inline boot script is the only script the policy has to allow", () => 
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
   assert.equal(inline.length, 1, "only the theme bootstrap may be inline");
-  assert.match(inline[0][1], /oc-sandbox-theme/);
+  assert.match(inline[0][1], /atum-theme/);
 });
 
 test("a crash is logged, not fatal", () => {

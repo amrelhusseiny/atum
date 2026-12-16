@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const KEY = "oc-sandbox-theme";
+const KEY = "atum-theme";
 
 // How the console decides. "system" means "whatever the OS says right now".
 

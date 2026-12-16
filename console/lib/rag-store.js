@@ -21,7 +21,7 @@ import {
   unpackVector,
 } from "./rag.js";
 
-export const RAG_DB = process.env.RAG_DB || "/var/lib/opencode-console/rag.db";
+export const RAG_DB = process.env.RAG_DB || "/var/lib/atum-console/rag.db";
 
 // The memory schema's counter. 1 added `meta` (the model and dimensions that
 // produced the vectors); a backup records them so an import can refuse vectors
@@ -844,11 +844,6 @@ export function writeRagMetaAt(path, entries) {
   } finally {
     conn.close();
   }
-}
-
-export function ragMeta() {
-  const conn = openRag();
-  return Object.fromEntries(conn.prepare("SELECT key, value FROM meta").all().map((r) => [r.key, r.value]));
 }
 
 /**

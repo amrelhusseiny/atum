@@ -17,7 +17,7 @@ the runbook: the console, a pending or crash-looping instance, a failing prompt,
 a 502 app, SSH, the stores and a failed upgrade.
 
 After the first sandbox, [use the command line](../guides/use-the-cli.md) for
-`oc` and `./sandbox` from a terminal.
+`atum` and `./atum-sandbox` from a terminal.
 
 ## Before you install
 

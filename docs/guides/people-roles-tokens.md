@@ -76,7 +76,7 @@ curl -sS -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X POST \
 A username is 2–32 lowercase letters, digits or dashes. `role`, if supplied, is
 one of `admin`, `operator`, `viewer`, `agent` or `sandbox`; this route defaults
 to `operator` when it is omitted. The password is hashed with scrypt before it
-is stored in the `opencode-users` Secret; no route returns it. Prefer the
+is stored in the `atum-users` Secret; no route returns it. Prefer the
 console form when a person is typing their own password — a password in a shell
 argument is visible to other local processes.
 
@@ -105,7 +105,7 @@ curl -sS -H "authorization: Bearer $TOKEN" \
 | `ttlSeconds` | expiry, capped at 30 days; omitted means no expiry |
 
 The token value is returned **once**; only its SHA-256 hash is stored, in the
-`opencode-api-tokens` Secret. `GET /api/tokens` lists names, roles, owners,
+`atum-api-tokens` Secret. `GET /api/tokens` lists names, roles, owners,
 allowlists, creation and expiry, never the value. `lastUsed` is recorded when a
 token authenticates.
 

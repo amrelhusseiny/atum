@@ -8,8 +8,8 @@
 import { k8s, NAMESPACE } from "./core.js";
 import { hashPassword, newUser, publicUser, verifyPassword } from "./users.js";
 
-export const USERS_SECRET = "opencode-users";
-export const TOKENS_SECRET = "opencode-api-tokens";
+export const USERS_SECRET = "atum-users";
+export const TOKENS_SECRET = "atum-api-tokens";
 
 // --- users ------------------------------------------------------------------
 
@@ -65,15 +65,6 @@ export async function listUsers() {
   return Object.values(users)
     .map(publicUser)
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * The user a session belongs to, by name. This is the `lookup` that
- * `sessionUser` needs, and it is deliberately a fresh read: a user disabled
- * since the session was minted must stop working immediately.
- */
-export async function lookupUser(name) {
-  return getUser(name);
 }
 
 export async function createUser({ name, password, role }) {

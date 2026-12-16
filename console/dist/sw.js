@@ -1,4 +1,4 @@
-// The service worker for the OpenCode console.
+// The service worker for the Atum Console.
 //
 // The shell is cache-first so a repeat launch paints immediately. A browser
 // only loads a new shell when a NEW service worker takes over, and a new
@@ -8,8 +8,8 @@
 // offer a reload. API calls never touch this cache.
 //
 // The value here is a placeholder for local development; what ships is
-// `opencode-console-<ui hash>`.
-const CACHE = "opencode-console-dev";
+// `atum-console-<ui hash>`.
+const CACHE = "atum-console-dev";
 const SHELL = [
   "/",
   "/app.js",

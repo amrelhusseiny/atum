@@ -13,7 +13,7 @@
 // The engine never throws at its callers: a sync that fails is recorded in
 // sync_state and retried on the next tick, because an archive that lags is
 // recoverable and one that crashes the console is not.
-import { k8s, NAMESPACE } from "./core.js";
+import { k8s, NAMESPACE, INSTANCE_PREFIX } from "./core.js";
 import { instanceRequest, instanceAuthHeader, instanceOrigin } from "./instances.js";
 import { SESSION_LIST_LIMIT, makeEventParser, normaliseSession, normaliseMessage } from "./history.js";
 import {
@@ -165,14 +165,14 @@ export async function syncAll({ request = instanceRequest } = {}) {
 // from before the switch has no annotation, and is not archived.
 export async function archivedInstances() {
   const deps = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Dopencode`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Datum-sandbox`,
   ).catch(() => ({ items: [] }));
   const awake = (deps.items || []).filter((d) => (d.spec?.replicas || 0) > 0);
   const name = (d) => d.metadata?.labels?.["app.kubernetes.io/instance"];
   return {
     running: awake.map(name).filter(Boolean),
     archived: awake
-      .filter((d) => d.metadata?.annotations?.["opencode.dev/archive"] === "true")
+      .filter((d) => d.metadata?.annotations?.["atum.dev/archive"] === "true")
       .map(name)
       .filter(Boolean),
   };
@@ -297,14 +297,14 @@ export function startHistoryLoop() {
  * a 404 - the deployment genuinely absent - answers false; every other failure
  * is thrown, and the caller reports it like a failed copy.
  */
-export async function archiveEnabled(name) {
-  const dep = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
+export async function archiveEnabled(name, { k8s: k8sCall = k8s } = {}) {
+  const dep = await k8sCall(
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch((err) => {
     if (err?.status === 404) return null;
     throw err;
   });
-  return dep?.metadata?.annotations?.["opencode.dev/archive"] === "true";
+  return dep?.metadata?.annotations?.["atum.dev/archive"] === "true";
 }
 
 /**

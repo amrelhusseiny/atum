@@ -34,8 +34,8 @@ export function SshPanel({
     }
   };
 
-  const command = name ? `oc ssh ${name}` : "";
-  const raw = name && port ? `ssh -i opencode-${name}.key -p ${port} root@${host}` : "";
+  const command = name ? `atum ssh ${name}` : "";
+  const raw = name && port ? `ssh -i atum-${name}.key -p ${port} root@${host}` : "";
 
   return (
     <AnimatePresence>
@@ -83,7 +83,7 @@ export function SshPanel({
               </button>
             </div>
             <p className="text-[11px] text-muted mt-2">
-              From the repository's <code className="font-mono">./oc</code> — it asks the console
+              From the repository's <code className="font-mono">./atum</code> — it asks the console
               for the certificate, connects, and removes both when you log out.
             </p>
 
@@ -97,7 +97,7 @@ export function SshPanel({
               <div className="flex items-center gap-2 mt-2">
                 <ButtonLink
                   href={name ? `/api/instances/${encodeURIComponent(name)}/connect` : "#"}
-                  download={name ? `opencode-${name}.sh` : undefined}
+                  download={name ? `atum-${name}.sh` : undefined}
                   variant="ghost"
                   size="sm"
                   className="whitespace-nowrap"
@@ -105,7 +105,7 @@ export function SshPanel({
                   <Download size={12} />
                   Download the script
                 </ButtonLink>
-                <code className="font-mono text-[11px] text-muted">sh opencode-{name}.sh</code>
+                <code className="font-mono text-[11px] text-muted">sh atum-{name}.sh</code>
               </div>
 
               <p className="text-[12px] text-ink mt-4">Or with your own ssh</p>

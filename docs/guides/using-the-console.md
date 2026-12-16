@@ -87,7 +87,7 @@ The console's **Files** and **Shell** panels use the instance's own APIs
 container.
 
 **Help** — the manual, in the console. What the card's chips mean, what each
-button does, how a host is published (by the agent or by `oc expose`), what the
+button does, how a host is published (by the agent or by `atum expose`), what the
 Secrets tab stores, how providers and their models work, and what is
 disposable. It is written for the person in front of the screen, not for a
 release note.

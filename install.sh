@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# install.sh - put OpenCode Sandbox on this machine.
+# install.sh - put Atum on this machine.
 #
 #   ./install.sh                 detect what this machine has, then install
 #   ./install.sh --check         only check, change nothing
@@ -11,7 +11,7 @@
 #   --backend <k8s|docker>   where the instances run (default: detected)
 #   --domain <domain>        the base domain for hostnames
 #                            (k8s default: <node-ip>.nip.io, docker: localhost)
-#   --namespace <name>       k8s namespace (default: opencode-sandbox)
+#   --namespace <name>       k8s namespace (default: atum)
 #   --console-password <pw>  the console's basic auth password (default: random)
 #   --console-user <name>    the console's basic auth user (default: you)
 #   --no-build               use the committed UI instead of building it
@@ -82,7 +82,7 @@ done
 
 # --- 1. what does this machine have? ---------------------------------------
 VERSION="$(cat VERSION 2>/dev/null || echo dev)"
-printf '\n%sOpenCode Sandbox %s%s\n' "${C_B}" "${VERSION}" "${C_OFF}"
+printf '\n%sAtum %s%s\n' "${C_B}" "${VERSION}" "${C_OFF}"
 
 step "Looking at this machine"
 
@@ -127,7 +127,7 @@ if [[ -z "${BACKEND}" ]]; then
     say ""
     bad "neither kubernetes nor docker is available"
     say ""
-    say "  OpenCode Sandbox needs one of them. Pick one:"
+    say "  Atum needs one of them. Pick one:"
     say ""
     say "  kubernetes  a k3s, k3d, kind, minikube, EKS, GKE, ... cluster and kubectl"
     say "              https://k3s.io  (one binary, five minutes)"
@@ -151,7 +151,7 @@ say "  ${C_B}backend: ${BACKEND}${C_OFF}"
 ARCH="$(uname -m)"
 case "${ARCH}" in
   x86_64|amd64|aarch64|arm64) ok "architecture: ${ARCH}" ;;
-  *) warn "architecture: ${ARCH} - the terminal harness has no binary for it; OpenCode instances still work" ;;
+  *) warn "architecture: ${ARCH} - the terminal harness has no binary for it; Atum instances still work" ;;
 esac
 
 if command -v npm >/dev/null 2>&1; then
@@ -178,10 +178,10 @@ bootstrap_k3d() {
   fi
   ok "docker is running"
 
-  local arch asset
+  local arch asset K3D_VERSION="v5.9.0" expected_sha256
   case "$(uname -m)" in
-    x86_64|amd64)   arch="amd64" ;;
-    aarch64|arm64)  arch="arm64" ;;
+    x86_64|amd64)   arch="amd64"; expected_sha256="06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0" ;;
+    aarch64|arm64)  arch="arm64"; expected_sha256="03cde5cf23e6e8e67de5a039ecf26e5b85aca82fba3e5d13dadf904cd218a250" ;;
     *) die "k3d has no build for $(uname -m)" ;;
   esac
   asset="k3d-linux-${arch}"
@@ -189,11 +189,29 @@ bootstrap_k3d() {
   if ! command -v k3d >/dev/null 2>&1; then
     local dir="${HOME}/.local/bin"
     mkdir -p "${dir}"
-    step "Installing k3d"
-    if curl -fsSL -o "${dir}/k3d" "https://github.com/k3d-io/k3d/releases/latest/download/${asset}"; then
+    step "Installing k3d ${K3D_VERSION}"
+    # Pinned version, verified against the release digest (published with
+    # the GitHub release assets). A substituted or corrupted download must
+    # never become the binary that creates the cluster.
+    local tmp_k3d="${dir}/.k3d-download"
+    if curl -fsSL -o "${tmp_k3d}" "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/${asset}"; then
+      local actual_sha256=""
+      if command -v sha256sum >/dev/null 2>&1; then
+        actual_sha256="$(sha256sum "${tmp_k3d}" | awk '{print $1}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        actual_sha256="$(shasum -a 256 "${tmp_k3d}" | awk '{print $1}')"
+      else
+        rm -f "${tmp_k3d}"
+        die "no sha256sum/shasum available to verify the k3d download - install it yourself: https://k3d.io"
+      fi
+      if [[ "${actual_sha256}" != "${expected_sha256}" ]]; then
+        rm -f "${tmp_k3d}"
+        die "k3d checksum mismatch (got ${actual_sha256}, expected ${expected_sha256}) - refusing to install"
+      fi
+      mv "${tmp_k3d}" "${dir}/k3d"
       chmod +x "${dir}/k3d"
       export PATH="${dir}:${PATH}"
-      ok "k3d $(k3d --version 2>/dev/null | head -1)"
+      ok "k3d $(k3d --version 2>/dev/null | head -1) (checksum verified)"
       case ":${PATH}:" in
         *":${dir}:"*) : ;;
       esac
@@ -205,23 +223,23 @@ bootstrap_k3d() {
     ok "k3d $(k3d --version 2>/dev/null | head -1)"
   fi
 
-  if k3d cluster list 2>/dev/null | awk '{print $1}' | grep -qx "opencode"; then
-    ok "cluster 'opencode' exists"
-    k3d cluster start opencode >/dev/null 2>&1 || true
+  if k3d cluster list 2>/dev/null | awk '{print $1}' | grep -qx "atum"; then
+    ok "cluster 'atum' exists"
+    k3d cluster start atum >/dev/null 2>&1 || true
   else
     step "Creating the cluster"
-    if k3d cluster create opencode --servers 1 --agents 0 \
+    if k3d cluster create atum --servers 1 --agents 0 \
          --port "80:80@loadbalancer" --port "443:443@loadbalancer" --wait; then
-      ok "cluster 'opencode' created"
+      ok "cluster 'atum' created"
     else
       die "the cluster could not be created - is port 80 free? (see: docker ps)"
     fi
   fi
 
-  if ! kubectl config use-context k3d-opencode >/dev/null 2>&1; then
+  if ! kubectl config use-context k3d-atum >/dev/null 2>&1; then
     die "k3d created a cluster but kubectl has no context for it"
   fi
-  ok "kubectl is pointed at k3d-opencode"
+  ok "kubectl is pointed at k3d-atum"
 
   # Inside k3d the ingress answers on 127.0.0.1, and *.localhost resolves to
   # loopback in a browser. Every other hostname would need /etc/hosts entries.
@@ -234,7 +252,7 @@ bootstrap_k3d() {
 check_k8s() {
   step "Checking the cluster"
 
-  NS="${NAMESPACE:-opencode-sandbox}"
+  NS="${NAMESPACE:-atum}"
 
   # Can we act in the namespace?
   if kubectl get namespace "${NS}" >/dev/null 2>&1; then
@@ -425,8 +443,8 @@ fi
 step "The plan"
 
 if [[ "${BACKEND}" == "k8s" ]]; then
-  NAMESPACE="${NAMESPACE:-opencode-sandbox}"
-  CONSOLE_USER="${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo opencode)}"
+  NAMESPACE="${NAMESPACE:-atum}"
+  CONSOLE_USER="${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo atum)}"
   say "  backend      kubernetes (namespace ${NAMESPACE})"
   say "  console      http://console.${DOMAIN}"
   say "  instances    http://code.<name>.${DOMAIN}  and  <app>.<name>.${DOMAIN}"
@@ -434,14 +452,14 @@ if [[ "${BACKEND}" == "k8s" ]]; then
   say "  ui           $([[ "${BUILD}" -eq 1 && "${STALE}" -eq 1 ]] && echo 'built here' || echo 'the committed build')"
 else
   say "  backend      docker, with a private single-node cluster inside it (k3d)"
-  say "  cluster      k3d-opencode · answers on 127.0.0.1:80"
+  say "  cluster      k3d-atum · answers on 127.0.0.1:80"
   say "  console      http://console.${DOMAIN}"
   say "  instances    http://code.<name>.${DOMAIN}  and  <app>.<name>.${DOMAIN}"
-  say "  login        ${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo opencode)} / ${CONSOLE_PASSWORD_ARG:-<generated>}"
+  say "  login        ${CONSOLE_USER_ARG:-$(id -un 2>/dev/null || echo atum)} / ${CONSOLE_PASSWORD_ARG:-<generated>}"
   say ""
   say "  ${C_DIM}Everything is a pod in that cluster, so every feature works the"
   say "  same: ssh, pairing, files, shell, hosts. It is disposable:"
-  say "  k3d cluster delete opencode takes the whole thing away.${C_OFF}"
+  say "  k3d cluster delete atum takes the whole thing away.${C_OFF}"
 fi
 
 say ""
@@ -532,7 +550,7 @@ fi
 step "Verifying"
 CONSOLE_URL=""
 for _ in $(seq 1 60); do
-  if kubectl -n "${NAMESPACE}" get deployment "${CONSOLE_NAME:-console}" \
+  if kubectl -n "${NAMESPACE}" get deployment "${CONSOLE_NAME:-atum-console}" \
        -o jsonpath='{.status.readyReplicas}' 2>/dev/null | grep -q '[1-9]'; then
     break
   fi
@@ -546,35 +564,35 @@ else
   if [[ "${BACKEND}" == "k8s" ]]; then
     fail "the console does not answer at ${CONSOLE_URL}/healthz"
     hint "kubectl -n ${NAMESPACE} get pods"
-    hint "kubectl -n ${NAMESPACE} logs deploy/${CONSOLE_NAME:-console} --tail=30"
-    hint "kubectl -n ${NAMESPACE} describe ingress ${CONSOLE_NAME:-console}"
+    hint "kubectl -n ${NAMESPACE} logs deploy/${CONSOLE_NAME:-atum-console} --tail=30"
+    hint "kubectl -n ${NAMESPACE} describe ingress ${CONSOLE_NAME:-atum-console}"
   fi
 fi
 
 # --- 8. what now ------------------------------------------------------------
 PASSWORD="${CONSOLE_PASSWORD_ARG}"
 if [[ -z "${PASSWORD}" ]]; then
-  PASSWORD="$(kubectl -n "${NAMESPACE:-opencode-sandbox}" get secret "${CONSOLE_NAME:-console}-auth" \
+  PASSWORD="$(kubectl -n "${NAMESPACE:-atum}" get secret "${CONSOLE_NAME:-atum-console}-auth" \
     -o jsonpath='{.data.password}' 2>/dev/null | base64 -d || true)"
 fi
-USER="${CONSOLE_USER_ARG:-${CONSOLE_USER:-$(id -un 2>/dev/null || echo opencode)}}"
+USER="${CONSOLE_USER_ARG:-${CONSOLE_USER:-$(id -un 2>/dev/null || echo atum)}}"
 
 say ""
-say "  ${C_B}OpenCode Sandbox is up${C_OFF}"
+say "  ${C_B}Atum is up${C_OFF}"
 say "  --------------------------------------------"
 say "  Console   ${CONSOLE_URL}"
 say "  Login     ${USER} / ${PASSWORD:-<see the secret>}"
 say ""
 say "  Next:"
 if [[ -n "${CONSOLE_URL}" ]]; then
-  say "    cat > ~/.ocrc <<'RC'"
-  say "    OC_CONSOLE=${CONSOLE_URL}"
-  say "    OC_USER=${USER}"
-  say "    OC_PASSWORD=${PASSWORD}"
+  say "    cat > ~/.atumrc <<'RC'"
+  say "    ATUM_CONSOLE=${CONSOLE_URL}"
+  say "    ATUM_USER=${USER}"
+  say "    ATUM_PASSWORD=${PASSWORD}"
   say "    RC"
   say ""
   say "    ./oc list"
-  say "    ./oc create demo --model opencode/big-pickle"
+  say "    ./atum create demo --model opencode/big-pickle"
   say "    ./oc open demo"
   say ""
   say "  Add a provider on the Providers tab before you create an instance"
@@ -582,10 +600,10 @@ if [[ -n "${CONSOLE_URL}" ]]; then
 fi
 if [[ "${BACKEND}" == "docker" ]]; then
   say ""
-  say "  The cluster in docker is 'k3d-opencode':"
-  say "    k3d cluster stop opencode      pause it"
-  say "    k3d cluster start opencode     bring it back"
-  say "    k3d cluster delete opencode    remove it, and every instance with it"
+  say "  The cluster in docker is 'k3d-atum':"
+  say "    k3d cluster stop atum      pause it"
+  say "    k3d cluster start atum     bring it back"
+  say "    k3d cluster delete atum    remove it, and every instance with it"
 fi
 say ""
 

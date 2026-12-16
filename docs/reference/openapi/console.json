@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenCode Sandbox console API",
+    "title": "Atum Console API",
     "version": "1.0.0",
-    "description": "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`."
+    "description": "The console's own HTTP API, used by its pages and by `atum`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`."
   },
   "servers": [
     {
@@ -61,7 +61,7 @@
       "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "oc_session",
+        "name": "atum_session",
         "description": "the cookie POST /api/login sets"
       },
       "basicAuth": {
@@ -1276,7 +1276,7 @@
                 }
               },
               "example": {
-                "username": "opencode",
+                "username": "atum",
                 "password": "correct horse battery staple"
               }
             }

@@ -98,7 +98,7 @@ test("latestVersion prefers the registry and falls back or errors", async () => 
 
 test("the cache seed job carries the target and the pinned versions", () => {
   const { jobName, jobManifest } = cacheSeedJob("9.9.9", ["2.1.2", "2.2.5"]);
-  assert.equal(jobName, "opencode-cache-9-9-9");
+  assert.equal(jobName, "atum-cache-9-9-9");
   const env = Object.fromEntries(
     (jobManifest.spec.template.spec.containers[0].env || []).map((e) => [e.name, e.value]),
   );

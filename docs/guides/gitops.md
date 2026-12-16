@@ -12,7 +12,7 @@ defaults in `config.env.example`. It does not own a cluster's state:
 
 | In Git | Not in Git |
 |---|---|
-| `install.sh`, `scripts/*.sh`, `cluster/*.yaml`, `opencode/manifests.yaml` | `config.env` (one cluster's address and namespace) |
+| `install.sh`, `scripts/*.sh`, `cluster/*.yaml`, `instance/manifests.yaml` | `config.env` (one cluster's address and namespace) |
 | `VERSION` and `CHANGELOG.md` | provider keys, named secrets and their host allowlists |
 | `config.env.example` | users, password hashes and API tokens |
 | the built console payload | instances, their volumes, ports and URLs |
@@ -159,7 +159,7 @@ broker they started with unless you pass `--roll-instances`.
 
 The stores and the people are separate from the deployment:
 
-- users and tokens live in Secrets (`opencode-users`, `opencode-api-tokens`);
+- users and tokens live in Secrets (`atum-users`, `atum-api-tokens`);
 - providers and named secrets live in the secret store and its policy;
 - instances and their persistent volumes are runtime objects;
 - memory and session history live on the console's volume.

@@ -147,7 +147,7 @@ curl -sS -u "$CONSOLE_USER:$CONSOLE_PASSWORD" -X PUT \
 ```
 
 `GET /api/secrets` lists the names, their allowed hosts and their descriptions,
-never the values. `oc secrets` prints the same names and hosts. An update that
+never the values. `atum secrets` prints the same names and hosts. An update that
 omits `value` keeps the existing value and changes only the hosts, header or
 prefix, so editing an allowlist cannot silently blank a credential.
 

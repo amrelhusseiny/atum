@@ -53,9 +53,9 @@ test("the providers block is indented for the yaml scalar", () => {
 
 test("a persistent instance uses a claim for sessions and work", () => {
   assert.equal(sessionVolume("demo", false), "          emptyDir: {}");
-  assert.match(sessionVolume("demo", true), /claimName: opencode-demo-data/);
+  assert.match(sessionVolume("demo", true), /claimName: atum-demo-data/);
   assert.match(workspaceVolume("demo", false), /sizeLimit: 2Gi/);
-  assert.match(workspaceVolume("demo", true), /claimName: opencode-demo-workspace/);
+  assert.match(workspaceVolume("demo", true), /claimName: atum-demo-workspace/);
 });
 
 test("the ssh config gives every instance one alias", () => {
@@ -74,7 +74,7 @@ test("the platform's own ports cannot be published", () => {
 
 test("every instance template placeholder has a runtime value", () => {
   const template = readFileSync(
-    new URL("../../opencode/manifests.yaml", import.meta.url),
+    new URL("../../instance/manifests.yaml", import.meta.url),
     "utf8",
   );
   const placeholders = new Set();
@@ -96,13 +96,13 @@ test("every instance template placeholder has a runtime value", () => {
   for (const placeholder of placeholders) {
     assert.ok(placeholder in values, `missing runtime value for ${placeholder}`);
   }
-  assert.equal(values.OPENCODE_SSH, "true");
-  assert.equal(values.OPENCODE_EXPOSE, "false");
+  assert.equal(values.ATUM_SSH, "true");
+  assert.equal(values.ATUM_EXPOSE, "false");
 });
 
 test("the instance template can disable sshd", () => {
   const values = instanceTemplateValues({ name: "demo", ssh: false });
-  assert.equal(values.OPENCODE_SSH, "false");
+  assert.equal(values.ATUM_SSH, "false");
 });
 
 test("the file proxy copies the status, headers and body from the instance", async () => {
@@ -151,7 +151,7 @@ test("an app host is under the instance and the expose domain", () => {
 test("the instance origin is cluster DNS on the opencode port", () => {
   assert.equal(
     instanceOrigin("demo"),
-    `http://opencode-demo.${NAMESPACE}.svc.cluster.local:4096`,
+    `http://atum-demo.${NAMESPACE}.svc.cluster.local:4096`,
   );
 });
 

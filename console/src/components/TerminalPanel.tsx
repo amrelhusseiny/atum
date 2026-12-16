@@ -37,8 +37,8 @@ import {
 type Geometry = { x: number; y: number; width: number; height: number };
 type ResizeDir = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-const GEOMETRY_KEY = "oc.shell.geometry";
-const FONT_KEY = "oc.shell.font";
+const GEOMETRY_KEY = "atum.shell.geometry";
+const FONT_KEY = "atum.shell.font";
 const DESKTOP = "(min-width: 640px)";
 
 // A pop-out is a real window with a name. Keeping the handle means a second
@@ -571,7 +571,7 @@ export function TerminalPanel({
     }`;
     const win = window.open(
       url,
-      `oc-shell-${name}-${sid || "new"}`,
+      `atum-shell-${name}-${sid || "new"}`,
       `popup=yes,width=${width},height=${height},left=${left},top=${top}`,
     );
     if (!win) {

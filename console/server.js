@@ -1,6 +1,6 @@
-// server.js - the OpenCode console.
+// server.js - the Atum Console.
 //
-// A small, dependency free control panel for the OpenCode instances in this
+// A small, dependency free control panel for the Atum instances in this
 // namespace. It talks to the Kubernetes API with the pod's service account
 // token; every permission it has is namespace scoped.
 //
@@ -118,6 +118,7 @@ import {
   audit,
   newestCachedVersion,
   cachedVersions,
+  INSTANCE_PREFIX,
 } from "./core.js";
 import {
   PROVIDER_PRESETS,
@@ -177,7 +178,7 @@ import {
 // another token: that needs the console's own password.
 async function readApiTokens() {
   try {
-    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-api-tokens`);
+    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-api-tokens`);
     const raw = Buffer.from(secret.data?.["tokens.json"] || "", "base64").toString("utf8");
     const tokens = raw ? JSON.parse(raw) : {};
     // A token minted by an mcp.sh that was killed must not live forever.
@@ -201,11 +202,11 @@ async function writeApiTokens(tokens) {
   const secret = {
     apiVersion: "v1",
     kind: "Secret",
-    metadata: { name: "opencode-api-tokens", namespace: NAMESPACE },
+    metadata: { name: "atum-api-tokens", namespace: NAMESPACE },
     type: "Opaque",
     data: { "tokens.json": Buffer.from(JSON.stringify(tokens), "utf8").toString("base64") },
   };
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-api-tokens`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-api-tokens`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(secret),
@@ -243,7 +244,7 @@ async function pairState(name) {
     (c) => c.name === "opencode",
   );
   const exposed =
-    (container?.env || []).find((e) => e.name === "OPENCODE_EXPOSE")?.value === "true";
+    (container?.env || []).find((e) => e.name === "ATUM_EXPOSE")?.value === "true";
 
   const pods = await k8s(
     `/api/v1/namespaces/${NAMESPACE}/pods?labelSelector=app.kubernetes.io/instance%3D${name}`,
@@ -280,10 +281,10 @@ async function setPairing(name, enabled) {
   const spec = dep.spec;
   const container = (spec.template.spec.containers || []).find((c) => c.name === "opencode");
   if (!container) throw new Error("the instance has no opencode container");
-  container.env = (container.env || []).filter((e) => e.name !== "OPENCODE_EXPOSE");
-  container.env.push({ name: "OPENCODE_EXPOSE", value: enabled ? "true" : "false" });
+  container.env = (container.env || []).filter((e) => e.name !== "ATUM_EXPOSE");
+  container.env.push({ name: "ATUM_EXPOSE", value: enabled ? "true" : "false" });
 
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ...dep, spec }),
@@ -373,7 +374,7 @@ function reapIdleTerminals() {
 
 
 function instanceBase(name) {
-  return `http://opencode-${name}.${NAMESPACE}.svc.cluster.local:4096`;
+  return `http://${INSTANCE_PREFIX}${name}.${NAMESPACE}.svc.cluster.local:4096`;
 }
 
 // The instance's pty frames start with a nul when they carry a control
@@ -448,7 +449,7 @@ async function terminalStart(name, size, actor) {
   // same location has to travel with the websocket as well.
   const tokenRes = await fetch(`${base}/api/pty/${pty.id}/connect-token?location[directory]=${loc}`, {
     method: "POST",
-    headers: { authorization: auth, "x-opencode-ticket": "1" },
+    headers: { authorization: auth, "x-atum-ticket": "1" },
   });
   if (!tokenRes.ok) throw new Error("the instance refused the terminal ticket");
   const ticket = (await tokenRes.json())?.data?.ticket;
@@ -1264,7 +1265,7 @@ const server = createServer(async (req, res) => {
         ? body.instances.map((v) => String(v || "").trim()).filter(Boolean)
         : [];
       const ttl = Math.min(Math.max(Number(body.ttlSeconds) || 0, 0), 30 * 24 * 60 * 60);
-      const token = `oc_${randomBytes(24).toString("hex")}`;
+      const token = `atum_${randomBytes(24).toString("hex")}`;
       tokens[name] = {
         hash: hashToken(token),
         owner: actor?.name || CONSOLE_USER,
@@ -1527,10 +1528,10 @@ const server = createServer(async (req, res) => {
     const openMatch = path.match(/^\/i\/([^/]+)\/open$/);
     if (openMatch && req.method === "GET") {
       const name = decodeURIComponent(openMatch[1]);
-      const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-auth`);
+      const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-auth`);
       const password = Buffer.from(secret.data?.password || "", "base64").toString("utf8");
       const ingress = await k8s(
-        `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/opencode-${name}`,
+        `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}`,
       );
       const host = ingress?.spec?.rules?.[0]?.host || `${name}.${BASE_DOMAIN}`;
 
@@ -1579,28 +1580,28 @@ const server = createServer(async (req, res) => {
       const name = decodeURIComponent(scriptMatch[1]);
       if (await instanceIsAsleep(name)) throw asleepError(name);
       const ssh = await readSshKey(name);
-      const service = await k8s(`/api/v1/namespaces/${NAMESPACE}/services/opencode-${name}`).catch(() => null);
+      const service = await k8s(`/api/v1/namespaces/${NAMESPACE}/services/${INSTANCE_PREFIX}${name}`).catch(() => null);
       const sshPort = (service?.spec?.ports || []).find((p) => p.name === "ssh")?.nodePort;
       if (!sshPort) return send(res, 404, { error: "this instance has no ssh port" });
       const key = ssh.privateKey.trimEnd();
       const script = `#!/bin/sh
-# Connect to the OpenCode sandbox instance '${name}'.
+# Connect to the Atum sandbox instance '${name}'.
 #
-#   sh opencode-${name}.sh              a shell in the container
-#   sh opencode-${name}.sh tmux attach  or one command, and out
+#   sh ${INSTANCE_PREFIX}${name}.sh              a shell in the container
+#   sh ${INSTANCE_PREFIX}${name}.sh tmux attach  or one command, and out
 #
 # The key is written to a private temporary file and removed on exit. It is a
 # long-lived credential for this one disposable container - delete this file
 # when you are done with it.
 set -eu
 
-KEY="$(mktemp "\${TMPDIR:-/tmp}/opencode-${name}.XXXXXX")"
+KEY="$(mktemp "\${TMPDIR:-/tmp}/${INSTANCE_PREFIX}${name}.XXXXXX")"
 cleanup() { rm -f "$KEY"; }
 trap cleanup EXIT
 
-cat > "$KEY" <<'OPENCODE_KEY'
+cat > "$KEY" <<'ATUM_KEY'
 ${key}
-OPENCODE_KEY
+ATUM_KEY
 chmod 600 "$KEY"
 
 ssh -i "$KEY" -p ${sshPort} \\
@@ -1610,7 +1611,7 @@ ssh -i "$KEY" -p ${sshPort} \\
       audit("credential.ssh-config", "connect script downloaded", { target: name });
       res.writeHead(200, {
         "content-type": "application/x-sh; charset=utf-8",
-        "content-disposition": `attachment; filename="opencode-${name}.sh"`,
+        "content-disposition": `attachment; filename="${INSTANCE_PREFIX}${name}.sh"`,
         "cache-control": "no-store",
       });
       return res.end(script);
@@ -1762,7 +1763,7 @@ ssh -i "$KEY" -p ${sshPort} \\
         seconds: 600,
       });
       const service = await k8s(
-        `/api/v1/namespaces/${NAMESPACE}/services/opencode-${name}`,
+        `/api/v1/namespaces/${NAMESPACE}/services/${INSTANCE_PREFIX}${name}`,
       ).catch(() => null);
       const sshPort = (service?.spec?.ports || []).find((p) => p.name === "ssh")?.nodePort;
       if (!sshPort) return send(res, 404, { error: "this instance has no ssh port" });
@@ -1784,7 +1785,7 @@ ssh -i "$KEY" -p ${sshPort} \\
       audit("credential.ssh-key", "static key downloaded", { target: name });
       res.writeHead(200, {
         "content-type": "application/octet-stream",
-        "content-disposition": `attachment; filename="opencode-${name}.key"`,
+        "content-disposition": `attachment; filename="${INSTANCE_PREFIX}${name}.key"`,
       });
       return res.end(ssh.privateKey);
     }

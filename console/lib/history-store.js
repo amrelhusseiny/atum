@@ -15,7 +15,7 @@ import { mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { normaliseMessage } from "./history.js";
 
-export const SESSIONS_DB = process.env.SESSIONS_DB || "/var/lib/opencode-console/sessions.db";
+export const SESSIONS_DB = process.env.SESSIONS_DB || "/var/lib/atum-console/sessions.db";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS instances (

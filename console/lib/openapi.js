@@ -587,8 +587,6 @@ const baseSchemas = {
   },
 };
 
-export const SHARED_SCHEMAS = baseSchemas;
-
 // Two error shapes, one per door. The public API wraps the message in an
 // envelope with a hint; the console's own pages get a flat string because that
 // is what they render.
@@ -626,7 +624,7 @@ function components(surface) {
             bearerAuth: {
               type: "http",
               scheme: "bearer",
-              description: "an API token minted by the console; `oc_...`",
+              description: "an API token minted by the console; `atum_...`",
             },
             // Used only by /api/v1/tokens*; those operations override the
             // document's bearer scheme explicitly.
@@ -639,7 +637,7 @@ function components(surface) {
             consoleSession: {
               type: "apiKey",
               in: "cookie",
-              name: "oc_session",
+              name: "atum_session",
               description: "a signed-in admin's session cookie",
             },
           }
@@ -647,7 +645,7 @@ function components(surface) {
             sessionCookie: {
               type: "apiKey",
               in: "cookie",
-              name: "oc_session",
+              name: "atum_session",
               description: "the cookie POST /api/login sets",
             },
             basicAuth: {
@@ -1205,7 +1203,7 @@ export function v1Document(base) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "OpenCode Sandbox public API",
+      title: "Atum public API",
       version: CONTRACT_VERSION,
       description:
         "The stable HTTP contract for the console, authenticated with an API token. Every operation says how it is authorized in `x-auth`: `capability` (the `x-capability` name enforced by `access.js`), `public` (answered before the gate), or `console` (the console password or an admin session, then the capability). Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release.",
@@ -1606,34 +1604,34 @@ export function v1Document(base) {
           capability: "instances:write",
           description:
             "Forwarded with the console's credentials, so a caller needs no SSH and no network route to the pod. JSON endpoints only.",
-          parameters: [path("name"), path("path", "the path after /opencode/")],
+          parameters: [path("name"), path("path", "the path after /instance/")],
           responses: { 200: { description: "the instance's answer", content: json({ type: "object" }) } },
         }),
         post: op("The same, for a write", TAG.SANDBOX, {
           operationId: "opencodePost",
           capability: "instances:write",
-          parameters: [path("name"), path("path", "the path after /opencode/")],
+          parameters: [path("name"), path("path", "the path after /instance/")],
           requestBody: { required: false, content: json({ type: "object" }) },
           responses: { 200: { description: "the instance's answer", content: json({ type: "object" }) } },
         }),
         put: op("The same, for a replace", TAG.SANDBOX, {
           operationId: "opencodePut",
           capability: "instances:write",
-          parameters: [path("name"), path("path", "the path after /opencode/")],
+          parameters: [path("name"), path("path", "the path after /instance/")],
           requestBody: { required: false, content: json({ type: "object" }) },
           responses: { 200: { description: "the instance's answer", content: json({ type: "object" }) } },
         }),
         patch: op("The same, for a partial update", TAG.SANDBOX, {
           operationId: "opencodePatch",
           capability: "instances:write",
-          parameters: [path("name"), path("path", "the path after /opencode/")],
+          parameters: [path("name"), path("path", "the path after /instance/")],
           requestBody: { required: false, content: json({ type: "object" }) },
           responses: { 200: { description: "the instance's answer", content: json({ type: "object" }) } },
         }),
         delete: op("The same, for a delete", TAG.SANDBOX, {
           operationId: "opencodeDelete",
           capability: "instances:write",
-          parameters: [path("name"), path("path", "the path after /opencode/")],
+          parameters: [path("name"), path("path", "the path after /instance/")],
           responses: { 200: { description: "the instance's answer", content: json({ type: "object" }) } },
         }),
       },
@@ -1662,10 +1660,10 @@ export function consoleDocument(base) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "OpenCode Sandbox console API",
+      title: "Atum Console API",
       version: CONTRACT_VERSION,
       description:
-        "The console's own HTTP API, used by its pages and by `oc`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`.",
+        "The console's own HTTP API, used by its pages and by `atum`. It authenticates with a session cookie or Basic auth and is not a public stability promise; the public, token-authenticated contract is `/api/v1/openapi.json`. Every operation says how it is authorized in `x-auth`: `capability`, `public` (answered before the gate), or `console`.",
     },
     servers: [{ url: base }],
     tags: TAGS,
@@ -1723,7 +1721,7 @@ export function consoleDocument(base) {
               required: ["username", "password"],
               properties: { username: { type: "string" }, password: { type: "string" } },
             },
-            { username: "opencode", password: "correct horse battery staple" },
+            { username: "atum", password: "correct horse battery staple" },
           ),
           responses: {
             200: {

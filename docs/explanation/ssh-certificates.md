@@ -11,7 +11,7 @@ private half.
 ## The CA
 
 On first use the console generates an ed25519 key pair and stores it in the
-namespace as the Secret `opencode-ssh-ca`. The private key never leaves the
+namespace as the Secret `atum-ssh-ca`. The private key never leaves the
 console. Every instance is configured with the public half as a
 `TrustedUserCAKeys`, so any certificate signed by that CA is accepted.
 

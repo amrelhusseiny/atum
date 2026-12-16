@@ -42,7 +42,7 @@ fi
 
 # --- shell ------------------------------------------------------------------
 step "Shell syntax"
-for f in install.sh oc scripts/*.sh; do
+for f in install.sh atum scripts/*.sh; do
   if bash -n "${f}" 2>/dev/null; then ok "bash -n ${f}"; else bad "bash -n ${f}"; fi
 done
 for f in opencode/*.sh; do
@@ -55,7 +55,7 @@ step "Node syntax"
 while IFS= read -r f; do
   if node --check "${f}" 2>/dev/null; then ok "node --check ${f}"; else bad "node --check ${f}"; fi
 done < <(printf '%s\n' console/server.js console/lib/*.js console/sshkeygen.mjs \
-  opencode/expose.mjs broker/broker.js installer/install.mjs installer/fetch.mjs)
+  instance/expose.mjs broker/broker.js installer/install.mjs installer/fetch.mjs)
 
 # --- unit tests -------------------------------------------------------------
 step "Unit tests"
@@ -134,19 +134,19 @@ if [[ -d console/node_modules ]]; then
   # UI hash to make every shell change a new worker; these two guards are the
   # difference between that and every visitor being frozen on the day they
   # first arrived.
-  if grep -qF 'opencode-console-${UI_HASH}' scripts/build-console.sh; then
+  if grep -qF 'atum-console-${UI_HASH}' scripts/build-console.sh; then
     ok "the build stamps the service worker cache name"
   else
     bad "build-console.sh no longer stamps the service worker - browsers will keep the old shell"
   fi
-  sw_rendered="$(sed "s|^const CACHE = .*|const CACHE = \"opencode-console-checkstamp\";|" console/public/sw.js)"
+  sw_rendered="$(sed "s|^const CACHE = .*|const CACHE = \"atum-console-checkstamp\";|" console/public/sw.js)"
   # node --check reads a file with a .js extension, not a pipe and not a
   # nameless temp file, so the render lands in a real one. A directory from
   # mktemp works on GNU and busybox alike; `--suffix` does not.
   sw_dir="$(mktemp -d)"
   sw_tmp="${sw_dir}/sw.js"
   printf '%s\n' "${sw_rendered}" > "${sw_tmp}"
-  if [[ "${sw_rendered}" == *"opencode-console-checkstamp"* ]] \
+  if [[ "${sw_rendered}" == *"atum-console-checkstamp"* ]] \
      && node --check "${sw_tmp}" 2>/dev/null; then
     ok "the sw.js CACHE line takes a stamp and stays valid javascript"
   else
@@ -185,32 +185,32 @@ import json, sys, yaml
 
 # Every placeholder the renderers know, with a value that is valid yaml.
 instance_values = {
-    "NAMESPACE": "opencode-sandbox", "NAME": "demo", "PASSWORD": "x", "MODEL": "",
+    "NAMESPACE": "atum", "NAME": "demo", "PASSWORD": "x", "MODEL": "",
     "PROVIDERS_BLOCK": "", "HOST": "code.demo.example.test",
     "INGRESS_CLASS": "traefik", "NODE_IMAGE": "node:26.13.0-alpine",
     "INSTANCE_IMAGE": "node:26.13.0-alpine", "BINARY_VERSION": "2.1.2",
     "CONFIG_HASH": "a", "PASSWORD_HASH": "b", "BASE_DOMAIN": "example.test",
     "CACHE_PVC": "cache", "EXPOSE": "false", "NODE_PORT": "31000",
-    "SSH_NODE_PORT": "31001", "OPENCODE_EXPOSE": "false", "OPENCODE_SSH": "true",
+    "SSH_NODE_PORT": "31001", "ATUM_EXPOSE": "false", "ATUM_SSH": "true",
     "HARNESS": "opencode",
     "HARNESS_VERSION": "", "HARNESS_MODEL": "", "HARNESS_CONFIG": "",
     "MEMORY_LIMIT": "4Gi", "SESSION_VOLUME": "          emptyDir: {}",
     "WORKSPACE_VOLUME": "          emptyDir:\n            sizeLimit: 2Gi",
     "ALLOWED_SECRETS": "",
-    "CONSOLE_URL": "http://console.opencode-sandbox.svc.cluster.local",
+    "CONSOLE_URL": "http://console.atum.svc.cluster.local",
     # Both switches, as createInstance renders them for a sandbox asking for
     # neither: the empty block is what a template with no memory must still
     # parse as valid json.
     "MCP_BLOCK": "", "MEMORY_SWITCH": "false", "ARCHIVE_SWITCH": "true",
 }
 console_values = {
-    "NAMESPACE": "opencode-sandbox", "CONSOLE_NAME": "console", "CONSOLE_USER": "opencode",
+    "NAMESPACE": "atum", "CONSOLE_NAME": "console", "CONSOLE_USER": "atum",
     "CONSOLE_PASSWORD": "x", "CONSOLE_PASSWORD_HASH": "a", "PAYLOAD_HASH": "b",
     "BASE_DOMAIN": "example.test", "INGRESS_CLASS": "traefik",
     "EXPOSE_CLASS": "traefik", "STORAGE_CLASS": "local-path",
     "NODE_IMAGE": "node:26.13.0-alpine", "INSTANCE_IMAGE": "", "NPM_REGISTRY": "https://registry.npmjs.org",
-    "NODE_PORT_MIN": "31000", "NODE_PORT_MAX": "31099", "SSH_USER": "opencode",
-    "OPENCODE_EXPOSE": "false", "CONSOLE_VERSION": "0.0.0", "TEMPLATE_HASH": "c",
+    "NODE_PORT_MIN": "31000", "NODE_PORT_MAX": "31099", "SSH_USER": "atum",
+    "ATUM_EXPOSE": "false", "CONSOLE_VERSION": "0.0.0", "TEMPLATE_HASH": "c",
     "CONSOLE_SCHEME": "https",
     "RAG_PROVIDER": "arliai", "RAG_MODEL": "Qwen3-VL-Embedding-8B",
 }
@@ -237,7 +237,7 @@ def check(name, template, values, extra=None):
         return
     print(f"  \033[1;32mok\033[0m   {name}: {len(docs)} documents")
 
-check("opencode/manifests.yaml", open("opencode/manifests.yaml").read(), instance_values)
+check("instance/manifests.yaml", open("instance/manifests.yaml").read(), instance_values)
 check("cluster/console.yaml", open("cluster/console.yaml").read(), console_values)
 
 # The console runs untrusted-by-design agent code next door; its own container
@@ -296,11 +296,11 @@ if console_deploy:
 base = open("cluster/base.yaml").read()
 for key in ("INSTALL_MJS", "FETCH_MJS", "BROKER_JS", "EXPOSE_MJS", "MEMORY_MCP_MJS", "INSTANCE_TEMPLATE"):
     base = "\n".join("    # embedded" if key in line else line for line in base.splitlines())
-check("cluster/base.yaml", base, {"NAMESPACE": "opencode-sandbox", "STORAGE_CLASS": "local-path"})
+check("cluster/base.yaml", base, {"NAMESPACE": "atum", "STORAGE_CLASS": "local-path"})
 
 # The egress policy must not hand an instance the whole namespace.
 base_rendered = base
-for k, v in {"NAMESPACE": "opencode-sandbox", "CONSOLE_NAME": "console", "STORAGE_CLASS": "local-path"}.items():
+for k, v in {"NAMESPACE": "atum", "CONSOLE_NAME": "console", "STORAGE_CLASS": "local-path"}.items():
     base_rendered = base_rendered.replace("{{" + k + "}}", v)
 policy = next(
     (d for d in yaml.safe_load_all(base_rendered) if d and d.get("kind") == "NetworkPolicy"),
@@ -310,7 +310,7 @@ if policy:
     for rule in (policy.get("spec") or {}).get("egress") or []:
         for target in rule.get("to") or []:
             ns = (target.get("namespaceSelector") or {}).get("matchLabels") or {}
-            if ns.get("kubernetes.io/metadata.name") == "opencode-sandbox" and not target.get("podSelector"):
+            if ns.get("kubernetes.io/metadata.name") == "atum" and not target.get("podSelector"):
                 failures.append(
                     "base.yaml: instance egress allows the whole namespace (instances can reach each other)"
                 )
@@ -390,15 +390,15 @@ grep -q 'Mcp-Name\|mcp-name' console/lib/mcp.js \
   && grep -q 'find "${CONSOLE_DIR}/lib"' scripts/build-console.sh \
   && ok "the MCP modules are inside the auto-published lib directory" \
   || bad "an MCP module is outside the published payload"
-grep -q 'console/lib/tools.js' mcp/console-mcp.mjs \
+grep -q 'console/lib/tools.js' mcp/atum-mcp.mjs \
   && ok "stdio and http share one tool definition" || bad "the tool lists can drift"
 
 # --- the tls wiring ---------------------------------------------------------
 step "TLS wiring"
 [[ -x scripts/tls.sh ]] \
   && ok "tls.sh bootstraps the CA and the leaf" || bad "scripts/tls.sh is missing or not executable"
-grep -q "OC_CONSOLE_SCHEME" cluster/console.yaml \
-  && ok "the console is told which scheme it serves" || bad "console.yaml has no OC_CONSOLE_SCHEME"
+grep -q "ATUM_CONSOLE_SCHEME" cluster/console.yaml \
+  && ok "the console is told which scheme it serves" || bad "console.yaml has no ATUM_CONSOLE_SCHEME"
 grep -q 'CONSOLE_SCHEME}://' console/server.js \
   && ok "the api reference follows the scheme" || bad "baseUrl is still hardcoded"
 grep -q "NODE_EXTRA_CA_CERTS" scripts/mcp.sh \
@@ -420,6 +420,12 @@ else
   bad "a diagram source and its SVG are out of step"
   sed 's/^/       /' /tmp/check-diagrams.log | head -20
 fi
+if node scripts/docs/brand-assets.mjs check >/tmp/check-brand.log 2>&1; then
+  ok "$(tail -1 /tmp/check-brand.log)"
+else
+  bad "a brand asset differs from its canonical SVG source"
+  sed 's/^/       /' /tmp/check-brand.log | head -20
+fi
 
 # --- nothing secret in the tree --------------------------------------------
 step "No credentials in the tree"
@@ -439,7 +445,7 @@ step "No credentials in the tree"
 #               the minimum length excludes `<generated>` and `sk-ant-...`, so
 #               the obvious placeholders pass without an allowlist.
 PEM_RE='-----BEGIN [A-Z ]*PRIVATE KEY-----'
-KEY_RE='sk-or-v1-|sk-ant-[A-Za-z0-9_-]{20,}|oc_sk_|github_pat_|ghp_[A-Za-z0-9]{30,}|user_[A-Za-z0-9]{20,}'
+KEY_RE='sk-or-v1-|sk-ant-[A-Za-z0-9_-]{20,}|atum_sk_|github_pat_|ghp_[A-Za-z0-9]{30,}|user_[A-Za-z0-9]{20,}'
 TUNNEL_RE='https://[0-9a-z]{8,}\.[0-9a-z]{8,}\.opentunnel\.xyz/auth/connect/[A-Za-z0-9_-]{10,}'
 DOC_RE='"(password|token|apiKey|secret)"[[:space:]]*:[[:space:]]*"[A-Za-z0-9._-]{20,}"|\b[0-9a-f]{36}\b'
 ANY_RE="${PEM_RE}|${KEY_RE}|${TUNNEL_RE}|${DOC_RE}"
@@ -568,7 +574,7 @@ done
 # search for them without republishing them. One extended regex per line;
 # `#` starts a comment. Set PUBLISH_AUDIT_LIST, or use the default path.
 step "Publish audit"
-audit_list="${PUBLISH_AUDIT_LIST:-${HOME}/.config/opencode-sandbox/publish-audit.list}"
+audit_list="${PUBLISH_AUDIT_LIST:-${HOME}/.config/atum/publish-audit.list}"
 if [[ ! -f "${audit_list}" ]]; then
   skip "no pattern list at ${audit_list} - set PUBLISH_AUDIT_LIST to run the publish audit"
 else
@@ -589,7 +595,7 @@ fi
 # --- shellcheck -------------------------------------------------------------
 step "Shellcheck"
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck_files=(install.sh oc scripts/*.sh)
+  shellcheck_files=(install.sh atum scripts/*.sh)
   for f in opencode/*.sh; do [[ -e "${f}" ]] && shellcheck_files+=("${f}"); done
   if shellcheck -S warning "${shellcheck_files[@]}" >/tmp/check-shellcheck.log 2>&1; then
     ok "shellcheck is quiet (-S warning)"

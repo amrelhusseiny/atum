@@ -31,7 +31,7 @@ try {
   process.exit(2);
 }
 
-const [, , , user = "opencode", password = ""] = process.argv;
+const [, , , user = "atum", password = ""] = process.argv;
 const browser = await chromium.launch({ executablePath: chrome, args: ["--no-sandbox"] });
 let failures = 0;
 

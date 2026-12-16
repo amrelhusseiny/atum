@@ -13,7 +13,7 @@ function install({ dark = false, stored = null } = {}) {
   const listeners = new Set();
   const state = { dark, writes: [], removed: [] };
   const store = new Map();
-  if (stored) store.set("oc-sandbox-theme", stored);
+  if (stored) store.set("atum-theme", stored);
 
   globalThis.window = {
     matchMedia(query) {

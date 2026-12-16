@@ -7,7 +7,7 @@ The console serves two HTTP surfaces from one implementation:
 - **Public v1** (`/api/v1`) authenticates with a bearer token and is the
   stable contract. Its machine-readable form is [`v1.json`](../openapi/v1.json).
 - **Console** (`/api`) authenticates with a session cookie or Basic auth and
-  serves the console's own pages and `oc`. Its machine-readable form is
+  serves the console's own pages and `atum`. Its machine-readable form is
   [`console.json`](../openapi/console.json).
 
 The pages below are generated from `console/lib/openapi.js`, the same module

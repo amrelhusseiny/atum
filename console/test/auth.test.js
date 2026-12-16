@@ -20,9 +20,9 @@ const PASSWORD = "correct horse battery staple";
 const NOW = 1_800_000_000_000;
 
 test("cookies parse without losing names or values", () => {
-  assert.deepEqual(parseCookies("a=1; oc_session=abc%2Edef; empty="), {
+  assert.deepEqual(parseCookies("a=1; atum_session=abc%2Edef; empty="), {
     a: "1",
-    oc_session: "abc.def",
+    atum_session: "abc.def",
     empty: "",
   });
   assert.deepEqual(parseCookies("bad; =value"), {});

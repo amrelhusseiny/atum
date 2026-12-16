@@ -39,9 +39,9 @@ test("splitDocuments of an empty string is empty", () => {
 });
 
 test("kindOf and nameOf read a manifest header", () => {
-  const doc = "kind: Deployment\nmetadata:\n  name: opencode-demo\n";
+  const doc = "kind: Deployment\nmetadata:\n  name: atum-demo\n";
   assert.equal(kindOf(doc), "Deployment");
-  assert.equal(nameOf(doc), "opencode-demo");
+  assert.equal(nameOf(doc), "atum-demo");
   assert.equal(kindOf("no kind here"), "");
   assert.equal(nameOf("kind: Secret"), "");
 });
@@ -58,7 +58,7 @@ test("kind and collection paths cover every kind the templates use", () => {
 });
 
 test("the web service name is derived, not stored", () => {
-  assert.equal(webServiceName("demo"), "opencode-demo-web");
+  assert.equal(webServiceName("demo"), "atum-demo-web");
 });
 
 test("a missing template reads as an empty string", () => {
@@ -143,7 +143,7 @@ test("the audit trail is persisted, restored, and coalesced", () => {
   // In memory alone the trail dies with the pod on every rollout. The records
   // are also written to a Secret, and read back on boot.
   const source = readFileSync(new URL("../lib/core.js", import.meta.url), "utf8");
-  assert.match(source, /export const AUDIT_SECRET = "opencode-audit"/);
+  assert.match(source, /export const AUDIT_SECRET = "atum-audit"/);
   assert.match(source, /export async function writeAudit\(\)/);
   assert.match(source, /export async function readAudit\(\)/);
   // A burst of actions must not become a burst of writes.
@@ -201,11 +201,11 @@ test("the audit writes to the cluster and reads it back", async () => {
   const script = `
     globalThis.fetch = async (url, opts = {}) => {
       const body = opts.body ? JSON.parse(opts.body) : null;
-      if (url.includes("/secrets/opencode-audit") && opts.method === "PUT") {
+      if (url.includes("/secrets/atum-audit") && opts.method === "PUT") {
         globalThis.__wrote = body.data["events.json"];
         return { ok: true, status: 200, text: async () => "" };
       }
-      if (url.includes("/secrets/opencode-audit")) {
+      if (url.includes("/secrets/atum-audit")) {
         return { ok: true, status: 200, text: async () =>
           JSON.stringify({ data: { "events.json": globalThis.__wrote } }) };
       }

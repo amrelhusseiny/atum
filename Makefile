@@ -3,10 +3,10 @@
 SHELL := /usr/bin/env bash
 VERSION := $(shell cat VERSION)
 
-.PHONY: help check test check-mutations check-ui check-image docs-check docs-generate build deploy eval install release clean
+.PHONY: help check test check-mutations check-ui check-image docs-check docs-generate brand-assets build deploy eval install release clean
 
 help: ## this list
-	@printf 'OpenCode Sandbox %s\n\n' "$(VERSION)"
+	@printf 'Atum %s\n\n' "$(VERSION)"
 	@grep -E '^[a-z-]+:.*?##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | awk -F'\t' '{printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}'
 
 check: ## static gate: syntax, unit tests, build, manifests (no cluster)
@@ -20,11 +20,14 @@ check-mutations: ## prove the tests fail when the code is deliberately broken
 check-ui: ## walk every view in a browser (needs playwright and CONSOLE_PASSWORD)
 	node scripts/ui-audit.mjs
 
-docs-check: ## documentation gate: structure, links, generated reference, consistency
-	node scripts/docs/check.mjs
+docs-check: ## documentation gate: structure, links, generated reference, diagrams, brand assets
+	node scripts/docs/check.mjs && node scripts/docs/diagrams.mjs check && node scripts/docs/brand-assets.mjs check
 
 docs-generate: ## rewrite the pages that are generated from the source
 	node scripts/docs/generate.mjs
+
+brand-assets: ## regenerate logo derivatives from docs/assets/brand (needs chromium)
+	node scripts/docs/brand-assets.mjs
 
 check-image: ## build and smoke the optional instance image (needs docker)
 	./scripts/check-image.sh

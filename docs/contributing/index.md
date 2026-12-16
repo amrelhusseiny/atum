@@ -31,10 +31,10 @@ be a red build, not a discovery six months later.
 | Path | What it is |
 |---|---|
 | `console/` | the API (`server.js`), the logic (`lib/`), the UI (`src/`) |
-| `opencode/` | the instance template, its entrypoints, the file and shell APIs |
+| `instance/` | the instance template, its entrypoints, the file and shell APIs |
 | `broker/` | the secret broker |
 | `cluster/` | namespace, RBAC, network policy, console manifests |
 | `docs/` | this documentation |
 | `scripts/` | the gates, the installer helpers, the deploy scripts |
-| `oc`, `sandbox` | the two command line clients |
+| `atum`, `sandbox` | the two command line clients |
 | `install.sh` | the guided installer |

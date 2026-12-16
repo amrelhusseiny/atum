@@ -381,26 +381,30 @@ export function Chip({
   );
 }
 
-// The mark: a terminal prompt in a box, with the accent underscore. It
-// follows the theme, so it stays legible on both backgrounds.
+// The mark: Atum in profile wearing the Double Crown, simplified from
+// docs/assets/brand/icon.svg for inline use. The silhouette follows the
+// theme ink so it stays legible on both backgrounds; crown colours are
+// the fixed brand palette.
 export function Mark({ size = 18 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 256 256"
       role="img"
-      aria-label="OpenCode Sandbox"
+      aria-label="Atum"
     >
-      <rect width="32" height="32" fill="var(--ink)" />
-      <path
-        d="M8 10 L14 16 L8 22"
-        fill="none"
-        stroke="var(--paper)"
-        strokeWidth="3"
-        strokeLinecap="square"
-      />
-      <rect x="16" y="20" width="8" height="3" fill="var(--accent)" />
+      <g transform="translate(14,6) scale(0.92)">
+        <path fill="#0E7C6B" d="M94 100 C86 58 100 28 124 20 C146 12 168 24 174 48 C179 68 174 88 168 100 Z" />
+        <path fill="#C9A227" d="M107 94 C103 60 111 34 126 28 C141 22 153 32 154 52 C155 68 150 84 146 94 Z" />
+        <circle cx="94" cy="90" r="9" fill="#0E7C6B" />
+        <circle cx="94" cy="90" r="3.5" fill="#C9A227" />
+        <path fill="#C9A227" d="M92 82 L174 82 L169 102 L97 102 Z" />
+        <path fill="var(--ink)" d="M104 82 C96 92 90 104 87 116 L84 128 L68 146 Q66 151 71 154 L82 157 Q88 162 86 169 Q88 179 95 187 Q105 197 123 198 L146 194 L150 218 L178 218 C188 182 190 140 184 106 C180 90 169 80 154 76 C136 71 114 72 104 82 Z" />
+        <path fill="#C9A227" d="M89 123 Q104 110 121 123 Q105 136 89 123 Z" />
+        <circle cx="105" cy="123" r="3.8" fill="#10182B" />
+        <path d="M91 112 Q105 104 122 112" fill="none" stroke="#C9A227" strokeWidth="5" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }

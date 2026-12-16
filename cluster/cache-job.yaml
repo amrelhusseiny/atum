@@ -7,16 +7,16 @@ metadata:
   name: {{JOB_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode
-    opencode.dev/version: "{{VERSION}}"
+    app.kubernetes.io/part-of: atum
+    atum.dev/version: "{{VERSION}}"
 spec:
   backoffLimit: 3
   ttlSecondsAfterFinished: 604800
   template:
     metadata:
       labels:
-        app.kubernetes.io/part-of: opencode
-        opencode.dev/version: "{{VERSION}}"
+        app.kubernetes.io/part-of: atum
+        atum.dev/version: "{{VERSION}}"
     spec:
       restartPolicy: OnFailure
       securityContext:
@@ -58,8 +58,8 @@ spec:
       volumes:
         - name: cache
           persistentVolumeClaim:
-            claimName: opencode-bin-cache
+            claimName: atum-bin-cache
         - name: code
           configMap:
-            name: opencode-installer
+            name: atum-installer
             defaultMode: 0444

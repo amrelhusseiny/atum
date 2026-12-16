@@ -10,11 +10,11 @@ Lookup pages. Where a page can be generated from the source it is, and
 | [HTTP API](api/index.md) | `console/lib/openapi.js`, `console/lib/access.js` | **yes** — domains, JSON contract, coverage, gaps |
 | [MCP tools](mcp-tools.md) | `console/lib/tools.js` | **yes** |
 | [Roles and capabilities](roles-and-capabilities.md) | `console/lib/users.js` | **yes** |
-| [`oc`](cli-oc.md) | the header of the `oc` script | **yes** |
-| [`sandbox`](cli-sandbox.md) | the header of the `sandbox` script | **yes** |
+| [`atum`](cli-atum.md) | the header of the `atum` script | **yes** |
+| [`atum-sandbox`](cli-atum-sandbox.md) | the header of the `atum-sandbox` script | **yes** |
 | [Configuration](configuration.md) | `config.env.example`, `cluster/console.yaml` | **yes** |
 | [Supported environments](supported-environments.md) | CI matrix, installer, manifests | no |
-| [Instance template](instance-template.md) | `opencode/manifests.yaml` | no |
+| [Instance template](instance-template.md) | `instance/manifests.yaml` | no |
 | [Security headers](security-headers.md) | `console/lib/headers.js` | no |
 | [Feature status](feature-status.md) | `CHANGELOG.md`, `ROADMAP.md`, this tree | no |
 

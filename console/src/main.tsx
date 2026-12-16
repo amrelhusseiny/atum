@@ -29,7 +29,7 @@ if ("serviceWorker" in navigator) {
       hadController = true;
       return;
     }
-    window.dispatchEvent(new Event("oc-console-update"));
+    window.dispatchEvent(new Event("atum-console-update"));
   });
 
   window.addEventListener("load", () => {

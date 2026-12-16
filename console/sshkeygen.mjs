@@ -1,4 +1,4 @@
-// Generate an SSH key pair the OpenCode console can hand out.
+// Generate an SSH key pair the Atum Console can hand out.
 //
 // Node can generate the key, but it cannot write OpenSSH's private key
 // format, so the private key is exported as PKCS#1 PEM - the one form
@@ -10,7 +10,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
-const [privOut, pubOut, comment = "opencode-sandbox"] = process.argv.slice(2);
+const [privOut, pubOut, comment = "atum"] = process.argv.slice(2);
 if (!privOut || !pubOut) {
   console.error("usage: node sshkeygen.mjs <private-out> <public-out> [comment]");
   process.exit(2);

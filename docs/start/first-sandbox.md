@@ -29,12 +29,12 @@ HTTP status and a hint instead of saving a provider that cannot answer.
 
 ## 3. Create the sandbox
 
-Press **New instance**, or use the `oc` client the installer configured (see
+Press **New instance**, or use the `atum` client the installer configured (see
 [use the command line](../guides/use-the-cli.md)). This is the shortest path,
 and it needs no provider key:
 
 ```bash
-oc create demo --model opencode/big-pickle
+atum create demo --model opencode/big-pickle
 ```
 
 ```
@@ -49,7 +49,7 @@ For a paid model, name both the provider and the model id as the provider lists
 it — do not prefix the model with the provider id:
 
 ```bash
-oc create demo --provider <provider-id> --model <model-id>
+atum create demo --provider <provider-id> --model <model-id>
 ```
 
 The console's provider form shows both: the provider id and the models it
@@ -57,7 +57,7 @@ discovered from the endpoint. `GET /api/models` is not that list; it returns
 only the free `opencode/*` models.
 
 The card appears immediately. It shows `starting` while the pod schedules, then
-`ok` with the OpenCode version it is actually running. `oc list` is the same
+`ok` with the OpenCode version it is actually running. `atum list` is the same
 state without the browser:
 
 ```
@@ -131,7 +131,7 @@ The draggable, resizable desktop window and the pop-out route are implemented on
 Press **Destroy**, or:
 
 ```bash
-oc destroy demo
+atum destroy demo
 ```
 
 The Deployment and its pod, its volumes, Services, Ingresses, Secrets and node

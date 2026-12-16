@@ -1,6 +1,6 @@
 // tools.js - the console's operations, as MCP tools.
 //
-// One definition, two transports: mcp/console-mcp.mjs speaks JSON-RPC over
+// One definition, two transports: mcp/atum-mcp.mjs speaks JSON-RPC over
 // stdio for a local client, and lib/mcp.js serves POST /mcp to a remote one.
 // Both read this list, so a tool cannot mean one thing on one transport and
 // another on the other.
@@ -68,7 +68,7 @@ export const TOOLS = [
     scopes: ["write"],
     target: true,
     description:
-      "Create a disposable OpenCode agent instance. A name (or instance alias), provider and model are required; call console_models first and pass one of its pairs. Add waitSeconds to return only when a replica is ready.",
+      "Create a disposable Atum sandbox instance. A name (or instance alias), provider and model are required; call console_models first and pass one of its pairs. Add waitSeconds to return only when a replica is ready.",
     inputSchema: {
       type: "object",
       properties: {

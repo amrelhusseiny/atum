@@ -1,25 +1,25 @@
 # The instance template
 
-**Status:** released in v2.0.0. Derived from `opencode/manifests.yaml`.
+**Status:** released in v2.0.0. Derived from `instance/manifests.yaml`.
 
 An instance is not assembled by code. It is one template file, filled with a
 few values and applied. The console and the installer render the same file;
-`scripts/new.sh` and `oc` go through the console, so there is one definition.
+`scripts/new.sh` and `atum` go through the console, so there is one definition.
 
-`opencode/manifests.yaml` is the source of truth for what a sandbox is. This
+`instance/manifests.yaml` is the source of truth for what a sandbox is. This
 page is a reading guide; when the two disagree, the template is right.
 
 ## What the template creates
 
 | Object | Name | Purpose |
 |---|---|---|
-| Deployment | `opencode-<name>` | the pod, and the labels everything else selects on |
-| Service | `opencode-<name>` | ClusterIP, plus NodePorts for the agent and SSH |
-| Ingress | `opencode-<name>` | `code.<name>.<domain>` |
-| Secret | `opencode-<name>-auth` | the instance password |
-| ConfigMap | `opencode-<name>-config` | the OpenCode settings the pod reads |
-| Secret | `opencode-<name>-token` | the token the sandbox uses for its own publish call (written by the console at create time, mounted by the template) |
-| Ingress(es) | `opencode-<name>-<app>` | one per published port, e.g. `opencode-demo-blog` |
+| Deployment | `atum-<name>` | the pod, and the labels everything else selects on |
+| Service | `atum-<name>` | ClusterIP, plus NodePorts for the agent and SSH |
+| Ingress | `atum-<name>` | `code.<name>.<domain>` |
+| Secret | `atum-<name>-auth` | the instance password |
+| ConfigMap | `atum-<name>-config` | the OpenCode settings the pod reads |
+| Secret | `atum-<name>-token` | the token the sandbox uses for its own publish call (written by the console at create time, mounted by the template) |
+| Ingress(es) | `atum-<name>-<app>` | one per published port, e.g. `atum-demo-blog` |
 
 ## Containers
 

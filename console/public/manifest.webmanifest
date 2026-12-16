@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "OpenCode Sandbox",
-  "short_name": "Sandbox",
-  "description": "Disposable OpenCode agent servers on Kubernetes",
+  "name": "Atum Console",
+  "short_name": "Atum",
+  "description": "Create. Experiment. Iterate. \u2014 a self-hosted Kubernetes-native experimentation platform for AI agents",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -12,8 +12,8 @@
   "orientation": "any",
   "lang": "en",
   "dir": "ltr",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#10182B",
+  "theme_color": "#10182B",
   "categories": [
     "developer",
     "productivity"

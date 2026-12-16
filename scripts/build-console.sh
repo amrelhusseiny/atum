@@ -85,7 +85,7 @@ publish_payload() {
   kubectl -n "${NAMESPACE}" create configmap "${name}" "${args[@]}" \
     --dry-run=client -o yaml \
     | kubectl annotate --local -f - --dry-run=client \
-        "opencode.dev/payload-hash=${hash}" -o yaml \
+        "atum.dev/payload-hash=${hash}" -o yaml \
     | kubectl apply --server-side --force-conflicts -f - >/dev/null
 }
 
@@ -116,7 +116,7 @@ publish_assets() {
   kubectl -n "${NAMESPACE}" create configmap "${name}" "${args[@]}" \
     --dry-run=client -o yaml \
     | kubectl annotate --local -f - --dry-run=client \
-        "opencode.dev/payload-hash=${hash}" -o yaml \
+        "atum.dev/payload-hash=${hash}" -o yaml \
     | kubectl apply --server-side --force-conflicts -f - >/dev/null
   rm -rf "${stage}"
 }
@@ -136,11 +136,11 @@ UI_HASH="$(cat "${DIST}" "${CONSOLE_DIR}"/dist/*.js "${CONSOLE_DIR}"/dist/*.css 
 # reload. A server-only change leaves the hash alone, so no reload is demanded
 # for a shell that did not move.
 SW_RENDERED="$(mktemp "${REPO_ROOT}/.payload.sw.XXXXXX")"
-sed "s|^const CACHE = .*|const CACHE = \"opencode-console-${UI_HASH}\";|" \
+sed "s|^const CACHE = .*|const CACHE = \"atum-console-${UI_HASH}\";|" \
   "${CONSOLE_DIR}/public/sw.js" > "${SW_RENDERED}"
 # Fail loudly rather than publish an unstamped worker: a CACHE line that moved
 # is exactly the silent regression that froze browsers the first time.
-grep -q "const CACHE = \"opencode-console-${UI_HASH}\";" "${SW_RENDERED}" \
+grep -q "const CACHE = \"atum-console-${UI_HASH}\";" "${SW_RENDERED}" \
   || die "the service worker did not take the stamp - sw.js's CACHE line has moved"
 # The modules are published flat beside the server - a ConfigMap key cannot
 # contain a slash - and imported as ./name.js. Adding one is another line here.
@@ -166,6 +166,8 @@ publish_assets "${CONSOLE_NAME}-web" "${UI_HASH}" \
   "manifest.webmanifest=${CONSOLE_DIR}/public/manifest.webmanifest" \
   "sw.js=${SW_RENDERED}" \
   "icon.svg=${CONSOLE_DIR}/public/icon.svg" \
+  "favicon-16.png=${CONSOLE_DIR}/public/favicon-16.png" \
+  "favicon-32.png=${CONSOLE_DIR}/public/favicon-32.png" \
   "icon-192.png=${CONSOLE_DIR}/public/icon-192.png" \
   "icon-512.png=${CONSOLE_DIR}/public/icon-512.png" \
   "icon-maskable-512.png=${CONSOLE_DIR}/public/icon-maskable-512.png" \

@@ -320,7 +320,7 @@ export function instanceOf(path) {
  * The name a path addresses, when that name is not a valid DNS label.
  *
  * Every per-instance route uses the name in a Kubernetes path and in a cluster
- * URL. A percent-encoded `/`, `@` or `#` can otherwise turn `opencode-<name>`
+ * URL. A percent-encoded `/`, `@` or `#` can otherwise turn `atum-<name>`
  * into a different path or host. The router refuses the request before any of
  * those calls are made; a `null` answer means the name is safe (or absent).
  */
@@ -341,14 +341,3 @@ export function capabilitiesForPath(routes, path) {
   return routes.filter((rule) => rule.pattern.test(path)).map((rule) => rule.capability);
 }
 
-/**
- * Should a request with no matching rule be refused?
- *
- * True when the path is not in the table at all - that is a route somebody
- * added without a capability, and it must fail closed. False when the path is
- * known but this method is not: a 405 is the honest answer, and it is the
- * router's to give.
- */
-export function unknownPath(routes, path) {
-  return capabilitiesForPath(routes, path).length === 0;
-}

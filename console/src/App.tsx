@@ -99,7 +99,7 @@ export default function App() {
   }, []);
   const [view, setView] = useState<"cards" | "compact">(() => {
     try {
-      return (localStorage.getItem("oc-sandbox-view") as any) || "cards";
+      return (localStorage.getItem("atum-view") as any) || "cards";
     } catch {
       return "cards";
     }
@@ -186,8 +186,8 @@ export default function App() {
 
   useEffect(() => {
     const auth = () => setAuthRequired(true);
-    window.addEventListener("oc-auth-required", auth);
-    return () => window.removeEventListener("oc-auth-required", auth);
+    window.addEventListener("atum-auth-required", auth);
+    return () => window.removeEventListener("atum-auth-required", auth);
   }, []);
 
   useEffect(() => {
@@ -201,8 +201,8 @@ export default function App() {
 
   useEffect(() => {
     const updated = () => setUpdateReady(true);
-    window.addEventListener("oc-console-update", updated);
-    return () => window.removeEventListener("oc-console-update", updated);
+    window.addEventListener("atum-console-update", updated);
+    return () => window.removeEventListener("atum-console-update", updated);
   }, []);
 
   // Load xterm only when a shell is actually requested.
@@ -590,7 +590,7 @@ export default function App() {
   const switchView = (next: "cards" | "compact") => {
     setView(next);
     try {
-      localStorage.setItem("oc-sandbox-view", next);
+      localStorage.setItem("atum-view", next);
     } catch {
       // private mode, never mind
     }
@@ -655,7 +655,7 @@ export default function App() {
                     phoneLandscape ? "text-[13px]" : "text-[16px]"
                   }`}
                 >
-                  OpenCode Sandbox
+                  Atum Console
                 </h1>
                 <p
                   className={`font-mono text-[10px] text-muted tracking-wide truncate ${
@@ -927,7 +927,7 @@ export default function App() {
                   </div>
                   <h2 className="text-lg font-bold text-ink mb-1">No instances yet</h2>
                   <p className="text-[13px] text-muted mb-6 max-w-md mx-auto leading-relaxed">
-                    Launch a disposable OpenCode agent server. It is up in a few seconds and
+                    Launch a disposable Atum sandbox. It is up in a few seconds and
                     keeps nothing once the pod is gone.
                   </p>
                   <Button onClick={() => setCreating(true)}>

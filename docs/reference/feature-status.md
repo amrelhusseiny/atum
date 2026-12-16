@@ -29,7 +29,7 @@ and this table disagree, this table is right and the page is a bug.
 | Secrets broker with per-secret host allowlist | `broker/broker.js`; unit tests; the allowlist refusal is in the eval suite |
 | Providers: presets, key storage, model discovery, test and refresh | `console/lib/providers.js`; unit tests; live endpoint calls need a real key |
 | Public `/api/v1`: tokens, prompt, proxy, OpenAPI | `console/lib/v1.js`; unit tests; OpenAPI served by the console |
-| MCP over stdio and over HTTP (`2026-07-28`) | `mcp/console-mcp.mjs`, `console/lib/mcp.js`; unit tests |
+| MCP over stdio and over HTTP (`2026-07-28`) | `mcp/atum-mcp.mjs`, `console/lib/mcp.js`; unit tests |
 | Usage: tokens, cost and sessions, read from running instances | `console/lib/usage-range.js`; unit tests; needs metrics-server |
 | Audit trail and the Activity tab | `console/lib/core.js`; unit tests |
 | Users, roles, tokens, the Access tab, last-admin guard | `console/lib/users.js`, `accounts.js`, `access.js`; unit tests |

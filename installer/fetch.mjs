@@ -3,20 +3,46 @@
 //
 // No npm dependencies, no curl, no tar: just node's fetch and zlib.
 //
-//   node fetch.mjs <url> <output-path> [concurrency]
+//   node fetch.mjs <url> <output-path> [concurrency] [integrity]
+//
+// integrity is an ssri-style spec from the registry metadata
+// (`sha512-<base64>` from dist.integrity, or `sha1-<hex>` from
+// dist.shasum). When given, the reassembled tarball must match it before
+// anything is extracted: a corrupted or substituted download fails here
+// instead of becoming the binary every instance runs.
 //
 // The tarball contains exactly one file we care about: package/bin/opencode.
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, realpathSync } from "node:fs";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const WANTED = "package/bin/opencode";
 
+// Verify bytes against an ssri-style integrity spec. Returns true on a
+// match; throws on a mismatch or an unsupported algorithm.
+export function verifyIntegrity(buffer, spec) {
+  const dash = String(spec || "").indexOf("-");
+  const algo = dash > 0 ? spec.slice(0, dash) : "";
+  const expected = dash > 0 ? spec.slice(dash + 1).trim() : "";
+  if (!["sha512", "sha256", "sha1"].includes(algo) || !expected) {
+    throw new Error(`unsupported integrity spec: ${spec}`);
+  }
+  const actual = createHash(algo).update(buffer).digest(algo === "sha512" ? "base64" : "hex");
+  const a = Buffer.from(actual);
+  const e = Buffer.from(expected);
+  if (a.length !== e.length || !timingSafeEqual(a, e)) {
+    throw new Error(`integrity mismatch (${algo}): the downloaded tarball does not match the registry metadata`);
+  }
+  return true;
+}
+
 async function main() {
-  const [url, out, concurrencyArg] = process.argv.slice(2);
+  const [url, out, concurrencyArg, integrity] = process.argv.slice(2);
   if (!url || !out) {
-    console.error("usage: node fetch.mjs <url> <output-path> [concurrency]");
+    console.error("usage: node fetch.mjs <url> <output-path> [concurrency] [integrity]");
     process.exit(2);
   }
   const concurrency = Math.max(1, parseInt(concurrencyArg || "16", 10));
@@ -68,6 +94,10 @@ async function main() {
   if (tarball.length !== size) {
     throw new Error(`size mismatch: got ${tarball.length}, expected ${size}`);
   }
+  if (integrity) {
+    verifyIntegrity(tarball, integrity);
+    console.log(`==> integrity verified (${integrity.slice(0, 12)}…)`);
+  }
   console.log(`==> downloaded in ${((Date.now() - started) / 1000).toFixed(1)}s`);
 
   // --- extract -------------------------------------------------------------
@@ -118,7 +148,18 @@ function extractFromTar(buffer, wanted) {
   return null;
 }
 
-main().catch((err) => {
-  console.error(`error: ${err.message}`);
-  process.exit(1);
-});
+function isMain() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
+  main().catch((err) => {
+    console.error(`error: ${err.message}`);
+    process.exit(1);
+  });
+}

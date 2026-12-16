@@ -8,25 +8,25 @@ flowchart TB
 
     subgraph IW["Instance workload - one set per sandbox"]
       direction TB
-      IDEP["Deployment opencode-name<br/>strategy Recreate"]:::mgmt
-      IPOD["Pod opencode-name"]:::exec
+      IDEP["Deployment atum-name<br/>strategy Recreate"]:::mgmt
+      IPOD["Pod atum-name"]:::exec
       IOC["Container opencode<br/>agent :4096, sshd :22"]:::exec
       IBR["Container broker :8081<br/>loopback only"]:::sec
-      ISEC["Secrets opencode-name-auth<br/>-ssh, -token<br/>ConfigMap opencode-name-config"]:::sec
+      ISEC["Secrets atum-name-auth<br/>-ssh, -token<br/>ConfigMap atum-name-config"]:::sec
       IVOL[("PVC -data 2Gi and -workspace 8Gi<br/>or emptyDirs")]:::store
-      ISVC["Service opencode-name<br/>NodePort 4096 and 22"]:::infra
-      IWEB["Service opencode-name-web<br/>ClusterIP app ports"]:::infra
+      ISVC["Service atum-name<br/>NodePort 4096 and 22"]:::infra
+      IWEB["Service atum-name-web<br/>ClusterIP app ports"]:::infra
       IING["Ingress code.name.domain"]:::infra
       IAPP["Ingress app.name.domain"]:::infra
-      BSA["ServiceAccount opencode-broker<br/>Role and RoleBinding<br/>get one Secret and one ConfigMap"]:::sec
-      NP["NetworkPolicy opencode-egress"]:::sec
+      BSA["ServiceAccount atum-broker<br/>Role and RoleBinding<br/>get one Secret and one ConfigMap"]:::sec
+      NP["NetworkPolicy atum-egress"]:::sec
     end
 
     subgraph SHARED["Shared objects"]
       direction TB
-      CACHE[("PVC opencode-bin-cache")]:::store
-      SCM["ConfigMaps opencode-tools<br/>opencode-sshd, opencode-broker-v2"]:::infra
-      SSEC["Secret opencode-secrets<br/>ConfigMap opencode-secrets-policy"]:::sec
+      CACHE[("PVC atum-bin-cache")]:::store
+      SCM["ConfigMaps atum-tools<br/>atum-sshd, atum-broker-v2"]:::infra
+      SSEC["Secret atum-secrets<br/>ConfigMap atum-secrets-policy"]:::sec
     end
   end
 

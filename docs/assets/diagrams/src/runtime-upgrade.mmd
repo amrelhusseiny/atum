@@ -12,11 +12,11 @@ sequenceDiagram
 
   A->>C: POST /api/instances/NAME/upgrade {version?}
   Note over C: capability instances:write
-  C->>K: GET Deployment opencode-NAME
+  C->>K: GET Deployment atum-NAME
   K-->>C: the pinned version and pod template
   C->>C: refuse asleep, invalid, or same version
   C->>K: list instances, collect versions in use
-  C->>K: POST Job opencode-cache-TO<br/>protect every version in use
+  C->>K: POST Job atum-cache-TO<br/>protect every version in use
   K-->>S: run the seeder
   C->>K: wait for the Job
   C->>C: close the instance's terminals

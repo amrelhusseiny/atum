@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "OpenCode Sandbox public API",
+    "title": "Atum public API",
     "version": "1.0.0",
     "description": "The stable HTTP contract for the console, authenticated with an API token. Every operation says how it is authorized in `x-auth`: `capability` (the `x-capability` name enforced by `access.js`), `public` (answered before the gate), or `console` (the console password or an admin session, then the capability). Operations marked `x-release: unreleased` are implemented on `main` but not in the tagged release."
   },
@@ -58,7 +58,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "an API token minted by the console; `oc_...`"
+        "description": "an API token minted by the console; `atum_...`"
       },
       "consolePassword": {
         "type": "http",
@@ -68,7 +68,7 @@
       "consoleSession": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "oc_session",
+        "name": "atum_session",
         "description": "a signed-in admin's session cookie"
       }
     },
@@ -4171,7 +4171,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "the path after /opencode/"
+            "description": "the path after /instance/"
           }
         ],
         "responses": {
@@ -4293,7 +4293,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "the path after /opencode/"
+            "description": "the path after /instance/"
           }
         ],
         "requestBody": {
@@ -4425,7 +4425,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "the path after /opencode/"
+            "description": "the path after /instance/"
           }
         ],
         "requestBody": {
@@ -4557,7 +4557,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "the path after /opencode/"
+            "description": "the path after /instance/"
           }
         ],
         "requestBody": {
@@ -4689,7 +4689,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "the path after /opencode/"
+            "description": "the path after /instance/"
           }
         ],
         "responses": {

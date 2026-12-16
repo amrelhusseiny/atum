@@ -38,6 +38,7 @@ import {
   ensureCachedVersion,
   cachedVersions,
   latestVersion,
+  INSTANCE_PREFIX,
 } from "./core.js";
 import { allProviderIds, providersBlock, secretGrant } from "./providers.js";
 import { podMetrics } from "./metrics.js";
@@ -68,13 +69,13 @@ import { hashToken } from "./v1.js";
 // Every instance gets its own key pair. The public key goes into the pod,
 // the private key lives in a Secret and can be downloaded from the console.
 export async function generateSshKey(name) {
-  const dir = mkdtempSync(join(tmpdir(), "opencode-ssh-"));
+  const dir = mkdtempSync(join(tmpdir(), "atum-ssh-"));
   const priv = join(dir, "key");
   const pub = `${priv}.pub`;
   try {
     execFileSync(
       process.execPath,
-      ["/app/sshkeygen.mjs", priv, pub, `opencode-${name}`],
+      ["/app/sshkeygen.mjs", priv, pub, `${INSTANCE_PREFIX}${name}`],
       { stdio: "pipe" },
     );
     return {
@@ -89,7 +90,7 @@ export async function generateSshKey(name) {
 
 export async function readSshKey(name) {
   const secret = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-ssh`,
+    `/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-ssh`,
   );
   return {
     privateKey: Buffer.from(secret.data?.privateKey || "", "base64").toString("utf8"),
@@ -103,7 +104,7 @@ export async function readSshKey(name) {
 // certificate that lives for ten minutes instead of a key that lives forever.
 export async function ensureSshCa() {
   try {
-    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-ssh-ca`);
+    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-ssh-ca`);
     const privateKey = Buffer.from(secret.data?.privateKey || "", "base64").toString("utf8");
     const publicKey = Buffer.from(secret.data?.publicKey || "", "base64").toString("utf8");
     if (privateKey && publicKey) return { privateKey, publicKey };
@@ -112,7 +113,7 @@ export async function ensureSshCa() {
   const secret = {
     apiVersion: "v1",
     kind: "Secret",
-    metadata: { name: "opencode-ssh-ca", namespace: NAMESPACE },
+    metadata: { name: "atum-ssh-ca", namespace: NAMESPACE },
     type: "Opaque",
     data: {
       privateKey: Buffer.from(ca.privateKey, "utf8").toString("base64"),
@@ -120,7 +121,7 @@ export async function ensureSshCa() {
     },
   };
   // PUT on a named object is an update, not an upsert: create it when absent.
-  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-ssh-ca`, {
+  await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/atum-ssh-ca`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(secret),
@@ -158,8 +159,8 @@ export const PLATFORM_PORTS = new Set([22, 4096, 8081]);
 // browser instead of the console's frame: its own origin, no rewriting, and
 // websockets work. The Ingress is the standard object; the class decides who
 // serves it - the tailscale operator, traefik, nginx.
-export const EXPOSE_CLASS = process.env.OC_EXPOSE_CLASS || INGRESS_CLASS || "traefik";
-export const EXPOSE_DOMAIN = process.env.OC_EXPOSE_DOMAIN || BASE_DOMAIN;
+export const EXPOSE_CLASS = process.env.ATUM_EXPOSE_CLASS || INGRESS_CLASS || "traefik";
+export const EXPOSE_DOMAIN = process.env.ATUM_EXPOSE_DOMAIN || BASE_DOMAIN;
 
 
 // Every app of an instance gets a name of its own, under the instance:
@@ -175,13 +176,13 @@ export async function writeAppIngress(name, app, port) {
     apiVersion: "networking.k8s.io/v1",
     kind: "Ingress",
     metadata: {
-      name: `opencode-${name}-${app}`,
+      name: `${INSTANCE_PREFIX}${name}-${app}`,
       namespace: NAMESPACE,
       labels: {
-        "app.kubernetes.io/part-of": "opencode",
+        "app.kubernetes.io/part-of": "atum",
         "app.kubernetes.io/instance": name,
-        "opencode.dev/port": String(port),
-        "opencode.dev/app": app,
+        "atum.dev/port": String(port),
+        "atum.dev/app": app,
       },
     },
     spec: {
@@ -210,7 +211,7 @@ export async function writeAppIngress(name, app, port) {
     },
   };
   const headers = { "content-type": "application/json" };
-  const path = `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/opencode-${name}-${app}`;
+  const path = `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}-${app}`;
   await k8s(path, { method: "PUT", headers, body: JSON.stringify(body) }).catch(
     async (err) => {
       if (err.status !== 404) throw err;
@@ -225,7 +226,7 @@ export async function writeAppIngress(name, app, port) {
 
 export async function deleteAppIngress(name, app) {
   await k8s(
-    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/opencode-${name}-${app}`,
+    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses/${INSTANCE_PREFIX}${name}-${app}`,
     { method: "DELETE" },
   ).catch(() => {});
 }
@@ -268,7 +269,7 @@ export async function readWebPorts(name) {
   if (!svc) return [];
   let labels = {};
   try {
-    labels = JSON.parse(svc.metadata?.annotations?.["opencode.dev/port-labels"] || "{}");
+    labels = JSON.parse(svc.metadata?.annotations?.["atum.dev/port-labels"] || "{}");
   } catch {
     labels = {};
   }
@@ -288,10 +289,10 @@ export async function writeWebPorts(name, ports) {
       name: webServiceName(name),
       namespace: NAMESPACE,
       labels: {
-        "app.kubernetes.io/part-of": "opencode",
+        "app.kubernetes.io/part-of": "atum",
         "app.kubernetes.io/instance": name,
       },
-      annotations: { "opencode.dev/port-labels": JSON.stringify(labels) },
+      annotations: { "atum.dev/port-labels": JSON.stringify(labels) },
     },
     spec: {
       type: "ClusterIP",
@@ -301,7 +302,7 @@ export async function writeWebPorts(name, ports) {
         targetPort: p.port,
       })),
       selector: {
-        "app.kubernetes.io/name": "opencode",
+        "app.kubernetes.io/name": "atum-sandbox",
         "app.kubernetes.io/instance": name,
       },
     },
@@ -330,7 +331,7 @@ export async function writeWebPorts(name, ports) {
 
 export async function exposePort(name, port, label) {
   const instance = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch(() => null);
   if (!instance) throw Object.assign(new Error("no such instance"), { status: 404 });
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -405,7 +406,7 @@ export async function unexposePort(name, port) {
 // publish a port of its own, and of no other instance.
 export async function publishToken(name) {
   const secret = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-token`,
+    `/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-token`,
   ).catch(() => null);
   return Buffer.from(secret?.data?.token || "", "base64").toString("utf8");
 }
@@ -443,7 +444,7 @@ export function sessionVolume(name, persistent) {
   if (!persistent) return "          emptyDir: {}";
   return [
     "          persistentVolumeClaim:",
-    `            claimName: opencode-${name}-data`,
+    `            claimName: ${INSTANCE_PREFIX}${name}-data`,
   ].join("\n");
 }
 
@@ -457,7 +458,7 @@ export function workspaceVolume(name, persistent) {
   }
   return [
     "          persistentVolumeClaim:",
-    `            claimName: opencode-${name}-workspace`,
+    `            claimName: ${INSTANCE_PREFIX}${name}-workspace`,
   ].join("\n");
 }
 
@@ -535,11 +536,11 @@ export function streamFromInstance(req, res, target, headers) {
 
 // The console reaches an instance over the cluster DNS.
 export function instanceOrigin(name) {
-  return `http://opencode-${name}.${NAMESPACE}.svc.cluster.local:4096`;
+  return `http://${INSTANCE_PREFIX}${name}.${NAMESPACE}.svc.cluster.local:4096`;
 }
 export async function instancePassword(name) {
   try {
-    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-auth`);
+    const secret = await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-auth`);
     return Buffer.from(secret.data?.password || "", "base64").toString("utf8");
   } catch {
     return "";
@@ -588,12 +589,12 @@ export async function instanceRequest(name, path, options = {}) {
 // moment someone opens it.
 export async function setLastSession(name, session) {  if (!session) return;
   await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
     {
       method: "PATCH",
       headers: { "content-type": "application/merge-patch+json" },
       body: JSON.stringify({
-        metadata: { annotations: { "opencode.dev/last-session": session } },
+        metadata: { annotations: { "atum.dev/last-session": session } },
       }),
     },
   ).catch(() => {});
@@ -668,8 +669,8 @@ export async function listInstances() {
   // round trips each, which is what made a refresh slow as instances grew.
   const list = (path) => k8s(path).catch(() => ({ items: [] }));
   const [deployments, pods, services, ingresses, secrets, configmaps, metrics] = await Promise.all([
-    list(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Dopencode`),
-    list(`/api/v1/namespaces/${NAMESPACE}/pods?labelSelector=app.kubernetes.io/name%3Dopencode`),
+    list(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments?labelSelector=app.kubernetes.io/name%3Datum-sandbox`),
+    list(`/api/v1/namespaces/${NAMESPACE}/pods?labelSelector=app.kubernetes.io/name%3Datum-sandbox`),
     list(`/api/v1/namespaces/${NAMESPACE}/services`),
     list(`/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses`),
     list(`/api/v1/namespaces/${NAMESPACE}/secrets`),
@@ -725,7 +726,7 @@ export async function listInstances() {
     }
 
     const password = Buffer.from(
-      secretByName.get(`opencode-${instance}-auth`)?.data?.password || "",
+      secretByName.get(`${INSTANCE_PREFIX}${instance}-auth`)?.data?.password || "",
       "base64",
     ).toString("utf8");
 
@@ -741,15 +742,15 @@ export async function listInstances() {
     let configuredModel = "";
     try {
       configuredModel =
-        JSON.parse(configByName.get(`opencode-${instance}-config`)?.data?.["opencode.json"] || "{}")
+        JSON.parse(configByName.get(`${INSTANCE_PREFIX}${instance}-config`)?.data?.["opencode.json"] || "{}")
           .model || "";
     } catch {}
     const slash = configuredModel.indexOf("/");
     const modelProvider = slash > 0 ? configuredModel.slice(0, slash) : "";
     const modelID = slash > 0 ? configuredModel.slice(slash + 1) : configuredModel;
 
-    const exposed = envOf("OPENCODE_EXPOSE") === "true";
-    const lastSession = dep.metadata?.annotations?.["opencode.dev/last-session"] || "";
+    const exposed = envOf("ATUM_EXPOSE") === "true";
+    const lastSession = dep.metadata?.annotations?.["atum.dev/last-session"] || "";
 
     const volumes = dep.spec?.template?.spec?.volumes || [];
     const keepsSessions = Boolean(volumes.find((v) => v.name === "data")?.persistentVolumeClaim);
@@ -762,7 +763,7 @@ export async function listInstances() {
     const web = byName.get(webServiceName(instance));
     let portLabels = {};
     try {
-      portLabels = JSON.parse(web?.metadata?.annotations?.["opencode.dev/port-labels"] || "{}");
+      portLabels = JSON.parse(web?.metadata?.annotations?.["atum.dev/port-labels"] || "{}");
     } catch {
       portLabels = {};
     }
@@ -848,7 +849,7 @@ export async function listInstances() {
 // the config listed them all.
 export async function instanceProviders(name) {
   const cm = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-${name}-config`,
+    `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${name}-config`,
   ).catch(() => null);
   try {
     const config = JSON.parse(cm?.data?.["opencode.json"] || "{}");
@@ -861,7 +862,7 @@ export async function instanceProviders(name) {
 
 export async function instanceModel(name) {
   const cm = await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-${name}-config`,
+    `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${name}-config`,
   ).catch(() => null);
   try {
     return JSON.parse(cm?.data?.["opencode.json"] || "{}").model || "";
@@ -989,8 +990,8 @@ export function instanceTemplateValues({
     PASSWORD_HASH: passwordHash,
     BASE_DOMAIN: baseDomain,
     CACHE_PVC: cachePvc,
-    OPENCODE_EXPOSE: expose === "false" ? "false" : "true",
-    OPENCODE_SSH: ssh === false ? "false" : "true",
+    ATUM_EXPOSE: expose === "false" ? "false" : "true",
+    ATUM_SSH: ssh === false ? "false" : "true",
     NODE_PORT: String(httpPort || ""),
     SSH_NODE_PORT: String(sshPort || ""),
     CONSOLE_URL: consoleUrl,
@@ -1025,7 +1026,7 @@ export function memoryTokenName(name) {
 // so the caller can inject it into the config in the same breath.
 export async function issueMemoryToken(name) {
   const tokenName = memoryTokenName(name);
-  const token = `oc_${randomBytes(24).toString("hex")}`;
+  const token = `atum_${randomBytes(24).toString("hex")}`;
   const tokens = await readTokens();
   tokens[tokenName] = {
     hash: hashToken(token),
@@ -1061,9 +1062,9 @@ export function mcpBlockTextFor(options = {}) {
   const block = {
     console: {
       type: "local",
-      command: ["node", "/opt/opencode-tools/console-memory-mcp.mjs"],
+      command: ["node", "/opt/atum-tools/console-memory-mcp.mjs"],
       enabled: true,
-      environment: { OC_CONSOLE: url, OC_TOKEN: token },
+      environment: { ATUM_CONSOLE: url, ATUM_TOKEN: token },
     },
   };
   const json = JSON.stringify(block, null, 2);
@@ -1078,8 +1079,8 @@ export function instanceSwitches(deployment) {
   const annotations = deployment?.metadata?.annotations || {};
   // An instance made before the switches existed has neither annotation: it
   // predates the tools, and it is not archived by the engine's new rule.
-  const memory = annotations["opencode.dev/memory"];
-  const archive = annotations["opencode.dev/archive"];
+  const memory = annotations["atum.dev/memory"];
+  const archive = annotations["atum.dev/archive"];
   return {
     memory: memory === undefined ? false : memory === "true",
     archive: archive === undefined ? false : archive === "true",
@@ -1103,7 +1104,7 @@ export async function createInstance({
 }) {
   instanceName(name);
   const existing = await k8s(
-    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`,
+    `/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`,
   ).catch(() => null);
   if (existing) {
     throw Object.assign(new Error(`instance '${name}' already exists`), { status: 409 });
@@ -1197,7 +1198,7 @@ export async function createInstance({
       passwordHash,
       httpPort,
       sshPort,
-      memory: memoryLimit(memory, process.env.OC_MEMORY_LIMIT || DEFAULT_MEMORY),
+      memory: memoryLimit(memory, process.env.ATUM_MEMORY_LIMIT || DEFAULT_MEMORY),
       sessionVolume: sessionVolume(name, persistent),
       workspaceVolume: workspaceVolume(name, persistent),
       ssh,
@@ -1211,7 +1212,7 @@ export async function createInstance({
         ["data", "2Gi"],
         ["workspace", "8Gi"],
       ]) {
-        const claim = `opencode-${name}-${suffix}`;
+        const claim = `${INSTANCE_PREFIX}${name}-${suffix}`;
         const spec = {
           apiVersion: "v1",
           kind: "PersistentVolumeClaim",
@@ -1239,13 +1240,13 @@ export async function createInstance({
 
     // The token the agent publishes ports with. It can do that and nothing
     // else, and only for its own instance.
-    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-token`, {
+    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-token`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         apiVersion: "v1",
         kind: "Secret",
-        metadata: { name: `opencode-${name}-token`, namespace: NAMESPACE },
+        metadata: { name: `${INSTANCE_PREFIX}${name}-token`, namespace: NAMESPACE },
         type: "Opaque",
         data: { token: Buffer.from(randomBytes(18).toString("hex"), "utf8").toString("base64") },
       }),
@@ -1256,22 +1257,22 @@ export async function createInstance({
         body: JSON.stringify({
           apiVersion: "v1",
           kind: "Secret",
-          metadata: { name: `opencode-${name}-token`, namespace: NAMESPACE },
+          metadata: { name: `${INSTANCE_PREFIX}${name}-token`, namespace: NAMESPACE },
           type: "Opaque",
           data: { token: Buffer.from(randomBytes(18).toString("hex"), "utf8").toString("base64") },
         }),
       });
     });
-    created.push(`Secret/opencode-${name}-token`);
+    created.push(`Secret/${INSTANCE_PREFIX}${name}-token`);
 
     // The SSH key pair, as a Secret of its own.
-    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/opencode-${name}-ssh`, {
+    await k8s(`/api/v1/namespaces/${NAMESPACE}/secrets/${INSTANCE_PREFIX}${name}-ssh`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         apiVersion: "v1",
         kind: "Secret",
-        metadata: { name: `opencode-${name}-ssh`, namespace: NAMESPACE },
+        metadata: { name: `${INSTANCE_PREFIX}${name}-ssh`, namespace: NAMESPACE },
         type: "Opaque",
         data: {
           privateKey: Buffer.from(sshKeyPair.privateKey, "utf8").toString("base64"),
@@ -1286,7 +1287,7 @@ export async function createInstance({
         body: JSON.stringify({
           apiVersion: "v1",
           kind: "Secret",
-          metadata: { name: `opencode-${name}-ssh`, namespace: NAMESPACE },
+          metadata: { name: `${INSTANCE_PREFIX}${name}-ssh`, namespace: NAMESPACE },
           type: "Opaque",
           data: {
             privateKey: Buffer.from(sshKeyPair.privateKey, "utf8").toString("base64"),
@@ -1295,7 +1296,7 @@ export async function createInstance({
         }),
       });
     });
-    created.push(`Secret/opencode-${name}-ssh`);
+    created.push(`Secret/${INSTANCE_PREFIX}${name}-ssh`);
     for (const doc of documents) {
       // The node port is assigned by the cluster, so drop the explicit value.
       const cleaned = doc.replace(/^\s*nodePort:\s*$/m, "");
@@ -1337,7 +1338,7 @@ export async function createInstance({
     persistent: Boolean(persistent),
     keepsSessions: Boolean(persistent),
     keepsFiles: Boolean(persistent),
-    memoryLimit: memoryLimit(memory, process.env.OC_MEMORY_LIMIT || DEFAULT_MEMORY),
+    memoryLimit: memoryLimit(memory, process.env.ATUM_MEMORY_LIMIT || DEFAULT_MEMORY),
     // Echo the switches, so the caller does not have to read them back.
     memoryEnabled: wantsMemory,
     archiveEnabled: archive !== false,
@@ -1391,7 +1392,7 @@ export async function duplicateInstance(source, name) {
   let provider = "";
   try {
     const cm = await k8s(
-      `/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-${source}-config`,
+      `/api/v1/namespaces/${NAMESPACE}/configmaps/${INSTANCE_PREFIX}${source}-config`,
     );
     const config = JSON.parse(cm.data?.["opencode.json"] || "{}");
     model = config.model || "";
@@ -1470,7 +1471,7 @@ export async function hibernateInstance(name, { closeTerminals } = {}) {
   // the console owns first, so the page sees "the terminal closed" instead of
   // a stream that stops answering.
   if (closeTerminals) await closeTerminals(name).catch(() => {});
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PATCH",
     headers: { "content-type": "application/merge-patch+json" },
     body: JSON.stringify(hibernatePatch()),
@@ -1483,7 +1484,7 @@ export async function wakeInstance(name) {
   if (!isHibernated(dep)) {
     return { name, hibernated: false, changed: false };
   }
-  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`, {
+  await k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
     method: "PATCH",
     headers: { "content-type": "application/merge-patch+json" },
     body: JSON.stringify(wakePatch()),
@@ -1535,7 +1536,7 @@ export async function upgradeInstance(
   // replaces the entry and drops its image. See upgrade.js.
   const patch = async (v) => {
     const live = await getDeployment(name);
-    return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/opencode-${name}`, {
+    return k8s(`/apis/apps/v1/namespaces/${NAMESPACE}/deployments/${INSTANCE_PREFIX}${name}`, {
       method: "PATCH",
       headers: { "content-type": "application/json-patch+json" },
       body: JSON.stringify(upgradePatch(live, v)),
@@ -1586,7 +1587,7 @@ export async function destroyInstance(name) {
   // changed or whose web Service is already gone. Delete by the label, not by
   // the ports we happen to read now.
   const appIngresses = await k8s(
-    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses?labelSelector=${encodeURIComponent(`app.kubernetes.io/instance=${name},opencode.dev/app`)}`,
+    `/apis/networking.k8s.io/v1/namespaces/${NAMESPACE}/ingresses?labelSelector=${encodeURIComponent(`app.kubernetes.io/instance=${name},atum.dev/app`)}`,
   ).catch(() => ({ items: [] }));
   for (const ing of appIngresses.items || []) {
     const appName = ing.metadata?.name;
@@ -1597,17 +1598,17 @@ export async function destroyInstance(name) {
     ).catch(() => {});
   }
   const targets = [
-    ["Deployment", `opencode-${name}`],
-    ["Service", `opencode-${name}`],
-    ["Service", `opencode-${name}-web`],
-    ["Ingress", `opencode-${name}`],
-    ["Secret", `opencode-${name}-auth`],
-    ["Secret", `opencode-${name}-ssh`],
-    ["Secret", `opencode-${name}-token`],
-    ["ConfigMap", `opencode-${name}-config`],
+    ["Deployment", `${INSTANCE_PREFIX}${name}`],
+    ["Service", `${INSTANCE_PREFIX}${name}`],
+    ["Service", `${INSTANCE_PREFIX}${name}-web`],
+    ["Ingress", `${INSTANCE_PREFIX}${name}`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-auth`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-ssh`],
+    ["Secret", `${INSTANCE_PREFIX}${name}-token`],
+    ["ConfigMap", `${INSTANCE_PREFIX}${name}-config`],
     // The volumes of a persistent instance go with it.
-    ["PersistentVolumeClaim", `opencode-${name}-data`],
-    ["PersistentVolumeClaim", `opencode-${name}-workspace`],
+    ["PersistentVolumeClaim", `${INSTANCE_PREFIX}${name}-data`],
+    ["PersistentVolumeClaim", `${INSTANCE_PREFIX}${name}-workspace`],
   ];
   // Its sandbox token goes with it. A credential that outlives the sandbox it
   // was minted for is a credential nobody will ever notice.
@@ -1664,7 +1665,7 @@ export async function refreshSshConfig() {
 
 export function sshConfig(instances, { host = BASE_DOMAIN || "localhost", user = SSH_USER } = {}) {
   const lines = [
-    "# OpenCode Sandbox - generated by the console, do not edit by hand.",
+    "# Atum - generated by the console, do not edit by hand.",
     "# Append this to ~/.ssh/config to get one alias per instance.",
     "",
   ];
@@ -1683,14 +1684,14 @@ export async function writeSshConfig(instances) {
   lastSshConfig = config;
   // Server side apply, so this creates the ConfigMap the first time.
   await k8s(
-    `/api/v1/namespaces/${NAMESPACE}/configmaps/opencode-ssh-config?fieldManager=opencode-console&force=true`,
+    `/api/v1/namespaces/${NAMESPACE}/configmaps/atum-ssh-config?fieldManager=atum-console&force=true`,
     {
       method: "PATCH",
       headers: { "content-type": "application/apply-patch+yaml" },
       body: JSON.stringify({
         apiVersion: "v1",
         kind: "ConfigMap",
-        metadata: { name: "opencode-ssh-config", namespace: NAMESPACE },
+        metadata: { name: "atum-ssh-config", namespace: NAMESPACE },
         data: { config },
       }),
     },

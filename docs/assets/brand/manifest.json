@@ -1,0 +1,57 @@
+{
+  "generatedBy": "scripts/docs/brand-assets.mjs",
+  "files": {
+    "console/public/apple-touch-icon.png": {
+      "sha256": "c5071170f4207e1342e6d105c34fb218937026d1cccc2535354f4d075d51aef5",
+      "bytes": 2867
+    },
+    "console/public/favicon-16.png": {
+      "sha256": "bfb8f8abfc4889b03e75225ee2cd88978275951a216cc03061c66b735017af91",
+      "bytes": 396
+    },
+    "console/public/favicon-32.png": {
+      "sha256": "6da02f25fc0aa2c486f66c2964b78d4c7438d8a603ac74170e09609628374e21",
+      "bytes": 769
+    },
+    "console/public/icon-192.png": {
+      "sha256": "78593fb44f7d4a989c9b92d4988d6fbe39a895dd497b23b83eb393376b17feed",
+      "bytes": 4734
+    },
+    "console/public/icon-512.png": {
+      "sha256": "afc8675b25504cb410c52b4df612501362ca8433f1394e119d1aaeb81dc74f7c",
+      "bytes": 13739
+    },
+    "console/public/icon-maskable-512.png": {
+      "sha256": "4c18675a24c9e74f554cfdbfac0e8f525f9e8450d206ad7f2ff7e605455f3407",
+      "bytes": 8896
+    },
+    "console/public/icon.svg": {
+      "sha256": "c54af1d090efe60bca0dfd1403b6bd1990db1bb600487edd8cbcc2c1c1ec8858",
+      "bytes": 1478
+    },
+    "docs/assets/brand/icon-dark.svg": {
+      "sha256": "6c9c05893465317a9acc486208cfd34d6a8bd3babd5fcb9a46618f99b016bba3",
+      "bytes": 1478
+    },
+    "docs/assets/brand/mark-512.png": {
+      "sha256": "28ef2ad6cfb469e077b3f319d9ed342b2f12e3321e4d549f749f3f3110cab4c6",
+      "bytes": 23018
+    },
+    "docs/assets/brand/mark-dark.svg": {
+      "sha256": "2f1c7c6449e6703e477ac892b929c0762f5b63aae5064b251e09f0cfab181202",
+      "bytes": 2389
+    },
+    "docs/assets/brand/mark-mono.svg": {
+      "sha256": "8ecaeed71bbd523392a39b2a83cf3f2d6170c6f54c70a13819e26e13bbc594a8",
+      "bytes": 2046
+    },
+    "docs/assets/brand/wordmark-dark.svg": {
+      "sha256": "37cf5aac580985377ee10137199404d6d0bb1fb37b5a2f729aba6e5b46c6a855",
+      "bytes": 2348
+    },
+    "docs/assets/brand/wordmark.svg": {
+      "sha256": "710752c06c2732e6be7b3d729c482916df39edbdaaaf1e5ab50df91c16eb90c8",
+      "bytes": 2349
+    }
+  }
+}

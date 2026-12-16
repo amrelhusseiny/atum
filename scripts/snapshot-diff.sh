@@ -30,7 +30,7 @@ python3 - "${BEFORE}" "${AFTER}" "${ALLOW[@]}" <<'PY'
 import json, sys
 
 before_path, after_path = sys.argv[1], sys.argv[2]
-allowed = {name.removeprefix("opencode-") for name in sys.argv[3:]}
+allowed = {name.removeprefix("atum-") for name in sys.argv[3:]}
 
 
 def sections(path):
@@ -50,7 +50,7 @@ for label, before, after in zip(labels, b, a):
     bmap = {item["name"]: item for item in before}
     amap = {item["name"]: item for item in after}
     for name in sorted(set(bmap) | set(amap)):
-        short = name.removeprefix("opencode-")
+        short = name.removeprefix("atum-")
         if label == "deployments":
             short = short
         if short in allowed:

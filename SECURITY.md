@@ -1,6 +1,6 @@
 # Security policy
 
-OpenCode Sandbox runs agents that can execute code, reach the network and hold
+Atum runs agents that can execute code, reach the network and hold
 credentials. Treat a deployment as a security boundary and read
 [isolation, network and limits](docs/explanation/isolation-and-network.md)
 before exposing one.
@@ -12,15 +12,15 @@ be upgraded; there are no long-lived backport branches before 2.0.
 
 ## Reporting a vulnerability
 
-Use the hosting forge's private vulnerability reporting. On GitHub that is the
-repository's **Security** tab, *Report a vulnerability*:
+Use the hosting forge's private vulnerability reporting. For this repository
+(GitHub) that is the **Security** tab, *Report a vulnerability*:
 
 ```
-https://github.com/OWNER/REPO/security/advisories/new
+https://github.com/amrelhusseiny/atum/security/advisories/new
 ```
 
-Replace `OWNER/REPO` with the repository this copy was published from, and turn
-private vulnerability reporting on in its settings before announcing it.
+Make sure private vulnerability reporting is turned on in the repository
+settings before announcing it elsewhere.
 
 Do **not** open a public issue for a suspected vulnerability, and do not paste
 a live key, token, password or transcript into an issue, a pull request or a
@@ -60,7 +60,7 @@ the token endpoints are not a substitute for authentication.
 ## What is in scope
 
 - The console (`console/`), the broker (`broker/`), the instance entrypoints
-  (`opencode/`), the MCP servers, and the install/deploy scripts.
+  (`instance/`), the MCP servers, and the install/deploy scripts.
 - Authentication and authorization, tenant/instance isolation, secret
   handling, path traversal, command injection, SSRF, request smuggling,
   cross-site request forgery, and credential exposure in the repository.

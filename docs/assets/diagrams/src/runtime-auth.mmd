@@ -15,7 +15,7 @@ sequenceDiagram
   alt break-glass account
     C->>C: constant-time compare with the env password
   else stored user
-    C->>S: read opencode-users
+    C->>S: read atum-users
     C->>C: scrypt verify, refuse a disabled user
   end
   alt valid credentials
@@ -33,7 +33,7 @@ sequenceDiagram
   else HTTP Basic
     A->>A: break-glass compare, or scrypt user check
   else bearer token, /api/v1 and /mcp only
-    A->>S: read opencode-api-tokens
+    A->>S: read atum-api-tokens
     A->>A: sha256, timingSafeEqual, expiry,<br/>role and instance allowlist
   end
   A-->>C: actor {kind, name, role, instances}

@@ -18,8 +18,8 @@ const persisted = {
     template: {
       spec: {
         volumes: [
-          { name: "workspace", persistentVolumeClaim: { claimName: "opencode-demo-workspace" } },
-          { name: "data", persistentVolumeClaim: { claimName: "opencode-demo-data" } },
+          { name: "workspace", persistentVolumeClaim: { claimName: "atum-demo-workspace" } },
+          { name: "data", persistentVolumeClaim: { claimName: "atum-demo-data" } },
         ],
       },
     },

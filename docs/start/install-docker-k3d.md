@@ -30,7 +30,7 @@ The installer, in order:
    that on `PATH`;
 3. creates the cluster `opencode` with one server and no agents, publishing
    80/443 through its load balancer;
-4. points `kubectl` at the `k3d-opencode` context;
+4. points `kubectl` at the `k3d-atum` context;
 5. runs the same checks, manifests and verification as the Kubernetes path.
 
 The base domain defaults to `localhost`, and `<name>.localhost` resolves to
@@ -65,9 +65,9 @@ The installer verifies the console, but these are the commands to repeat by
 hand after a reboot or an upgrade:
 
 ```bash
-kubectl config current-context       # k3d-opencode
+kubectl config current-context       # k3d-atum
 k3d cluster list                     # opencode / 1 server
-kubectl -n opencode-sandbox get deploy,po,ingress
+kubectl -n atum get deploy,po,ingress
 curl -s http://console.localhost/healthz
 # {"ok":true,"draining":false}
 ```
@@ -88,7 +88,7 @@ them; use a real cluster, a tailnet, or a TCP tunnel for that.
 The cluster is disposable as a unit:
 
 ```bash
-k3d cluster delete opencode
+k3d cluster delete atum
 ```
 
 That removes the cluster, the console, every instance, the binary cache and both

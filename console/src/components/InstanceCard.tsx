@@ -107,7 +107,7 @@ export function InstanceCard({
   // name exists exactly as long as the instance does.
   const host = baseDomain || instance.host.replace(/^[^.]+\./, "");
   const sshCommand = instance.sshPort
-    ? `ssh -i opencode-${instance.name}.key -p ${instance.sshPort} root@${host}`
+    ? `ssh -i atum-${instance.name}.key -p ${instance.sshPort} root@${host}`
     : "";
 
   // The password is hidden until it is asked for.

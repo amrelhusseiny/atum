@@ -17,7 +17,7 @@ credentials are refused there. Mint a token on the **Tokens** tab (or
 ```bash
 # store or replace a document
 curl -sS -X PUT \
-  -H "authorization: Bearer $OC_TOKEN" \
+  -H "authorization: Bearer $ATUM_TOKEN" \
   -H 'content-type: application/json' \
   https://console.example.com/api/v1/rag/documents/deploy-notes \
   -d '{"text":"Deploy with make deploy; it rolls the pod and waits.",
@@ -26,7 +26,7 @@ curl -sS -X PUT \
 
 # search by meaning, and by the literal token when that is what you mean
 curl -sS -X POST \
-  -H "authorization: Bearer $OC_TOKEN" \
+  -H "authorization: Bearer $ATUM_TOKEN" \
   -H 'content-type: application/json' \
   https://console.example.com/api/v1/rag/search \
   -d '{"query":"how do I release a version?","mode":"hybrid","limit":3}'
@@ -43,7 +43,7 @@ memory, find an exact identifier and search by meaning.
 
 | | |
 |---|---|
-| Store | one SQLite file (`rag.db`) at `/var/lib/opencode-console/rag.db` on the `<console>-memory` PVC, not in an instance |
+| Store | one SQLite file (`rag.db`) at `/var/lib/atum-console/rag.db` on the `<console>-memory` PVC, not in an instance |
 | Shape | flat, with **tags** and a **scope** namespace — no collections |
 | Search | `hybrid` (default: exact id/title, literal and semantic fused), `semantic` (cosine), or `literal` (an exact substring, with offsets) |
 | Scores | **not probabilities and not comparable across modes**: every result carries `scoreKind`, and the response carries `margin`/`weak` instead of inventing a calibrated threshold |

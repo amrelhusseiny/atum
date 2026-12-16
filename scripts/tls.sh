@@ -9,7 +9,7 @@
 #   ./scripts/tls.sh
 #
 # It is idempotent: run it again to renew, or after changing BASE_DOMAIN. It
-# writes the CA to CONSOLE_CA_FILE (default ~/.opencode-sandbox-ca.crt), which
+# writes the CA to CONSOLE_CA_FILE (default ~/.atum-ca.crt), which
 # is what mcp.sh, eval.sh and curl use.
 #
 # Then: CONSOLE_TLS_SECRET=console-tls in config.env, and ./scripts/deploy.sh.
@@ -26,11 +26,11 @@ if [[ -f "${REPO_ROOT}/config.env" ]]; then
   source "${REPO_ROOT}/config.env"
 fi
 
-NAMESPACE="${NAMESPACE:-opencode-sandbox}"
-CONSOLE_NAME="${CONSOLE_NAME:-console}"
+NAMESPACE="${NAMESPACE:-atum}"
+CONSOLE_NAME="${CONSOLE_NAME:-atum-console}"
 BASE_DOMAIN="${BASE_DOMAIN:-}"
 CONSOLE_TLS_SECRET="${CONSOLE_TLS_SECRET:-console-tls}"
-CONSOLE_CA_FILE="${CONSOLE_CA_FILE:-${HOME}/.opencode-sandbox-ca.crt}"
+CONSOLE_CA_FILE="${CONSOLE_CA_FILE:-${HOME}/.atum-ca.crt}"
 CERT_MANAGER_NAMESPACE="${CERT_MANAGER_NAMESPACE:-cert-manager}"
 
 ok()   { printf '  \033[1;32mok\033[0m   %s\n' "$*"; }
@@ -46,7 +46,7 @@ kubectl get crd certificates.cert-manager.io >/dev/null 2>&1 \
 
 # The CA lives in cert-manager's cluster-resource namespace: a ClusterIssuer
 # reads its key from there, whatever namespace the leaf is in.
-CA_SECRET="opencode-sandbox-ca"
+CA_SECRET="atum-ca"
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -55,7 +55,7 @@ kubectl apply -f - >/dev/null <<EOF
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: opencode-selfsigned
+  name: atum-selfsigned
 spec:
   selfSigned: {}
 ---
@@ -66,7 +66,7 @@ metadata:
   namespace: ${CERT_MANAGER_NAMESPACE}
 spec:
   isCA: true
-  commonName: OpenCode Sandbox CA
+  commonName: Atum CA
   secretName: ${CA_SECRET}
   duration: 87600h
   renewBefore: 720h
@@ -77,13 +77,13 @@ spec:
     # and rotate deliberately by deleting the secret.
     rotationPolicy: Never
   issuerRef:
-    name: opencode-selfsigned
+    name: atum-selfsigned
     kind: ClusterIssuer
 ---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: opencode-ca
+  name: atum-ca
 spec:
   ca:
     secretName: ${CA_SECRET}
@@ -107,7 +107,7 @@ spec:
   dnsNames:
     - ${HOST}
   issuerRef:
-    name: opencode-ca
+    name: atum-ca
     kind: ClusterIssuer
 EOF
 kubectl -n "${NAMESPACE}" wait --for=condition=Ready \
@@ -128,13 +128,13 @@ cat <<EOF
 
   Trust the CA on a client (https is refused until you do):
 
-    Linux    sudo cp ${CONSOLE_CA_FILE} /usr/local/share/ca-certificates/opencode-sandbox-ca.crt
+    Linux    sudo cp ${CONSOLE_CA_FILE} /usr/local/share/ca-certificates/atum-ca.crt
              sudo update-ca-certificates
     macOS    sudo security add-trusted-cert -d -r trustRoot \\
                -k /Library/Keychains/System.keychain ${CONSOLE_CA_FILE}
     Node     export NODE_EXTRA_CA_CERTS=${CONSOLE_CA_FILE}
     curl     curl --cacert ${CONSOLE_CA_FILE} https://${HOST}/healthz
 
-  mcp.sh and eval.sh read CONSOLE_CA_FILE (or OC_CA) themselves.
+  mcp.sh and eval.sh read CONSOLE_CA_FILE (or ATUM_CA) themselves.
 
 EOF

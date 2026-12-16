@@ -10,7 +10,7 @@ One page per task. Each assumes you have a working deployment (see
 | Guide | What it covers |
 |---|---|
 | [Use the console](using-the-console.md) | the tabs, cards vs table, what each action does |
-| [Use the command line](use-the-cli.md) | `oc` and `./sandbox`, `~/.ocrc`, create and lifecycle from a terminal |
+| [Use the command line](use-the-cli.md) | `atum` and `./atum-sandbox`, `~/.atumrc`, create and lifecycle from a terminal |
 | [Connect to a sandbox](connect-to-a-sandbox.md) | open, reach from another machine, use from an editor |
 | [Open a shell](shell.md) | the terminal panel, paste, resize, the pop-out window |
 | [Publish a port](publish-a-port.md) | a hostname for an app the agent serves, and why `0.0.0.0` matters |

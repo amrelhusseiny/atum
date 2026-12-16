@@ -1,4 +1,4 @@
-# The OpenCode console: a purpose built dashboard for the instances.
+# The Atum Console: a purpose-built dashboard for the instances.
 # Its permissions are scoped to a single namespace - it can never touch
 # anything else in the cluster.
 apiVersion: v1
@@ -7,7 +7,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
     app.kubernetes.io/instance: {{CONSOLE_NAME}}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -16,7 +16,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 rules:
   # Instances are deployments + their service, ingress, secret and config.
   - apiGroups: ["apps"]
@@ -62,7 +62,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -78,7 +78,7 @@ metadata:
   name: {{CONSOLE_NAME}}-auth
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 type: Opaque
 stringData:
   username: "{{CONSOLE_USER}}"
@@ -102,7 +102,7 @@ metadata:
   name: {{CONSOLE_NAME}}-memory
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 spec:
   accessModes:
     - ReadWriteOnce
@@ -117,7 +117,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
     app.kubernetes.io/instance: {{CONSOLE_NAME}}
 spec:
   replicas: 1
@@ -136,24 +136,24 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app.kubernetes.io/name: opencode-console
+      app.kubernetes.io/name: atum-console
       app.kubernetes.io/instance: {{CONSOLE_NAME}}
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: opencode-console
+        app.kubernetes.io/name: atum-console
         app.kubernetes.io/instance: {{CONSOLE_NAME}}
       annotations:
         # A secretKeyRef is resolved when the pod starts, so the password
         # lives in the Secret, not in the pod template. This hash makes the
         # template change when the password does, which rolls the pod.
-        opencode.dev/password-hash: "{{CONSOLE_PASSWORD_HASH}}"
+        atum.dev/password-hash: "{{CONSOLE_PASSWORD_HASH}}"
         # Same for the app payload: a ConfigMap edit does not restart a pod,
         # so the payload hash rolls it when the code or the UI changes.
-        opencode.dev/payload-hash: "{{PAYLOAD_HASH}}"
+        atum.dev/payload-hash: "{{PAYLOAD_HASH}}"
         # The instance template is mounted here; a change to it must reach the
         # console before the next instance is made.
-        opencode.dev/template-hash: "{{TEMPLATE_HASH}}"
+        atum.dev/template-hash: "{{TEMPLATE_HASH}}"
     spec:
       serviceAccountName: {{CONSOLE_NAME}}
       # A terminal can take a moment to close; give the pod room to drain
@@ -177,11 +177,11 @@ spec:
               value: "8080"
             # Where the memory store lives, and which provider embeds it.
             - name: RAG_DB
-              value: /var/lib/opencode-console/rag.db
+              value: /var/lib/atum-console/rag.db
             # The session archive: deliberately its own file, not the memory
             # store's - different project, different failure modes.
             - name: SESSIONS_DB
-              value: /var/lib/opencode-console/sessions.db
+              value: /var/lib/atum-console/sessions.db
             - name: RAG_PROVIDER
               value: "{{RAG_PROVIDER}}"
             - name: RAG_MODEL
@@ -203,11 +203,11 @@ spec:
             - name: NPM_REGISTRY
               value: "{{NPM_REGISTRY}}"
             - name: CACHE_PVC
-              value: "opencode-bin-cache"
+              value: "atum-bin-cache"
             - name: STORAGE_CLASS
               value: "{{STORAGE_CLASS}}"
-            - name: OPENCODE_EXPOSE
-              value: "{{OPENCODE_EXPOSE}}"
+            - name: ATUM_EXPOSE
+              value: "{{ATUM_EXPOSE}}"
             - name: NODE_PORT_MIN
               value: "{{NODE_PORT_MIN}}"
             - name: NODE_PORT_MAX
@@ -216,15 +216,15 @@ spec:
               value: "{{SSH_USER}}"
             # Who serves the host of a published port: the tailscale operator
             # once it is installed, or the cluster's own ingress class.
-            - name: OC_EXPOSE_CLASS
+            - name: ATUM_EXPOSE_CLASS
               value: "{{EXPOSE_CLASS}}"
-            - name: OC_EXPOSE_DOMAIN
+            - name: ATUM_EXPOSE_DOMAIN
               value: "{{BASE_DOMAIN}}"
-            - name: OC_CONSOLE_HOST
+            - name: ATUM_CONSOLE_HOST
               value: "{{CONSOLE_NAME}}.{{BASE_DOMAIN}}"
             # What the ingress serves, so the api reference says https when
             # there is a certificate. deploy.sh derives it from the secret.
-            - name: OC_CONSOLE_SCHEME
+            - name: ATUM_CONSOLE_SCHEME
               value: "{{CONSOLE_SCHEME}}"
             - name: CONSOLE_USER
               value: "{{CONSOLE_USER}}"
@@ -246,14 +246,14 @@ spec:
               mountPath: /app/public
               readOnly: true
             - name: template
-              mountPath: /etc/opencode-template
+              mountPath: /etc/atum-template
               readOnly: true
             - name: tmp
               mountPath: /tmp
             # The memory store. On its own volume, not the read-only payload:
             # SQLite needs to write, and the index must survive a rollout.
             - name: memory
-              mountPath: /var/lib/opencode-console
+              mountPath: /var/lib/atum-console
           readinessProbe:
             httpGet:
               path: /healthz
@@ -304,7 +304,7 @@ spec:
             defaultMode: 0444
         - name: template
           configMap:
-            name: opencode-template
+            name: atum-template
             defaultMode: 0444
         - name: tmp
           emptyDir: {}
@@ -320,7 +320,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 spec:
   type: ClusterIP
   # During a rollout the surging pod is briefly a second endpoint, and an open
@@ -335,7 +335,7 @@ spec:
       port: 80
       targetPort: http
   selector:
-    app.kubernetes.io/name: opencode-console
+    app.kubernetes.io/name: atum-console
     app.kubernetes.io/instance: {{CONSOLE_NAME}}
 ---
 apiVersion: networking.k8s.io/v1
@@ -344,7 +344,7 @@ metadata:
   name: {{CONSOLE_NAME}}
   namespace: {{NAMESPACE}}
   labels:
-    app.kubernetes.io/part-of: opencode-console
+    app.kubernetes.io/part-of: atum-console
 spec:
   ingressClassName: {{INGRESS_CLASS}}
   rules:

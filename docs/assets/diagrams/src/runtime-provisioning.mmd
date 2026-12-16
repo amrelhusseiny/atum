@@ -20,14 +20,14 @@ sequenceDiagram
   OP->>C: POST /api/instances {name, model, options}
   Note over C: session, Basic or bearer<br/>capability instances:write
   C->>C: validate the DNS name, authorize
-  C->>K: GET deployment opencode-NAME
+  C->>K: GET deployment atum-NAME
   K-->>C: 404, or 409 when it already exists
   C->>K: list instances, resolve the latest release
-  C->>K: POST Job opencode-cache-VERSION<br/>only when the version is absent
+  C->>K: POST Job atum-cache-VERSION<br/>only when the version is absent
   K-->>S: run the seeder
   S->>S: download and extract into the cache PVC
   C->>K: wait for the Job to complete
-  C->>K: PUT Secret opencode-ssh-ca when absent
+  C->>K: PUT Secret atum-ssh-ca when absent
   C->>C: generate the instance SSH key pair
   C->>C: mint the sandbox memory token<br/>role sandbox, one instance
   alt persistent instance

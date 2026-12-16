@@ -32,7 +32,7 @@ import {
 export const MCP_PROTOCOL = "2026-07-28";
 export const MCP_PATH = "/mcp";
 
-const SERVER_NAME = "opencode-sandbox-console";
+const SERVER_NAME = "atum-console";
 const MAX_BODY = 1024 * 1024;
 // tools/list does not change while the process runs, and it does vary by the
 // token's scopes, so it is cacheable within one authorization context only.
@@ -264,7 +264,7 @@ export function createMcp(ctx) {
           null,
           INVALID_REQUEST,
           "a bearer token is required",
-          { "www-authenticate": 'Bearer realm="opencode-sandbox"' },
+          { "www-authenticate": 'Bearer realm="atum"' },
         );
       }
 
@@ -359,7 +359,7 @@ export function createMcp(ctx) {
             capabilities: { tools: {} },
             _meta: resultMeta,
             instructions:
-              "An OpenCode sandbox console. List the instances, create one, run a prompt in it, read the transcript, its log and its token usage. Write tools need a token with the write scope.",
+              "An Atum Console. List the instances, create one, run a prompt in it, read the transcript, its log and its token usage. Write tools need a token with the write scope.",
             ttlMs: LIST_TTL_MS,
             // Discover is the same for every caller; the list is not.
             cacheScope: "public",

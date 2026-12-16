@@ -52,11 +52,11 @@ render_base() {
       *'{{BROKER_JS}}'*)
         embed "${REPO_ROOT}/broker/broker.js" ;;
       *'{{EXPOSE_MJS}}'*)
-        embed "${REPO_ROOT}/opencode/expose.mjs" ;;
+        embed "${REPO_ROOT}/instance/expose.mjs" ;;
       *'{{MEMORY_MCP_MJS}}'*)
-        embed "${REPO_ROOT}/opencode/console-memory-mcp.mjs" ;;
+        embed "${REPO_ROOT}/instance/console-memory-mcp.mjs" ;;
       *'{{INSTANCE_TEMPLATE}}'*)
-        embed "${REPO_ROOT}/opencode/manifests.yaml" ;;
+        embed "${REPO_ROOT}/instance/manifests.yaml" ;;
       *)
         printf '%s\n' "${line}" \
           | sed -e "s|{{NAMESPACE}}|${NAMESPACE}|g" \
@@ -78,37 +78,37 @@ ok "shared resources applied"
 # code; a running pod keeps the broker it started with. Rolling every instance
 # is opt-in, because the cluster is shared with the operator's work.
 BROKER_HASH="$(sha256sum "${REPO_ROOT}/broker/broker.js" | cut -c1-32)"
-OLD_BROKER_HASH="$(kubectl -n "${NAMESPACE}" get configmap opencode-broker-v2 \
+OLD_BROKER_HASH="$(kubectl -n "${NAMESPACE}" get configmap atum-broker-v2 \
   -o jsonpath='{.metadata.annotations.opencode\.dev/code-hash}' 2>/dev/null || true)"
 if [[ "${ROLL_INSTANCES}" == "1" && -n "${OLD_BROKER_HASH}" && "${OLD_BROKER_HASH}" != "${BROKER_HASH}" ]]; then
   log "the broker code changed - rolling the instance pods (--roll-instances)"
-  kubectl -n "${NAMESPACE}" delete pod -l app.kubernetes.io/name=opencode \
+  kubectl -n "${NAMESPACE}" delete pod -l app.kubernetes.io/name=atum-sandbox \
     --ignore-not-found=true >/dev/null 2>&1 || true
 elif [[ -n "${OLD_BROKER_HASH}" && "${OLD_BROKER_HASH}" != "${BROKER_HASH}" ]]; then
   log "the broker code changed - existing pods keep their broker; new instances use the new code"
 fi
-kubectl -n "${NAMESPACE}" annotate configmap opencode-broker-v2 \
-  "opencode.dev/code-hash=${BROKER_HASH}" --overwrite >/dev/null 2>&1 || true
+kubectl -n "${NAMESPACE}" annotate configmap atum-broker-v2 \
+  "atum.dev/code-hash=${BROKER_HASH}" --overwrite >/dev/null 2>&1 || true
 
 # These three are owned by the console once they exist. They are only ever
 # created here, never updated, so re-running deploy never clobbers the
 # user's secrets, policy or name list.
-if ! kubectl -n "${NAMESPACE}" get secret opencode-secrets >/dev/null 2>&1; then
-  kubectl -n "${NAMESPACE}" create secret generic opencode-secrets >/dev/null
+if ! kubectl -n "${NAMESPACE}" get secret atum-secrets >/dev/null 2>&1; then
+  kubectl -n "${NAMESPACE}" create secret generic atum-secrets >/dev/null
   ok "created the secret store (empty)"
 fi
-if ! kubectl -n "${NAMESPACE}" get configmap opencode-secrets-policy >/dev/null 2>&1; then
-  kubectl -n "${NAMESPACE}" create configmap opencode-secrets-policy \
+if ! kubectl -n "${NAMESPACE}" get configmap atum-secrets-policy >/dev/null 2>&1; then
+  kubectl -n "${NAMESPACE}" create configmap atum-secrets-policy \
     --from-literal='policy.json={"secrets":{},"providers":{}}' >/dev/null
   ok "created the secret policy (empty)"
 fi
-if ! kubectl -n "${NAMESPACE}" get configmap opencode-secrets-available >/dev/null 2>&1; then
-  kubectl -n "${NAMESPACE}" create configmap opencode-secrets-available \
+if ! kubectl -n "${NAMESPACE}" get configmap atum-secrets-available >/dev/null 2>&1; then
+  kubectl -n "${NAMESPACE}" create configmap atum-secrets-available \
     --from-literal=available-secrets.txt="" >/dev/null
   ok "created the available secrets list (empty)"
 fi
-for obj in secret/opencode-secrets configmap/opencode-secrets-policy configmap/opencode-secrets-available; do
-  kubectl -n "${NAMESPACE}" label "${obj}" app.kubernetes.io/part-of=opencode >/dev/null 2>&1 || true
+for obj in secret/atum-secrets configmap/atum-secrets-policy configmap/atum-secrets-available; do
+  kubectl -n "${NAMESPACE}" label "${obj}" app.kubernetes.io/part-of=atum >/dev/null 2>&1 || true
 done
 
 # --- console ----------------------------------------------------------------
@@ -161,7 +161,7 @@ PAYLOAD_HASH="$(cat \
   "${REPO_ROOT}"/console/public/* \
   "${REPO_ROOT}"/console/lib/*.js 2>/dev/null | sha256sum | cut -c1-32)"
 PAYLOAD_HASH="${PAYLOAD_HASH:-none}"
-TEMPLATE_HASH="$(sha256sum "${REPO_ROOT}/opencode/manifests.yaml" | cut -c1-32)"
+TEMPLATE_HASH="$(sha256sum "${REPO_ROOT}/instance/manifests.yaml" | cut -c1-32)"
 
 INGRESS_CLASS_VALUE="${INGRESS_CLASS}"
 if [[ -z "${INGRESS_CLASS_VALUE}" ]]; then
@@ -182,7 +182,7 @@ fi
 log "applying the console"
 sed -e "s|{{NAMESPACE}}|${NAMESPACE}|g" \
     -e "s|{{CONSOLE_NAME}}|${CONSOLE_NAME}|g" \
-    -e "s|{{CONSOLE_USER}}|${CONSOLE_USER:-opencode}|g" \
+    -e "s|{{CONSOLE_USER}}|${CONSOLE_USER:-atum}|g" \
     -e "s|{{CONSOLE_PASSWORD}}|${CONSOLE_PASSWORD}|g" \
     -e "s|{{CONSOLE_PASSWORD_HASH}}|${CONSOLE_PASSWORD_HASH}|g" \
     -e "s|{{PAYLOAD_HASH}}|${PAYLOAD_HASH}|g" \
@@ -199,7 +199,7 @@ sed -e "s|{{NAMESPACE}}|${NAMESPACE}|g" \
     -e "s|{{NODE_PORT_MIN}}|${NODE_PORT_MIN}|g" \
     -e "s|{{NODE_PORT_MAX}}|${NODE_PORT_MAX}|g" \
     -e "s|{{SSH_USER}}|${SSH_USER}|g" \
-    -e "s|{{OPENCODE_EXPOSE}}|${OPENCODE_EXPOSE}|g" \
+    -e "s|{{ATUM_EXPOSE}}|${ATUM_EXPOSE}|g" \
     -e "s|{{STORAGE_CLASS}}|${STORAGE_CLASS}|g" \
     -e "s|{{RAG_PROVIDER}}|${RAG_PROVIDER:-arliai}|g" \
     -e "s|{{RAG_MODEL}}|${RAG_MODEL:-Qwen3-VL-Embedding-8B}|g" \
@@ -238,6 +238,6 @@ fi
 cat <<EOF
 
   Console:  ${CONSOLE_SCHEME:-http}://${CONSOLE_NAME}.${BASE_DOMAIN}
-  Login:    ${CONSOLE_USER:-opencode} / ${CONSOLE_PASSWORD}
+  Login:    ${CONSOLE_USER:-atum} / ${CONSOLE_PASSWORD}
 
 EOF

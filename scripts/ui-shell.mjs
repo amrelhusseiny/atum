@@ -17,7 +17,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const [target, instance, user = "opencode", password = process.env.CONSOLE_PASSWORD || ""] =
+const [target, instance, user = "atum", password = process.env.CONSOLE_PASSWORD || ""] =
   process.argv.slice(2);
 if (!target || !instance) {
   console.error("usage: node scripts/ui-shell.mjs <console-url> <instance> [user] [password]");
@@ -105,7 +105,7 @@ try {
   }
 
   await page.getByRole("button", { name: "A+" }).click();
-  const font = await page.evaluate(() => localStorage.getItem("oc.shell.font"));
+  const font = await page.evaluate(() => localStorage.getItem("atum.shell.font"));
   if (font === "13") ok("the zoom setting is kept");
   else bad("the zoom did not persist", String(font));
 
@@ -171,7 +171,7 @@ try {
 } catch (err) {
   bad("the check could not finish", err.message);
   await page
-    .screenshot({ path: join(tmpdir(), "opencode-shell-failure.png") })
+    .screenshot({ path: join(tmpdir(), "atum-shell-failure.png") })
     .catch(() => {});
 } finally {
   await browser.close();

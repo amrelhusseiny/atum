@@ -19,13 +19,13 @@ load_config() {
   # shellcheck disable=SC1090
   source "${CONFIG_FILE}"
   set +a
-  : "${NAMESPACE:=opencode-sandbox}"
+  : "${NAMESPACE:=atum}"
   : "${NODE_IMAGE:=node:26.13.0-alpine}"
   : "${NODE_PORT_MIN:=31000}"
   : "${NODE_PORT_MAX:=31099}"
-  : "${CONSOLE_NAME:=opencode-console}"
+  : "${CONSOLE_NAME:=atum-console}"
   : "${NPM_REGISTRY:=https://registry.npmjs.org}"
-  : "${OPENCODE_EXPOSE:=false}"
+  : "${ATUM_EXPOSE:=false}"
   : "${STORAGE_CLASS:=}"
   : "${INGRESS_CLASS:=}"
   : "${BASE_DOMAIN:=}"
@@ -75,11 +75,11 @@ render_template() {
     -e "s|{{CONFIG_HASH}}|${CONFIG_HASH:-}|g" \
     -e "s|{{PASSWORD_HASH}}|${PASSWORD_HASH:-}|g" \
     -e "s|{{PROVIDERS_BLOCK}}|${PROVIDERS_BLOCK:-}|g" \
-    -e "s|{{OPENCODE_EXPOSE}}|${OPENCODE_EXPOSE}|g" \
+    -e "s|{{ATUM_EXPOSE}}|${ATUM_EXPOSE}|g" \
     -e "s|{{SSH_NODE_PORT}}|${SSH_NODE_PORT:-}|g" \
     -e "s|{{BASE_DOMAIN}}|${BASE_DOMAIN}|g" \
     -e "s|{{CONSOLE_NAME}}|${CONSOLE_NAME}|g" \
-    -e "s|{{CACHE_PVC}}|${CACHE_PVC:-opencode-bin-cache}|g" \
+    -e "s|{{CACHE_PVC}}|${CACHE_PVC:-atum-bin-cache}|g" \
     -e "s|{{NODE_PORT}}|${NODE_PORT:-}|g" \
     "${template}" > "${out}"
 }

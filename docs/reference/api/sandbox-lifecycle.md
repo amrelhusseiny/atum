@@ -1172,7 +1172,7 @@ The same, for a delete
 | Name | In | Required | Type | Notes |
 |---|---|---|---|---|
 | `name` | path | yes | string | the instance name |
-| `path` | path | yes | string | the path after /opencode/ |
+| `path` | path | yes | string | the path after /instance/ |
 
 **Responses**
 
@@ -1207,7 +1207,7 @@ Forwarded with the console's credentials, so a caller needs no SSH and no networ
 | Name | In | Required | Type | Notes |
 |---|---|---|---|---|
 | `name` | path | yes | string | the instance name |
-| `path` | path | yes | string | the path after /opencode/ |
+| `path` | path | yes | string | the path after /instance/ |
 
 **Responses**
 
@@ -1240,7 +1240,7 @@ The same, for a partial update
 | Name | In | Required | Type | Notes |
 |---|---|---|---|---|
 | `name` | path | yes | string | the instance name |
-| `path` | path | yes | string | the path after /opencode/ |
+| `path` | path | yes | string | the path after /instance/ |
 
 **Request body**
 
@@ -1277,7 +1277,7 @@ The same, for a write
 | Name | In | Required | Type | Notes |
 |---|---|---|---|---|
 | `name` | path | yes | string | the instance name |
-| `path` | path | yes | string | the path after /opencode/ |
+| `path` | path | yes | string | the path after /instance/ |
 
 **Request body**
 
@@ -1314,7 +1314,7 @@ The same, for a replace
 | Name | In | Required | Type | Notes |
 |---|---|---|---|---|
 | `name` | path | yes | string | the instance name |
-| `path` | path | yes | string | the path after /opencode/ |
+| `path` | path | yes | string | the path after /instance/ |
 
 **Request body**
 

@@ -7,8 +7,8 @@
 #
 # It is optional. Build and push it, then set INSTANCE_IMAGE in config.env:
 #
-#   ./scripts/build-image.sh ghcr.io/<you>/opencode-instance:1
-#   INSTANCE_IMAGE=ghcr.io/<you>/opencode-instance:1
+#   ./scripts/build-image.sh ghcr.io/<you>/atum-instance:1
+#   INSTANCE_IMAGE=ghcr.io/<you>/atum-instance:1
 #
 # Leave INSTANCE_IMAGE empty to keep using NODE_IMAGE.
 ARG NODE_IMAGE=node:26.13.0-alpine
@@ -18,7 +18,7 @@ FROM ${NODE_IMAGE}
 # Shell/ssh convenience, git because agents expect it.
 RUN apk add --no-cache openssh tmux socat git \
  && ssh-keygen -A \
- && mkdir -p /etc/opencode-sshd
+ && mkdir -p /etc/atum-sshd
 
 # The entrypoint writes its own sshd_config; nothing else is baked in.
 WORKDIR /workspace

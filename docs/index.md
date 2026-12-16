@@ -1,9 +1,9 @@
-# OpenCode Sandbox documentation
+# Atum documentation
 
 **Status:** describes the `main` branch. The released line is v2.0.0, recorded
 in [`CHANGELOG.md`](../CHANGELOG.md).
 
-Disposable OpenCode agent servers, with a console that runs them. This
+Disposable agent sandboxes, with a console that runs them. This
 documentation is organised by what you are trying to do, not by how the code is
 laid out.
 

@@ -18,7 +18,7 @@ Both are on the console's own surface. Neither is part of the public
 The stream has three event kinds:
 
 ```text
-data: "opencode-demo:/workspace# \u001b[6n"
+data: "atum-demo:/workspace# \u001b[6n"
 
 event: control
 data: {"cursor":0}
@@ -103,7 +103,7 @@ The transport enforces the revision rather than hoping for it:
   which is the probe a client uses before falling back.
 - A token that is real but too narrow is `-32003`, not a generic refusal.
 
-The stdio server (`mcp/console-mcp.mjs`) speaks the same tools and the same
+The stdio server (`mcp/atum-mcp.mjs`) speaks the same tools and the same
 authorization table, so a tool cannot mean one thing on one transport and
 another on the other. Its tool list is generated in
 [MCP tools](../mcp-tools.md).

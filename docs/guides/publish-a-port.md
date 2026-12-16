@@ -21,8 +21,8 @@ want.
 
 ```bash
 # from the host
-oc expose demo 4321 --name blog
-oc ports demo                  # every app with its url
+atum expose demo 4321 --name blog
+atum ports demo                  # every app with its url
 
 # from inside the container, with the token it was created with
 curl -s -X POST -H "authorization: Bearer $PUBLISH_TOKEN" \
