@@ -44,7 +44,7 @@ No cluster? Docker and `kubectl` are enough:
 That installs [k3d](https://k3d.io) and puts a private single-node cluster
 inside Docker, then installs the same stack into it. Everything works the same
 — instances, hosts, ssh, files, shell — because it is the same product; the
-whole thing is disposable with `k3d cluster delete opencode`.
+whole thing is disposable with `k3d cluster delete atum`.
 
 > Running instances as plain Docker containers, without Kubernetes inside,
 > would be a second implementation of the product: its own storage,
@@ -110,7 +110,7 @@ without a session or Basic credentials it answers `401`, by design.
 
 ## If the install stops
 
-`--check` exits `1` when a finding would stop an install, and `0` when it
+`--check` exits non-zero when a finding would stop an install, and `0` when it
 would not. On this path, `--dry-run` prints the plan and exits without changing
 anything. The checks that stop an install are: no reachable cluster, no
 Ingress class, no permission to create the namespace when it is missing, and no

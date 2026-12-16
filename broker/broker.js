@@ -120,15 +120,23 @@ const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 4 * 1024 * 1024);
 async function readBody(req) {
   const chunks = [];
   let total = 0;
+  let oversized = false;
   for await (const chunk of req) {
     total += chunk.length;
     if (total > MAX_BODY_BYTES) {
-      throw Object.assign(
-        new Error(`the request body is larger than ${MAX_BODY_BYTES} bytes`),
-        { status: 413 },
-      );
+      // Over the cap: stop buffering but keep draining the upload. Answering
+      // mid-upload and closing the socket leaves some clients (Node 22's
+      // fetch) with a promise that never settles; draining discards the
+      // rest without holding it in memory, then the 413 is delivered.
+      oversized = true;
     }
-    chunks.push(chunk);
+    if (!oversized) chunks.push(chunk);
+  }
+  if (oversized) {
+    throw Object.assign(
+      new Error(`the request body is larger than ${MAX_BODY_BYTES} bytes`),
+      { status: 413 },
+    );
   }
   const raw = Buffer.concat(chunks);
   if (!raw.length) return {};
@@ -160,7 +168,7 @@ export function createBroker(options = {}) {
       options.tokenFile ??
       process.env.TOKEN_FILE ??
       "/var/run/secrets/kubernetes.io/serviceaccount/token",
-    namespace: options.namespace ?? process.env.NAMESPACE ?? "opencode",
+    namespace: options.namespace ?? process.env.NAMESPACE ?? "atum",
     secretName: options.secretName ?? process.env.SECRET_NAME ?? "atum-secrets",
     policyName:
       options.policyName ?? process.env.POLICY_NAME ?? "atum-secrets-policy",

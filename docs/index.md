@@ -7,6 +7,12 @@ Disposable agent sandboxes, with a console that runs them. This
 documentation is organised by what you are trying to do, not by how the code is
 laid out.
 
+**Project maturity:** experimental. Atum is under active development;
+automated tests and CI pass, but this rebranded version has not completed
+fresh-install or end-to-end runtime qualification. The `atum.dev`
+annotation domain is provisional pending domain confirmation. See
+[feature status](reference/feature-status.md) for what each claim rests on.
+
 | | |
 |---|---|
 | **[Start](start/index.md)** | choose an install path — a cluster or Docker — then create and use your first sandbox. |

@@ -1,30 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t">
 <title id="t">Atum — monochrome mark</title>
-<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M107 94 C103 60 111 34 126 28 C141 22 153 32 154 52 C155 68 150 84 146 94 Z" fill="#000"/><path d="M91 125 Q104 114 118 125 Q105 135 91 125 Z" fill="#000"/><ellipse cx="151" cy="134" rx="6" ry="10" fill="#000"/></mask></defs>
-<g mask="url(#cut)"><defs>
-<clipPath id="shoulders"><path d="M36 256 L62 202 C90 190 166 190 194 202 L220 256 Z"/></clipPath>
-</defs>
+<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path  d="M112 98 C110 58 120 30 140 28 C160 26 170 52 168 98 Z" fill="#000"/><path  stroke-width="9" d="M92 118 L148 118 Q166 118 166 136 L166 150" fill="none" stroke="#000"/><path  stroke-width="7" d="M102 134 Q124 124 148 133" fill="none" stroke="#000"/><path  d="M102 154 L116 141 L117 157 Z" fill="#000"/><path  d="M124 147 Q140 138 156 147 Q141 157 124 147 Z" fill="#000"/><path  stroke-width="6" d="M156 147 L174 147" fill="none" stroke="#000"/><path  stroke-width="8" d="M172 140 C186 142 191 156 185 170 C181 179 174 185 167 189" fill="none" stroke="#000"/><path  stroke-width="7" d="M94 198 Q128 208 156 182" fill="none" stroke="#000"/><rect  x="88" y="206" width="20" height="6" fill="#000"/><rect  x="88" y="218" width="20" height="6" fill="#000"/><path  stroke-width="7" d="M116 196 L116 228" fill="none" stroke="#000"/><path  stroke-width="13" d="M58 224 A86 86 0 0 0 202 224" fill="none" stroke="#000"/><path  stroke-width="11" d="M76 230 A64 64 0 0 0 184 230" fill="none" stroke="#000"/></mask></defs>
+<g mask="url(#cut)"><style>.i{fill:#10182B}.p{fill:#10182B}.ps{fill:none;stroke:#10182B;stroke-linecap:round;stroke-linejoin:round}.is{fill:none;stroke:#10182B;stroke-linecap:round}</style>
 
-<path fill="#10182B" d="M94 100 C86 58 100 28 124 20 C146 12 168 24 174 48 C179 68 174 88 168 100 Z"/>
+<path class="i" d="M98 104 C94 66 104 30 128 18 C150 7 174 16 182 44 C190 72 186 100 180 118 C190 150 192 185 188 214 L214 256 L46 256 L66 214 L84 214 L84 196 L96 188 Q88 182 90 174 L80 166 Q66 160 66 148 L82 128 Q88 112 98 104 Z"/>
 
-<path fill="#10182B" d="M107 94 C103 60 111 34 126 28 C141 22 153 32 154 52 C155 68 150 84 146 94 Z"/>
-<circle cx="94" cy="90" r="9" fill="#10182B"/>
-<circle cx="94" cy="90" r="3.5" fill="#10182B"/>
-<path fill="#10182B" d="M92 82 L174 82 L169 102 L97 102 Z"/>
+<path class="p" d="M112 98 C110 58 120 30 140 28 C160 26 170 52 168 98 Z"/>
 
-<path fill="#10182B" d="M104 82 C96 92 90 104 87 116 L84 128 L68 146 Q66 151 71 154 L82 157 Q88 162 86 169 Q88 179 95 187 Q105 197 123 198 L146 194 L150 218 L178 218 C188 182 190 140 184 106 C180 90 169 80 154 76 C136 71 114 72 104 82 Z"/>
-<ellipse cx="151" cy="134" rx="6" ry="10" fill="#10182B"/>
-<path fill="#10182B" d="M91 125 Q104 114 118 125 Q105 135 91 125 Z"/>
-<circle cx="105" cy="125" r="3.2" fill="#10182B"/>
-<path d="M93 115 Q105 108 119 115" fill="none" stroke="#10182B" stroke-width="4" stroke-linecap="round"/>
+<path class="is" stroke-width="9" d="M104 114 C84 118 68 106 72 90 C75 79 88 78 92 88 C94 95 89 101 83 99"/>
 
-<path fill="#10182B" d="M36 256 L62 202 C90 190 166 190 194 202 L220 256 Z"/>
-<g clip-path="url(#shoulders)" fill="none">
-<path d="M72 206 A58 58 0 0 0 184 206" stroke="#10182B" stroke-width="10"/>
-<path d="M84 210 A47 47 0 0 0 172 210" stroke="#10182B" stroke-width="9"/>
-<path d="M95 214 A36 36 0 0 0 161 214" stroke="#10182B" stroke-width="9"/>
-</g>
+<path class="ps" stroke-width="9" d="M92 118 L148 118 Q166 118 166 136 L166 150"/>
 
-<path fill="#10182B" d="M80 182 L104 182 L100 222 Q92 228 84 222 Z"/>
-<path stroke="#10182B" stroke-width="3" d="M83 196 L101 196 M85 207 L99 207"/></g>
+<path class="ps" stroke-width="7" d="M102 134 Q124 124 148 133"/>
+
+<path class="p" d="M102 154 L116 141 L117 157 Z"/>
+<path class="p" d="M124 147 Q140 138 156 147 Q141 157 124 147 Z"/>
+<path class="ps" stroke-width="6" d="M156 147 L174 147"/>
+
+<path class="ps" stroke-width="8" d="M172 140 C186 142 191 156 185 170 C181 179 174 185 167 189"/>
+
+<path class="ps" stroke-width="7" d="M94 198 Q128 208 156 182"/>
+
+<rect class="p" x="88" y="206" width="20" height="6"/>
+<rect class="p" x="88" y="218" width="20" height="6"/>
+<path class="ps" stroke-width="7" d="M116 196 L116 228"/>
+
+<path class="ps" stroke-width="13" d="M58 224 A86 86 0 0 0 202 224"/>
+<path class="ps" stroke-width="11" d="M76 230 A64 64 0 0 0 184 230"/></g>
 </svg>

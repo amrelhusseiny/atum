@@ -16,6 +16,16 @@
   <img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-000000">
 </p>
 
+> **Project maturity — experimental.** Atum is under active development
+> and published as an experimental open-source project, not a stable
+> production release. Automated tests and CI validation pass, but this
+> rebranded version has **not** completed fresh-install or end-to-end
+> runtime qualification on a live cluster. Run it in an environment you
+> control, and see [feature status](docs/reference/feature-status.md) for
+> exactly what is released, unreleased, and unverified. Note: the
+> `atum.dev` Kubernetes annotation domain is a provisional technical
+> identifier pending domain confirmation.
+
 ---
 
 Atum is an independent product. OpenCode is its currently integrated agent
