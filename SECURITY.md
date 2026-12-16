@@ -7,8 +7,11 @@ before exposing one.
 
 ## Supported versions
 
-Security fixes land on the latest `2.x` release. Older minors are expected to
-be upgraded; there are no long-lived backport branches before 2.0.
+There is no Atum-tagged release yet, so there is no supported-version
+promise to make: security fixes land on the current development branch.
+The first Atum-tagged release will define supported versions. Until then,
+run from a commit you have reviewed, and expect to upgrade by moving to a
+newer commit.
 
 ## Reporting a vulnerability
 
