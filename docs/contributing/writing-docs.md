@@ -142,6 +142,6 @@ It does seven things, all without a network:
 6. Diagrams: every Mermaid source in `docs/assets/diagrams/src/` has a
    rendered SVG whose hash matches `docs/assets/diagrams/manifest.json`, with
    accessible title and description metadata present.
-7. Brand assets: every derivative in `docs/assets/brand/` and
-   `console/public/` matches its canonical SVG source and the hashes in
-   `docs/assets/brand/manifest.json`.
+7. Brand assets: the cleaned raster matches the reference, and every
+   derivative in `docs/assets/brand/` and `console/public/` matches the hashes
+   and dimensions in `docs/assets/brand/manifest.json`.

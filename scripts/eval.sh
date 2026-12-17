@@ -133,7 +133,7 @@ say "The console"
 
 # The PWA shell, manifest and icons must be public. Chrome and iOS fetch them
 # before the browser has a session.
-for public_path in / /app.js /style.css /TerminalPanel.js /manifest.webmanifest /sw.js /icon-192.png /icon-512.png /icon-maskable-512.png /apple-touch-icon.png; do
+for public_path in / /app.js /style.css /TerminalPanel.js /manifest.webmanifest /sw.js /mark-light.png /mark-dark.png /favicon-16.png /favicon-32.png /icon-192.png /icon-512.png /icon-maskable-512.png /apple-touch-icon.png; do
   code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' "${URL}${public_path}")"
   [[ "${code}" == "200" ]] \
     && ok "public asset ${public_path} answers 200" \

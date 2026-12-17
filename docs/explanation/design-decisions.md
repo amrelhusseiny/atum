@@ -38,8 +38,9 @@ primary action.
 | link | `#0047ab` |
 
 The type is the same stack: a grotesque sans for text, a mono for labels,
-values and code. The mark — a black box with a white prompt and a green
-underscore — doubles as the favicon, so the tab carries the identity too.
+values and code. The mark — the Atum profile wearing the Double Crown in
+lapis and paper — doubles as the favicon and app icon, with light and dark
+variants for the theme.
 
 **Dark mode** is a toggle in the masthead. It follows the system preference
 until you pick one, and the address bar on mobile follows along.

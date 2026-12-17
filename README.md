@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/brand/mark.svg" width="56" height="56" alt="Atum">
+  <img src="docs/assets/brand/mark-512.png" width="56" height="56" alt="Atum">
 </p>
 
 <h1 align="center">Atum</h1>
