@@ -61,19 +61,38 @@ test("iOS gets an opaque touch icon and standalone metadata", () => {
   assert.match(index, /manifest\.webmanifest/);
 });
 
-test("the service worker caches the public shell and icons", () => {
+test("the service worker caches the public shell, theme marks and icons", () => {
   for (const path of [
     '"/"',
     '"/app.js"',
     '"/style.css"',
     '"/manifest.webmanifest"',
+    '"/mark-light.png"',
+    '"/mark-dark.png"',
+    '"/favicon-16.png"',
+    '"/favicon-32.png"',
+    '"/favicon-16-dark.png"',
+    '"/favicon-32-dark.png"',
     '"/icon-192.png"',
     '"/icon-512.png"',
     '"/icon-maskable-512.png"',
     '"/apple-touch-icon.png"',
   ]) {
     assert.ok(sw.includes(path), `service worker is missing ${path}`);
+    if (path.endsWith('.png"')) {
+      assert.ok(existsSync(join(publicDir, path.slice(1, -1))), `public asset is missing ${path}`);
+    }
   }
+});
+
+test("the console and boot screen carry light and dark raster marks", () => {
+  assert.match(index, /rel="icon" href="\/favicon-32\.png"/);
+  assert.match(index, /rel="icon" href="\/favicon-32-dark\.png"[^>]*media="\(prefers-color-scheme: dark\)"/);
+  assert.match(index, /class="brand-mark-light" src="\/mark-light\.png"/);
+  assert.match(index, /class="brand-mark-dark" src="\/mark-dark\.png"/);
+  assert.match(css, /\.dark \.brand-mark \.brand-mark-light/);
+  assert.match(css, /\.dark \.brand-mark \.brand-mark-dark/);
+  assert.equal(index.includes("/icon.svg"), false);
 });
 
 test("platform shape tokens exist without changing the desktop by default", () => {

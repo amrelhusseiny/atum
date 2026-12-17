@@ -365,6 +365,33 @@ html[data-platform="desktop"][data-installed="true"] {
   }
 }
 
+/* The brand mark switches raster assets with the theme class. Both images
+ * are 256px transparent PNGs; only the matching one is laid out. */
+.brand-mark {
+  display: inline-block;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-mark .brand-mark-dark {
+  display: none;
+}
+
+.dark .brand-mark .brand-mark-light {
+  display: none;
+}
+
+.dark .brand-mark .brand-mark-dark {
+  display: block;
+}
+
 /* The terminal panel. */
 .xterm .xterm-viewport {
   background-color: transparent !important;

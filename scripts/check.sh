@@ -331,12 +331,15 @@ fi
 
 # --- the pwa assets ---------------------------------------------------------
 step "PWA assets"
-for f in icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png; do
+for f in mark-light.png mark-dark.png favicon-16.png favicon-32.png favicon-16-dark.png favicon-32-dark.png icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png; do
   [[ -f "console/public/${f}" ]] \
     && ok "console/public/${f} exists" || bad "console/public/${f} is missing"
 done
 grep -q 'icon-192.png=' scripts/build-console.sh \
-  && ok "the icons are published with the console" || bad "the icons are not in the console payload"
+  && grep -q 'mark-light.png=' scripts/build-console.sh \
+  && grep -q 'mark-dark.png=' scripts/build-console.sh \
+  && ok "the icons and theme marks are published with the console" \
+  || bad "the icons or theme marks are not in the console payload"
 # Every lib module must reach the pod. The build publishes them by directory;
 # this proves the directory is what it reads, so a new file cannot be skipped.
 if grep -q 'find "${CONSOLE_DIR}/lib" -maxdepth 1 -type f -name' scripts/build-console.sh; then
@@ -423,7 +426,7 @@ fi
 if node scripts/docs/brand-assets.mjs check >/tmp/check-brand.log 2>&1; then
   ok "$(tail -1 /tmp/check-brand.log)"
 else
-  bad "a brand asset differs from its canonical SVG source"
+  bad "a brand asset differs from its canonical raster source"
   sed 's/^/       /' /tmp/check-brand.log | head -20
 fi
 

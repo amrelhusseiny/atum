@@ -165,9 +165,12 @@ publish_assets "${CONSOLE_NAME}-web" "${UI_HASH}" \
   "${ASSET_ARGS[@]}" \
   "manifest.webmanifest=${CONSOLE_DIR}/public/manifest.webmanifest" \
   "sw.js=${SW_RENDERED}" \
-  "icon.svg=${CONSOLE_DIR}/public/icon.svg" \
+  "mark-light.png=${CONSOLE_DIR}/public/mark-light.png" \
+  "mark-dark.png=${CONSOLE_DIR}/public/mark-dark.png" \
   "favicon-16.png=${CONSOLE_DIR}/public/favicon-16.png" \
   "favicon-32.png=${CONSOLE_DIR}/public/favicon-32.png" \
+  "favicon-16-dark.png=${CONSOLE_DIR}/public/favicon-16-dark.png" \
+  "favicon-32-dark.png=${CONSOLE_DIR}/public/favicon-32-dark.png" \
   "icon-192.png=${CONSOLE_DIR}/public/icon-192.png" \
   "icon-512.png=${CONSOLE_DIR}/public/icon-512.png" \
   "icon-maskable-512.png=${CONSOLE_DIR}/public/icon-maskable-512.png" \

@@ -15,9 +15,10 @@
     <meta name="apple-mobile-web-app-title" content="Atum" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16-dark.png" sizes="16x16" type="image/png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon-32-dark.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
     <title>Atum</title>
     <style>
       #boot {
@@ -28,15 +29,25 @@
         color: #000;
         font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       }
-      #boot .mark {
-        width: 32px;
-        height: 32px;
-        display: grid;
-        place-items: center;
-        background: #000;
-        color: #fff;
-        font: 700 13px/1 ui-monospace, Menlo, monospace;
-        letter-spacing: -0.08em;
+      #boot .brand-mark {
+        width: 48px;
+        height: 48px;
+        display: block;
+      }
+      #boot .brand-mark img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      #boot .brand-mark .brand-mark-dark {
+        display: none;
+      }
+      html.dark #boot .brand-mark .brand-mark-light {
+        display: none;
+      }
+      html.dark #boot .brand-mark .brand-mark-dark {
+        display: block;
       }
       #boot .label {
         margin-top: 12px;
@@ -46,15 +57,11 @@
         color: #4d4d4d;
       }
       html.dark #boot {
-        background: #0a0c11;
-        color: #e7eaf2;
-      }
-      html.dark #boot .mark {
-        background: #e7eaf2;
-        color: #12141b;
+        background: #000;
+        color: #f2f2f2;
       }
       html.dark #boot .label {
-        color: #98a1b8;
+        color: #a3a3a3;
       }
     </style>
     <script>
@@ -99,7 +106,10 @@
     <div id="root">
       <div id="boot">
         <div>
-          <img class="mark" src="/icon.svg" alt="" width="32" height="32" />
+          <div class="brand-mark" role="img" aria-label="Atum">
+            <img class="brand-mark-light" src="/mark-light.png" alt="" width="48" height="48" />
+            <img class="brand-mark-dark" src="/mark-dark.png" alt="" width="48" height="48" />
+          </div>
           <div class="label">Loading console</div>
         </div>
       </div>

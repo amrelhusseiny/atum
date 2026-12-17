@@ -26,7 +26,7 @@ docs-check: ## documentation gate: structure, links, generated reference, diagra
 docs-generate: ## rewrite the pages that are generated from the source
 	node scripts/docs/generate.mjs
 
-brand-assets: ## regenerate logo derivatives from docs/assets/brand (needs chromium)
+brand-assets: ## regenerate brand derivatives from docs/assets/brand/source (needs chromium for social preview)
 	node scripts/docs/brand-assets.mjs
 
 check-image: ## build and smoke the optional instance image (needs docker)

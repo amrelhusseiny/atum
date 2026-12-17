@@ -1,65 +1,129 @@
 {
   "generatedBy": "scripts/docs/brand-assets.mjs",
+  "source": {
+    "reference": {
+      "path": "docs/assets/brand/source/atum-reference.png",
+      "sha256": "552e06d7ee2e10c466b30c1cdf0827af1490a3e4035a630bd03b2383a53d6b59",
+      "bytes": 1236162,
+      "width": 1024,
+      "height": 1024
+    },
+    "cleaned": {
+      "path": "docs/assets/brand/source/atum-reference-clean.png",
+      "sha256": "f05a131daed5c5bc6283dd99f589eab75eaef61b4d0f7f7b2849a47af608a60f",
+      "bytes": 12415,
+      "width": 1024,
+      "height": 1024
+    }
+  },
   "files": {
     "console/public/apple-touch-icon.png": {
-      "sha256": "f7363daaa57001a2bbcbe4c3c8943b6d9291dfc01a973122d0c4b812c70c892c",
-      "bytes": 4893
+      "sha256": "248e934c5ce5eb791320bda25017a60266314acd1f8cf062fc7f2a893f4adc0a",
+      "bytes": 4454,
+      "width": 180,
+      "height": 180
+    },
+    "console/public/favicon-16-dark.png": {
+      "sha256": "6201c4af6dc30d5f75c62c51f8d9281fc7e7b8a6a5b24cc5bf502fbc4b2e3a48",
+      "bytes": 452,
+      "width": 16,
+      "height": 16
     },
     "console/public/favicon-16.png": {
-      "sha256": "7b2aaa049108c67ea2c8df85d9310a6ed25bcdd0e3a49f6693a141a4040d4de5",
-      "bytes": 522
+      "sha256": "70168ce564e3abe1c98242f2849bae73404e70bb925a086002bf1d2fc0b71896",
+      "bytes": 436,
+      "width": 16,
+      "height": 16
+    },
+    "console/public/favicon-32-dark.png": {
+      "sha256": "0c9978c1bf06c571ca5b564635da3a2f325202273dd435b598d618a8a0589be1",
+      "bytes": 1008,
+      "width": 32,
+      "height": 32
     },
     "console/public/favicon-32.png": {
-      "sha256": "6da02f25fc0aa2c486f66c2964b78d4c7438d8a603ac74170e09609628374e21",
-      "bytes": 769
+      "sha256": "5588bd78888b64e59bc27c51036496828bb5fae14b7467994fc9d6d496b88c6e",
+      "bytes": 997,
+      "width": 32,
+      "height": 32
     },
     "console/public/icon-192.png": {
-      "sha256": "32bf4cec167289c8bf85bbd3fddb3a11ac0bee5d64a4d54f905915c6a242ebd7",
-      "bytes": 7983
+      "sha256": "2bfb9d32c179411a6beb7b7db8f09ffc573ea015b8ac177b578ad810335d2b51",
+      "bytes": 5410,
+      "width": 192,
+      "height": 192
     },
     "console/public/icon-512.png": {
-      "sha256": "99d985885953d252ff3635939d11814af8525480907eb6dd2e1f157f1b589c94",
-      "bytes": 22185
+      "sha256": "047a029e69192ef698fc9cd6613e4bc7a00fb511c998531593bc4a3b29dd3c57",
+      "bytes": 11949,
+      "width": 512,
+      "height": 512
     },
     "console/public/icon-maskable-512.png": {
-      "sha256": "258cd1832073ee3e61324d3371da39390ee396ccf34bb9cea74f77e410661fc6",
-      "bytes": 14370
+      "sha256": "7fc30bbc92d5e243755df0456776085a6c76cfd2fe566b8617bc361b39ca4305",
+      "bytes": 13101,
+      "width": 512,
+      "height": 512
     },
-    "console/public/icon.svg": {
-      "sha256": "0d4e2cada58f1428fcaa6cb201e0a3abd915e24d43bb4255b40b92b0b2598f6c",
-      "bytes": 1511
+    "console/public/mark-dark.png": {
+      "sha256": "7a49d24e24ca3b58ecc0a6ea7a07224a06e71254be2df900853a808bc1368ce8",
+      "bytes": 4960,
+      "width": 256,
+      "height": 256
+    },
+    "console/public/mark-light.png": {
+      "sha256": "64a70875309306e385b35bfc8268b932c302fe193fc2bbff9e2632edda98d139",
+      "bytes": 4961,
+      "width": 256,
+      "height": 256
     },
     "docs/assets/brand/avatar-512.png": {
-      "sha256": "258cd1832073ee3e61324d3371da39390ee396ccf34bb9cea74f77e410661fc6",
-      "bytes": 14370
+      "sha256": "7fc30bbc92d5e243755df0456776085a6c76cfd2fe566b8617bc361b39ca4305",
+      "bytes": 13101,
+      "width": 512,
+      "height": 512
     },
-    "docs/assets/brand/icon-dark.svg": {
-      "sha256": "a40a808a9fb5c6bf1a3efad4298cdf436035652d1a4f6a1ffbd054eb4589323d",
-      "bytes": 1511
+    "docs/assets/brand/mark-128.png": {
+      "sha256": "ff612b999a4bab8a130313ec6e133d0b3cbeea07e46c5b89d3ec8db0e5d02c51",
+      "bytes": 3247,
+      "width": 128,
+      "height": 128
+    },
+    "docs/assets/brand/mark-256.png": {
+      "sha256": "64a70875309306e385b35bfc8268b932c302fe193fc2bbff9e2632edda98d139",
+      "bytes": 4961,
+      "width": 256,
+      "height": 256
+    },
+    "docs/assets/brand/mark-32.png": {
+      "sha256": "5588bd78888b64e59bc27c51036496828bb5fae14b7467994fc9d6d496b88c6e",
+      "bytes": 997,
+      "width": 32,
+      "height": 32
     },
     "docs/assets/brand/mark-512.png": {
-      "sha256": "fc654c9d48d660a5e4cc7858eb074fa837d7ada21ad3270f539aadbbe2f93f85",
-      "bytes": 25527
+      "sha256": "46de5b894e8c41eea8b19194d625e11b3462fa3b8d5701d68214f62993b26004",
+      "bytes": 7098,
+      "width": 512,
+      "height": 512
     },
-    "docs/assets/brand/mark-dark.svg": {
-      "sha256": "5e6c61457c773b52f3e8c3933761c63686d3e3e50da6327258284002a20b102b",
-      "bytes": 2490
+    "docs/assets/brand/mark-64.png": {
+      "sha256": "eed5f4279b338bcdc0cbe5c8109cb954c30f6e838541e3885d271d95d0cee39e",
+      "bytes": 2029,
+      "width": 64,
+      "height": 64
     },
-    "docs/assets/brand/mark-mono.svg": {
-      "sha256": "1fdd916a593033f2e7a7838e6e3d56395e081c44032882788cf0ed526fc42c11",
-      "bytes": 2714
+    "docs/assets/brand/mark-dark-512.png": {
+      "sha256": "cb744556e815f493aabde1cf194e78be387271338272332fb0b2aa9907ad6ad5",
+      "bytes": 7098,
+      "width": 512,
+      "height": 512
     },
     "docs/assets/brand/social-preview.png": {
-      "sha256": "785477558705c9b87a4fab499ae43751cd173b1536c5c6766590316e99b6bcba",
-      "bytes": 35021
-    },
-    "docs/assets/brand/wordmark-dark.svg": {
-      "sha256": "344861f6c149ae70a6bae01e304a8465e11305a7f22f4e0299c3471439195e06",
-      "bytes": 2233
-    },
-    "docs/assets/brand/wordmark.svg": {
-      "sha256": "e8f45bc1508e6bc5715431cafa157371d4ec9c4be02b6add5c383886af60efae",
-      "bytes": 2234
+      "sha256": "b0082fb27fbeb187a76384a5a1f5f8e00c80eaa24e87d8a0439ee58ba5707c59",
+      "bytes": 37327,
+      "width": 1200,
+      "height": 630
     }
   }
 }

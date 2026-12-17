@@ -65,7 +65,7 @@ export function isPublicPath(pathname) {
   if (pathname === "/" || pathname === "/manifest.webmanifest" || pathname === "/sw.js") {
     return true;
   }
-  if (pathname === "/icon.svg" || pathname === "/favicon.ico") return true;
+  if (pathname === "/favicon.ico") return true;
   // The pop-out shell is the same public app shell at a route of its own. It
   // holds no cluster data; every api call it makes still needs the session.
   // Only a real DNS label is public, so this cannot become a general fallback.
@@ -73,7 +73,7 @@ export function isPublicPath(pathname) {
   // Vite emits flat, same-origin JS/CSS assets beside index.html. They are
   // public shell files, never the file proxy under /i/.
   if (/^\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(pathname)) return true;
-  return /^\/(?:icon-(?:192|512)|icon-maskable-512|apple-touch-icon)\.png$/.test(pathname);
+  return /^\/(?:mark-(?:light|dark)|favicon-(?:16|32)(?:-dark)?|icon-(?:192|512)|icon-maskable-512|apple-touch-icon)\.png$/.test(pathname);
 }
 
 // A small in-memory guard. Basic auth had no login endpoint to hammer; this

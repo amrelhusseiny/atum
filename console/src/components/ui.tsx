@@ -381,29 +381,20 @@ export function Chip({
   );
 }
 
-// The mark: Atum in profile wearing the Double Crown, simplified from
-// docs/assets/brand/icon.svg for inline use. The silhouette follows the
-// theme ink and the negative-space details follow the theme paper, so it
-// stays legible on both backgrounds.
+// The mark: the approved Atum raster from docs/assets/brand/source/ in its
+// light and dark variants. The CSS swaps them on the theme class, so the
+// header, login and empty state follow theme changes without re-rendering.
 export function Mark({ size = 18 }: { size?: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 256 256"
+    <span
+      className="brand-mark inline-block shrink-0"
+      style={{ width: size, height: size }}
       role="img"
       aria-label="Atum"
     >
-      <path fill="var(--ink)" d="M98 104 C94 66 104 30 128 18 C150 7 174 16 182 44 C190 72 186 100 180 118 C190 150 192 185 188 214 L214 256 L46 256 L66 214 L84 214 L84 196 L96 188 Q88 182 90 174 L80 166 Q66 160 66 148 L82 128 Q88 112 98 104 Z" />
-      <path fill="var(--paper)" d="M112 98 C110 58 120 30 140 28 C160 26 170 52 168 98 Z" />
-      <path d="M104 114 C84 118 68 106 72 90 C75 79 88 78 92 88 C94 95 89 101 83 99" fill="none" stroke="var(--ink)" strokeWidth="9" strokeLinecap="round" />
-      <path d="M92 118 L148 118 Q166 118 166 136 L166 150" fill="none" stroke="var(--paper)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-      <path fill="var(--paper)" d="M102 152 L118 139 L119 156 Z" />
-      <path fill="var(--paper)" d="M126 146 Q142 137 158 146 Q143 157 126 146 Z" />
-      <path d="M94 198 Q132 210 164 178" fill="none" stroke="var(--paper)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="88" y="208" width="20" height="7" fill="var(--paper)" />
-      <path d="M58 224 A86 86 0 0 0 202 224" fill="none" stroke="var(--paper)" strokeWidth="13" strokeLinecap="round" />
-    </svg>
+      <img className="brand-mark-light" src="/mark-light.png" alt="" />
+      <img className="brand-mark-dark" src="/mark-dark.png" alt="" />
+    </span>
   );
 }
 
